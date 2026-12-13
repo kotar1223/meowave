@@ -88,6 +88,7 @@ interface M3Api {
   failDetails(tr: MwTrack | null | undefined, url: unknown, why: M3Why | null | undefined): Promise<void>;
   ytcDialog(videoId?: string | number | null): void;
   miniToggle(on?: boolean | null): Promise<void>;
+  miniFullscreen(): Promise<boolean>;
   altNote(tr: MwTrack, r: M3Alt): void;
   altInfo(tr: MwTrack | null | undefined, r: M3Alt): void;
   readonly miniOn: boolean;
@@ -385,6 +386,8 @@ function altSwitchInit(){
    and position are remembered between uses. */
 const MINI:M3Mini={on:false,busy:false,saved:null,timer:0,key:"",lyKey:"",lyAsked:"",lyIdx:-2,el:null,guard:0,yielded:false};
 const MINI_W=420,MINI_H=196;
+const MINI_NORMAL_MIN_W=360,MINI_NORMAL_MIN_H=520;
+let miniFullscreenSaved:M3MiniSaved|null=null;
 const curWin=()=>{const w=window.__TAURI__?.window;return w?.getCurrentWindow?.()||w?.getCurrent?.()||null};
 const DPI=():TauriDpi=>window.__TAURI__?.dpi||window.__TAURI__?.window||{};
 const tryA=async<T>(f:()=>T|PromiseLike<T>,fb?:T)=>{try{const v=await f();return v===undefined?fb:v}catch(e){console.warn("[meowave] mini:",(e as Error)?.message||e);return fb}};
@@ -408,6 +411,7 @@ function miniBuild(){
    <div class="mini-top">
     <button class="m3i" data-mini="pin" aria-pressed="true">${IC("keep",18)}</button>
     <button class="m3i" data-mini="exit">${IC("open_in_full",18)}</button>
+    <button class="m3i" data-mini="fullscreen"${TAURI?"":" hidden"}>${IC("fullscreen",20)}</button>
    </div>
    <p class="mini-ly" aria-live="off"></p>
    <div class="mini-seekrow">
@@ -428,6 +432,7 @@ function miniBuild(){
   const b=(e.target as Element).closest<HTMLElement>("[data-mini]");if(!b)return;
   const k=b.dataset.mini;
   if(k==="exit")miniToggle(false);
+  else if(k==="fullscreen")void miniFullscreen();
   else if(k==="pin")miniPin(!(miniCfg().pin!==false));
   else if(k==="play")toggle();
   else if(k==="next")next(true);
@@ -454,7 +459,7 @@ function miniBuild(){
  MINI.el=el;miniLabels();return el}
 function miniLabels(){
  const el=MINI.el;if(!el)return;
- const L:Record<string,string|undefined>={pin:t("mini.pin"),exit:t("mini.exit"),dis:t("mini.dis"),prev:t("np.prev"),next:t("np.next"),fav:t("act.fav"),play:t("np.play"),seek:t("mini.seek")};
+ const L:Record<string,string|undefined>={pin:t("mini.pin"),exit:t("mini.exit"),fullscreen:LANG==="ru"?"На весь экран (F11)":"Fullscreen (F11)",dis:t("mini.dis"),prev:t("np.prev"),next:t("np.next"),fav:t("act.fav"),play:t("np.play"),seek:t("mini.seek")};
  el.querySelectorAll<HTMLElement>("[data-mini]").forEach(b=>{const v=L[b.dataset.mini!];if(v){b.title=v;b.setAttribute("aria-label",v)}})}
 
 /* Round 6, "the mini player still does not move": the press was tested with
@@ -590,7 +595,7 @@ async function miniLeaveFs(w:TauriWindow){
  for(let i=0;i<12&&await tryA(()=>w.isFullscreen(),false);i++)await new Promise(r=>setTimeout(r,50));
  await new Promise(r=>setTimeout(r,80))}
 
-async function miniEnter(){
+async function miniEnter(restore?:M3MiniSaved){
  const el=miniBuild();
  if(typeof closeFP==="function"&&fp?.dataset.open==="true")closeFP();
  if(typeof settingsIsOpen==="function"&&settingsIsOpen())closeSettings(true);
@@ -604,7 +609,7 @@ async function miniEnter(){
   const sz=await tryA(()=>w.innerSize(),null),pos=await tryA(()=>w.outerPosition(),null);
   if(sz){saved.w=Math.round(sz.width/sf);saved.h=Math.round(sz.height/sf)}
   if(pos){saved.x=pos.x;saved.y=pos.y}
-  MINI.saved=saved;
+  MINI.saved=restore||saved;
   const mw=clamp(+c.w!||MINI_W,320,760),mh=clamp(+c.h!||MINI_H,150,460);
   await tryA(()=>w.setMinSize(new D.LogicalSize!(320,150)));
   await tryA(()=>w.setSize(new D.LogicalSize!(mw,mh)));
@@ -629,7 +634,7 @@ async function miniEnter(){
  clearInterval(MINI.timer);MINI.timer=setInterval(miniPaint,250);
  requestAnimationFrame(()=>{el.dataset.open="true"})}
 
-async function miniExit(){
+async function miniExit(toFullscreen=false){
  const w=TAURI&&curWin(),D=DPI(),c=miniCfg(),saved:M3MiniSaved=MINI.saved||{};
  clearInterval(MINI.timer);MINI.timer=0;miniGuard(false);MINI.yielded=false;
  if(w&&D.LogicalSize){
@@ -638,13 +643,25 @@ async function miniExit(){
   if(sz){c.w=Math.round(sz.width/sf);c.h=Math.round(sz.height/sf)}
   if(pos){c.x=pos.x;c.y=pos.y}
   save();
-  await tryA(()=>w.setAlwaysOnTop(false));
-  await tryA(()=>w.setSize(new D.LogicalSize!(Math.max(360,saved.w||1280),Math.max(520,saved.h||800))));
-  await tryA(()=>w.setMinSize(new D.LogicalSize!(360,520)));
+  const normalSize=new D.LogicalSize(Math.max(MINI_NORMAL_MIN_W,saved.w||1280),Math.max(MINI_NORMAL_MIN_H,saved.h||800));
+  const normalMin=new D.LogicalSize(MINI_NORMAL_MIN_W,MINI_NORMAL_MIN_H);
+  if(toFullscreen){
+   // GTK/WMs negotiate the native fullscreen after the normal size hints.
+   await w.setAlwaysOnTop(false);
+   await w.setMinSize(normalMin);
+   await w.setSize(normalSize);
+  }else{
+   await tryA(()=>w.setAlwaysOnTop(false));
+   await tryA(()=>w.setMinSize(normalMin));
+   await tryA(()=>w.setSize(normalSize));
+  }
   if(Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&D.PhysicalPosition)await tryA(()=>w.setPosition(new D.PhysicalPosition!(saved.x!,saved.y!)));
   if(saved.max)await tryA(()=>w.maximize());
   /* back to full screen if that is where the mini player was opened from */
-  if(saved.fs){await tryA(()=>w.setFullscreen(true));document.documentElement.dataset.fullscreen="true"}}
+  if(saved.fs&&!toFullscreen){
+   await tryA(()=>w.setFullscreen(true));
+   document.documentElement.dataset.fullscreen=String(await tryA(()=>w.isFullscreen(),false));
+  }}
  MINI.on=false;MINI.saved=null;
  if(MINI.el){MINI.el.dataset.open="false";MINI.el.hidden=true}
  delete document.documentElement.dataset.mini;
@@ -652,12 +669,76 @@ async function miniExit(){
  $("minibtn")?.focus({preventScroll:true})}
 
 async function miniToggle(on?:boolean|null){
+ if(miniFullscreenSaved){if(on!==false)await miniFullscreen();return}
  on=on??!MINI.on;
  if(on===MINI.on||MINI.busy)return;
  MINI.busy=true;
  try{if(on)await miniEnter();else await miniExit()}
  catch(e){console.warn("[meowave] mini:",e);toast(t("mini.err"))}
  finally{MINI.busy=false}}
+
+async function waitMiniFullscreen(w:TauriWindow,on:boolean){
+ await w.setFullscreen(on);
+ for(let i=0;i<24;i++){
+  if(await w.isFullscreen()===on)return;
+  await new Promise(r=>setTimeout(r,50));
+ }
+ throw new Error("The window manager did not confirm the requested fullscreen state");
+}
+
+/* Fullscreen from the mini is its own round trip, not a way to pin a
+   420×196 window fullscreen. Hold its original window snapshot until exit,
+   so the ordinary Expand action still restores the original window. */
+async function miniFullscreen():Promise<boolean>{
+ if(!MINI.on&&!miniFullscreenSaved)return false;
+ const w=TAURI&&curWin();
+ if(!w||!DPI().LogicalSize||MINI.busy)return true;
+ MINI.busy=true;
+ const root=document.documentElement;
+ const previous=miniFullscreenSaved;
+ const base=MINI.saved||{};
+ try{
+  if(previous){
+   await waitMiniFullscreen(w,false);
+   root.dataset.fullscreen="false";
+   delete root.dataset.miniFullscreen;
+   miniFullscreenSaved=null;
+   await miniEnter(previous);
+   MINI.el?.querySelector<HTMLElement>('[data-mini="fullscreen"]')?.focus({preventScroll:true});
+  }else{
+   await miniExit(true);
+   await waitMiniFullscreen(w,true);
+   miniFullscreenSaved=base;
+   root.dataset.fullscreen="true";
+   root.dataset.miniFullscreen="true";
+   $("expand")?.click();
+   $("fp-fullscreen-toggle")?.focus({preventScroll:true});
+  }
+ }catch(e){
+  console.warn("[meowave] mini fullscreen:",e);
+  if(!previous){
+   try{
+    if(await w.isFullscreen())await waitMiniFullscreen(w,false);
+    root.dataset.fullscreen="false";
+    delete root.dataset.miniFullscreen;
+    miniFullscreenSaved=null;
+    await miniEnter(base);
+   }catch(restoreError){console.warn("[meowave] restore mini:",restoreError)}
+  }
+  toast(LANG==="ru"?"Не удалось переключить полноэкранный режим":"Could not change fullscreen mode");
+ }finally{MINI.busy=false}
+ return true;
+}
+
+/* A native WM exit bypasses the app's buttons. Once the compositor reports
+   windowed mode, run the same restore path without re-entering fullscreen. */
+addEventListener("resize",()=>{
+ const w=TAURI&&curWin();
+ if(!w||!miniFullscreenSaved||MINI.busy)return;
+ void tryA(()=>w.isFullscreen(),true).then(isFs=>{
+  if(!isFs&&miniFullscreenSaved&&!MINI.busy)void miniFullscreen();
+ });
+});
 
 /* Entry points: a button in the player bar and Ctrl+M. */
 function miniButton(){
@@ -734,5 +815,5 @@ new MutationObserver(()=>{iconPicker();if(iconId()==="clear-auto")iconLogos()}).
 
 function init(){miniButton();ytcPanelInit();altSwitchInit();iconPicker();iconApply()}
 init();
-window.MW3={dialog,layer,toast,copyText,pickSource,failDetails,ytcDialog,miniToggle,altNote,altInfo,get miniOn(){return MINI.on}};
+window.MW3={dialog,layer,toast,copyText,pickSource,failDetails,ytcDialog,miniToggle,miniFullscreen,altNote,altInfo,get miniOn(){return MINI.on}};
 }

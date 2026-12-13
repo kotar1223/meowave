@@ -112,43 +112,45 @@ pub fn audio_subscribe(channel: Channel<Value>) {
 }
 
 /// `op` orders play / pause / open: IPC calls can overtake each other, and
-/// the engine drops one older than the newest it has seen.
+/// generation orders track changes separately from the play/pause intent.
 #[tauri::command]
-pub fn audio_open(url: String, gen: u64, at: f64, play: bool, op: Option<u64>) {
+pub fn audio_open(url: String, gen: u64, at: f64, play: bool, op: Option<u64>) -> Result<(), String> {
     #[cfg(desktop)]
-    engine::get().open(url, gen, at, play, op);
+    { engine::get().open(url, gen, at, play, op) }
     #[cfg(mobile)]
-    let _ = (url, gen, at, play, op);
+    { let _ = (url, gen, at, play, op); Err("native audio is desktop only".into()) }
 }
 
 #[tauri::command]
-pub fn audio_play(fade: Option<f64>, op: Option<u64>) {
+pub fn audio_play(fade: Option<f64>, op: Option<u64>) -> Result<(), String> {
     #[cfg(desktop)]
-    engine::get().play(fade.unwrap_or(0.012), op);
+    { engine::get().play(fade.unwrap_or(0.012), op) }
     #[cfg(mobile)]
-    let _ = (fade, op);
+    { let _ = (fade, op); Err("native audio is desktop only".into()) }
 }
 
 #[tauri::command]
-pub fn audio_pause(fade: Option<f64>, op: Option<u64>) {
+pub fn audio_pause(fade: Option<f64>, op: Option<u64>) -> Result<(), String> {
     #[cfg(desktop)]
-    engine::get().pause(fade.unwrap_or(0.012), op);
+    { engine::get().pause(fade.unwrap_or(0.012), op) }
     #[cfg(mobile)]
-    let _ = (fade, op);
+    { let _ = (fade, op); Err("native audio is desktop only".into()) }
 }
 
 #[tauri::command]
-pub fn audio_seek(gen: u64, t: f64) {
+pub fn audio_seek(gen: u64, t: f64) -> Result<(), String> {
     #[cfg(desktop)]
-    engine::get().seek(gen, t);
+    { engine::get().seek(gen, t) }
     #[cfg(mobile)]
-    let _ = (gen, t);
+    { let _ = (gen, t); Err("native audio is desktop only".into()) }
 }
 
 #[tauri::command]
-pub fn audio_stop() {
+pub fn audio_stop(gen: Option<u64>, op: Option<u64>) -> Result<(), String> {
     #[cfg(desktop)]
-    engine::get().stop();
+    { engine::get().stop(gen, op) }
+    #[cfg(mobile)]
+    { let _ = (gen, op); Err("native audio is desktop only".into()) }
 }
 
 #[tauri::command]

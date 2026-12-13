@@ -348,6 +348,7 @@ async function wave2Start(){
  finally{WV.busy=false;btn?.removeAttribute("aria-busy");paintWaveUI()}}
 function wave2Extend(){
  if(WV.ext)return WV.ext;
+ const context=PLAYCTX,generation=WV.gen;
  WV.ext=(async()=>{
   try{
    const src=WV.src||waveSource();if(!src)return false;
@@ -357,7 +358,7 @@ function wave2Extend(){
     if(!fresh.length&&S.current?.s==="ym")fresh=take(waveFilter(await radioOn("ym",S.current.id),true),30);
     if(!fresh.length){const fb=waveFallback("ym");if(fb)fresh=await mixBatch(fb,false)}}
    else fresh=await mixBatch(src,false);
-   if(!fresh.length)return false;
+   if(!fresh.length||generation!==WV.gen||context!==PLAYCTX||PLAYCTX.key!=="wave")return false;
    fresh.forEach(x=>{WAVE.push(x);queue.push(x)});addTracks(fresh);
    if(WAVE.length>400)WAVE.splice(0,WAVE.length-400);
    if(fp.dataset.open==="true")renderFPBody();

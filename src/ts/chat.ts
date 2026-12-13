@@ -71,11 +71,13 @@ interface ChatApi {
   pickTrack(): Promise<MwTrack | null>;
   pickChat(title: string): Promise<string | null>;
   postTo(peer: unknown, payload: MsPayload): Promise<boolean>;
+  copyMedia(media: ChatMedia): Promise<ChatMedia>;
   shareTrack(tr: MwTrack): Promise<unknown>;
   composerTrack(c: MwConv): Promise<void>;
   prepare(file: File | null | undefined): Promise<Prepared>;
   note(media: ChatMedia | null | undefined): string;
   hydrate(root?: ParentNode | null): void;
+  releaseMedia(root?: ParentNode): void;
   load(media: ChatMedia): Promise<string>;
   removeMedia(media: ChatMedia | null | undefined): Promise<void>;
   viewer(src: string, opt?: { mime?: string }): void;
@@ -114,7 +116,7 @@ const STRINGS = {
  "ms.hide":"Удалить у меня","ms.hidden":"Сообщение скрыто у вас","ms.qnext":"Играть следующим","ms.qlast":"В конец очереди",
  "ms.fav":"В избранное","ms.faved":"Добавлено в избранное","ms.more":"Ещё",
  "mv.in":"Приблизить","mv.out":"Отдалить","mv.fit":"По размеру окна","mv.save":"Сохранить","mv.close":"Закрыть",
- "md.up":"Отправляем…","md.big":"Файл больше 10 МБ","md.nobucket":"GIF и фото в полном размере появятся после миграции 17 (supabase/FULL_SCHEMA.sql) — отправлено превью",
+ "md.up":"Отправляем…","md.big":"Вложение с шифрованием превышает лимит 10 МиБ","md.nobucket":"GIF и фото в полном размере появятся после миграции 17 (supabase/FULL_SCHEMA.sql) — отправлено превью",
  "md.fail":"Не удалось загрузить файл","md.load":"Не удалось открыть файл"
 },
   en: {
@@ -133,7 +135,7 @@ const STRINGS = {
  "ms.hide":"Delete for me","ms.hidden":"The message is hidden for you","ms.qnext":"Play next","ms.qlast":"Add to queue",
  "ms.fav":"Add to favourites","ms.faved":"Added to favourites","ms.more":"More",
  "mv.in":"Zoom in","mv.out":"Zoom out","mv.fit":"Fit to window","mv.save":"Save","mv.close":"Close",
- "md.up":"Sending…","md.big":"The file is over 10 MB","md.nobucket":"GIFs and full-size photos arrive with migration 17 (supabase/FULL_SCHEMA.sql) — a preview was sent",
+ "md.up":"Sending…","md.big":"The encrypted attachment exceeds the 10 MiB limit","md.nobucket":"GIFs and full-size photos arrive with migration 17 (supabase/FULL_SCHEMA.sql) — a preview was sent",
  "md.fail":"Could not upload the file","md.load":"Could not open the file"
 },
 };
@@ -409,10 +411,15 @@ async function pickChat(title: string): Promise<string | null> {
 async function postTo(who: unknown, payload: MsPayload): Promise<boolean> {
   const peer = String(who);
   const open = MS.conv && MS.conv.kind === "dm" && MS.conv.peer === peer && MS.conv.root?.isConnected;
-  if (open) { await msPost(MS.conv as MwConv, payload, null); return true; }
-  await msEnsurePeers([peer]);
-  const r = await msSend(msConvNew("dm", peer), payload, null);
-  if (r?.error) { toast(msErr(r.error)); return false; }
+  if (open) return msPost(MS.conv as MwConv, payload, null);
+  try {
+    await msEnsurePeers([peer]);
+    const r = await msSend(msConvNew("dm", peer), payload, null);
+    if (r?.error || !r?.data) throw r?.error || new Error(t("ms.failed"));
+  } catch (e) {
+    toast(msErr(e));
+    return false;
+  }
   msLoadThreads().then(() => msPaintList()).catch(() => {});
   return true;
 }
@@ -436,7 +443,8 @@ async function composerTrack(c: MwConv): Promise<void> {
 }
 
 /* ══════════════ media: encrypted files in chat-media ══════════════ */
-const BUCKET = "chat-media", MAXB = 10 * 1024 * 1024;
+const BUCKET = "chat-media", MAXB = 10 * 1024 * 1024, TAG_BYTES = 16;
+const fitsBucket = (plainBytes: number): boolean => plainBytes <= MAXB - TAG_BYTES;
 const MEDIA = new Map<string, MediaEntry>();   // path → {media, url?, p?}
 function b64(u8: Uint8Array): string {
   let s = "";
@@ -474,40 +482,71 @@ async function prepare(file: File | null | undefined): Promise<Prepared> {
   const gif = file.type === "image/gif";
   let body: Blob = file;
   if (!gif && file.size > 1.5 * 1024 * 1024) { const w = await toWebp(file, 2560, .86).catch(() => null); if (w) body = w; }
-  if (body.size > MAXB) { toast(t("md.big")); return false; }
+  if (!fitsBucket(body.size)) { toast(t("md.big")); return false; }
   const [{ w, h }, thumb] = await Promise.all([dims(file), thumbOf(file).catch(() => null)]);
   /* No preview means the picture does not decode here: the old path decides. */
   if (!thumb) return null;
-  const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const ck = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]);
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, ck, await body.arrayBuffer()));
-  const path = `${msMe()}/${rid()}.bin`;
-  const up = await sb!.storage.from(BUCKET).upload(path, new Blob([ct], { type: "application/octet-stream" }), { contentType: "application/octet-stream", upsert: false });
-  if (up.error) {
-    console.warn("chat-media upload:", up.error);
-    if (/bucket|not found|404|row-level|policy|denied/i.test(String(up.error.message || up.error))) toast(t("md.nobucket"), 7000);
+  try {
+    return { type: "image", image: thumb, media: await storeMedia(body, {w,h,m:body.type || file.type}) };
+  } catch (e) {
+    console.warn("chat-media upload:", e);
+    if (/bucket|not found|404|row-level|policy|denied/i.test(String((e as Error)?.message || e))) toast(t("md.nobucket"), 7000);
     else toast(t("md.fail"));
     return { fallback: true, thumb };
   }
-  const media: ChatMedia = { p: path, k: b64(key), iv: b64(iv), m: body.type || file.type, w, h, n: body.size };
-  MEDIA.set(path, { media, url: URL.createObjectURL(body) });
-  return { type: "image", image: thumb || "", media };
+}
+
+/** Encrypt and upload a new object under the current sender's own folder. */
+async function storeMedia(body: Blob, meta: Pick<ChatMedia, "w" | "h" | "m">): Promise<ChatMedia> {
+  const account = msMe(), db = sb;
+  if (!account || !db || !crypto?.subtle) throw new Error(t("ms.auth"));
+  if (!fitsBucket(body.size)) throw new Error(t("md.big"));
+  const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ck = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]);
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: TAG_BYTES * 8 }, ck, await body.arrayBuffer());
+  const path = String(account) + "/" + rid() + ".bin";
+  if (msMe() !== account || sb !== db) throw new Error(t("ms.auth"));
+  const up = await db.storage.from(BUCKET).upload(path, new Blob([ct], { type: "application/octet-stream" }), { contentType: "application/octet-stream", upsert: false });
+  if (up.error) throw up.error;
+  const media: ChatMedia = { ...meta, p: path, k: b64(key), iv: b64(iv), n: body.size };
+  MEDIA.set(path, { media });
+  return media;
+}
+async function downloadMedia(media: ChatMedia): Promise<Blob> {
+  if (!sb || !msMe()) throw new Error(t("ms.auth"));
+  const r = await sb.storage.from(BUCKET).download(media.p);
+  if (r.error) throw r.error;
+  if (!r.data || r.data.size > MAXB) throw new Error(t("md.big"));
+  const ck = await crypto.subtle.importKey("raw", ub64(media.k), "AES-GCM", false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(media.iv), tagLength: TAG_BYTES * 8 }, ck, await r.data.arrayBuffer());
+  return new Blob([pt], { type: /^image\//.test(media.m || "") ? media.m : "image/webp" });
+}
+/** Forward a distinct object, after Storage authorizes the sender to read
+    the original. Never copy the former sender's path or cryptographic key. */
+async function copyMedia(media: ChatMedia): Promise<ChatMedia> {
+  const account = msMe();
+  const body = await downloadMedia(media);
+  if (msMe() !== account) throw new Error(t("ms.auth"));
+  return storeMedia(body, {m:body.type,w:media.w,h:media.h});
 }
 async function load(media: ChatMedia): Promise<string> {
   const have = MEDIA.get(media.p);
   if (have?.url) return have.url;
   if (have?.p) return have.p;
+  const entry: MediaEntry = { media };
+  MEDIA.set(media.p, entry);
   const p = (async () => {
-    const r = await sb!.storage.from(BUCKET).download(media.p);
-    if (r.error) throw r.error;
-    const ck = await crypto.subtle.importKey("raw", ub64(media.k), "AES-GCM", false, ["decrypt"]);
-    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(media.iv) }, ck, await (r.data as Blob).arrayBuffer());
-    const url = URL.createObjectURL(new Blob([pt], { type: /^image\//.test(media.m || "") ? media.m : "image/webp" }));
-    MEDIA.set(media.p, { media, url });
-    return url;
+    const blob = await downloadMedia(media);
+    if (MEDIA.get(media.p) !== entry) throw new Error("Media view closed");
+    entry.url = URL.createObjectURL(blob);
+    delete entry.p;
+    return entry.url;
   })();
-  MEDIA.set(media.p, { media, p });
-  try { return await p; } catch (e) { MEDIA.delete(media.p); throw e; }
+  entry.p = p;
+  try { return await p; } catch (e) {
+    if (MEDIA.get(media.p) === entry) delete entry.p;
+    throw e;
+  }
 }
 /* messenger.ts renders <img data-mpath> and calls hydrate() after painting
    the log; the real file replaces the preview. */
@@ -515,12 +554,54 @@ function note(media: ChatMedia | null | undefined): string {
   if (media?.p && !MEDIA.has(media.p)) MEDIA.set(media.p, { media });
   return media?.p || "";
 }
+const previews = new WeakMap<HTMLImageElement, string>();
+function releaseFull(img: HTMLImageElement): void {
+  const path = img.dataset.mpath;
+  const entry = path && MEDIA.get(path);
+  const thumb = previews.get(img);
+  if (thumb && img.isConnected) img.src = thumb;
+  delete img.dataset.mstate;
+  if (!path || !entry) return;
+  if (entry.url) URL.revokeObjectURL(entry.url);
+  // Replacing a pending entry also invalidates a late download.
+  if (img.isConnected) MEDIA.set(path, { media: entry.media });
+  else MEDIA.delete(path);
+}
+function releaseMedia(root?: ParentNode): void {
+  (root || document).querySelectorAll<HTMLImageElement>("img[data-mpath]").forEach(img => {
+    visibleMedia?.unobserve(img);
+    releaseFull(img);
+  });
+  if (!root) {
+    visibleMedia?.disconnect();
+    for (const e of MEDIA.values()) if (e.url) URL.revokeObjectURL(e.url);
+    MEDIA.clear();
+  }
+}
+function fetchFull(img: HTMLImageElement): void {
+  const e = MEDIA.get(img.dataset.mpath ?? "");
+  if (!e?.media || img.dataset.mstate || !img.isConnected) return;
+  if (!previews.has(img)) previews.set(img, img.src);
+  img.dataset.mstate = "loading";
+  load(e.media).then(url => {
+    if (!img.isConnected) { releaseFull(img); return; }
+    if (img.dataset.mstate === "loading" && MEDIA.get(e.media.p)?.url === url) {
+      img.src = url; img.dataset.mstate = "ok";
+    }
+  }).catch(() => { if (img.dataset.mstate === "loading" && !MEDIA.get(e.media.p)?.p) img.dataset.mstate = "bad"; });
+}
+const visibleMedia = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const img = entry.target as HTMLImageElement;
+    if (entry.isIntersecting) fetchFull(img);
+    else if (img.dataset.mstate) releaseFull(img);
+    if (!img.isConnected) visibleMedia?.unobserve(img);
+  }
+}, { rootMargin: "160px 0px" });
 function hydrate(root?: ParentNode | null): void {
-  (root || document).querySelectorAll<HTMLImageElement>("img[data-mpath]:not([data-mstate])").forEach(img => {
-    const e = MEDIA.get(img.dataset.mpath ?? ""); if (!e?.media) return;
-    img.dataset.mstate = "loading";
-    load(e.media).then(url => { if (img.isConnected) { img.src = url; img.dataset.mstate = "ok"; } })
-      .catch(err => { console.warn("chat-media:", err); img.dataset.mstate = "bad"; });
+  (root || document).querySelectorAll<HTMLImageElement>("img[data-mpath]").forEach(img => {
+    if (visibleMedia) visibleMedia.observe(img);
+    else fetchFull(img);
   });
 }
 async function removeMedia(media: ChatMedia | null | undefined): Promise<void> {
@@ -653,5 +734,5 @@ export function initChat(): void {
   readCfg();
   readHidden();
   window.MWChat = { incoming, sent, quiet, muted, toggleMute, openSettings: openChatSettings, pickTrack, pickChat, postTo, shareTrack, composerTrack,
-    prepare, note, hydrate, load, removeMedia, viewer, view, saveImage, extOf, inlineGif, favTrack, hide, hidden, play };
+    prepare, copyMedia, note, hydrate, releaseMedia, load, removeMedia, viewer, view, saveImage, extOf, inlineGif, favTrack, hide, hidden, play };
 }

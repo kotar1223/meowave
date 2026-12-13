@@ -83,7 +83,10 @@ begin
   -- Now: the marker column is written only when a session is actually counted,
   -- and a run has to reach two minutes before it counts at all — a session
   -- abandoned inside the first minute should not be a night session.
-  night_new := local_hour is not null
+  -- Only an actually eligible report may consume the cooldown. A daytime
+  -- flush (or a track-only flush) must not suppress the next night credit.
+  night_new := local_hour between 1 and 6
+    and seconds > 0
     and session_minutes >= 2
     and (last_night is null or last_night < now() - interval '30 minutes');
 

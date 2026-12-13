@@ -202,18 +202,17 @@ async function check(manual?: boolean): Promise<void> {
   const v = await version();
   let u: UpdateInfo | undefined;
   try { u = await inv<UpdateInfo>("update_check"); } catch (e) {
-    const msg = String((e as { message?: string } | null)?.message || e || "");
-    /* No release published yet (installed builds) reads as "up to date". */
-    if (/release JSON|404|not found|endpoint|failed to fetch/i.test(msg) && !v.source) {
-      if (st) st.textContent = tf("upd.latest", { v: label(v) });
-      if (manual) toast(tf("upd.latest.t", { v: label(v) }), 4000);
-      return;
-    }
+    // A missing manifest is an unavailable check, not proof of being up to date.
     if (st) st.textContent = `${label(v)} · ${why(e)}`;
     if (manual) toast(t("upd.fail") + ": " + why(e), 6000);
     return;
   }
-  if (!u?.available) {
+  if (typeof u?.available !== "boolean") {
+    if (st) st.textContent = t("upd.fail");
+    if (manual) toast(t("upd.fail"), 5000);
+    return;
+  }
+  if (!u.available) {
     if (st) st.textContent = tf("upd.latest", { v: u?.label || label(v) });
     if (manual) toast(tf("upd.latest.t", { v: u?.label || label(v) }), 4000);
     return;

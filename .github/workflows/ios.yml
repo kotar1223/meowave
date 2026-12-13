@@ -13,10 +13,14 @@ on:
       - 'src/**'
       - 'src-tauri/**'
       - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.mjs'
+      - 'tsconfig.json'
       - '.github/workflows/ios.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -62,8 +66,7 @@ jobs:
 
       - name: Install NPM dependencies and Tauri CLI
         run: |
-          npm ci || npm install
-          npm install -g @tauri-apps/cli@^2.0.0
+          npm ci
 
       - name: Create mobile externalBin placeholder
         run: |

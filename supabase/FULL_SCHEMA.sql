@@ -41,7 +41,7 @@ begin
   end loop;
   for r in
     select p.oid::regprocedure as obj from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.prokind = 'f' and p.proname = any (array['add_friend_by_username', 'approve_request', 'can_dj', 'can_see_chat_media', 'chat_member_count', 'check_achievements', 'claim_client_badge', 'create_group_chat', 'create_playlist', 'create_room', 'decline_request', 'delete_account', 'dm_threads', 'e2e_add_keys', 'e2e_can_see', 'e2e_devices_guard', 'favorites_count', 'favorites_touch_stats', 'grant_badge', 'handle_new_user', 'hash_code', 'in_chat', 'in_room', 'is_friend', 'is_service_role', 'join_room', 'join_room_by_id', 'leaderboard', 'leave_room', 'mark_read', 'meowave_schema_version', 'messages_guard', 'owns_badge', 'playlist_sync', 'privacy_allows', 'profiles_badges_guard', 'profiles_guard', 'redeem_badge_code', 'report_listening', 'report_listening_v2', 'room_cleanup', 'rooms_guard', 'server_time', 'set_eq_presets', 'set_equipped_badges', 'set_fav_artists', 'set_pinned_badges', 'set_prefs', 'set_room_role', 'sync_favorites', 'touch_rooms_updated_at']::text[])
+     where n.nspname = 'public' and p.prokind = 'f' and p.proname = any (array['add_friend_by_username', 'approve_request', 'can_dj', 'can_see_chat_media', 'chat_member_count', 'check_achievements', 'claim_client_badge', 'create_group_chat', 'create_playlist', 'create_room', 'decline_request', 'delete_account', 'dm_threads', 'e2e_add_keys', 'e2e_can_see', 'e2e_devices_guard', 'favorites_count', 'favorites_touch_stats', 'grant_badge', 'handle_new_user', 'hash_code', 'in_chat', 'in_room', 'is_friend', 'is_service_role', 'join_room', 'join_room_by_id', 'leaderboard', 'leave_room', 'mark_read', 'meowave_storage_health', 'messages_guard', 'owns_badge', 'playlist_sync', 'privacy_allows', 'profiles_badges_guard', 'profiles_guard', 'redeem_badge_code', 'report_listening', 'report_listening_v2', 'room_cleanup', 'room_heartbeat', 'room_kick', 'room_prune_expired', 'room_remove_expired', 'room_settle_presence', 'room_transfer', 'rooms_guard', 'save_local_playlist', 'server_time', 'set_eq_presets', 'set_equipped_badges', 'set_fav_artists', 'set_pinned_badges', 'set_prefs', 'set_room_role', 'sync_favorites', 'touch_rooms_updated_at']::text[])
   loop
     begin
       execute format('drop function %s', r.obj);
@@ -500,13 +500,14 @@ do $b$declare s text:=$q$create table if not exists public.badge_codes (
   note       text                            -- for the maintainer, e.g. "stream giveaway"
 )$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',51,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$alter table public.badge_codes enable row level security$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',60,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$create extension if not exists pgcrypto with schema extensions$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',67,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create schema if not exists extensions$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',67,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create extension if not exists pgcrypto with schema extensions$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',68,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.hash_code(raw text)
 returns text language sql immutable
 set search_path = public, extensions as $$
   select encode(digest(upper(btrim(raw)), 'sha256'), 'hex')
-$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',69,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop function if exists public.redeem_badge_code(text)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',78,s,sqlstate,sqlerrm);end$b$;
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',70,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop function if exists public.redeem_badge_code(text)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',79,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.redeem_badge_code(raw_code text)
 returns table (badge_id text, already_owned boolean)
 language plpgsql security definer set search_path = public, extensions as $$
@@ -547,9 +548,9 @@ begin
   end if;
 
   return query select rec.badge_id, owned;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',79,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$revoke all on function public.redeem_badge_code(text) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',121,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.redeem_badge_code(text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',122,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',80,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.redeem_badge_code(text) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',122,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.redeem_badge_code(text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',123,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.check_achievements()
 returns setof text language plpgsql security definer set search_path = public as $$
 declare
@@ -594,8 +595,8 @@ begin
     returning badge_id
   )
   select badge_id from won;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',127,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.check_achievements() to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',173,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',128,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.check_achievements() to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',174,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.claim_client_badge(badge text, value bigint)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare
@@ -621,8 +622,8 @@ begin
   insert into public.user_badges (user_id, badge_id) values (uid, b.id)
   on conflict do nothing;
   return true;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',178,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.claim_client_badge(text, bigint) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',205,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',179,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.claim_client_badge(text, bigint) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',206,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace view public.leaderboard_badges as
   select p.id, p.username, p.avatar_url, p.pinned_badge,
          count(b.badge_id) as badges,
@@ -632,7 +633,7 @@ do $b$declare s text:=$q$create or replace view public.leaderboard_badges as
   where p.is_public
   group by p.id, p.username, p.avatar_url, p.pinned_badge
   order by badges desc
-  limit 100$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',235,s,sqlstate,sqlerrm);end$b$;
+  limit 100$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/03_badges.sql',236,s,sqlstate,sqlerrm);end$b$;
 -- ======================================================
 -- migrations/04_social.sql
 -- ======================================================
@@ -1617,7 +1618,8 @@ begin
   if uid is null then
     raise exception 'not authenticated';
   end if;
-  if not exists (select 1 from public.playlists where id = pid and owner_id = uid) then
+  perform 1 from public.playlists where id = pid and owner_id = uid for update;
+  if not found then
     raise exception 'not your playlist';
   end if;
   if jsonb_array_length(coalesce(tracks, '[]')) > 2000 then
@@ -1666,8 +1668,8 @@ begin
 
   return n;
 end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',306,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$revoke all on function public.playlist_sync(uuid, jsonb, boolean) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',368,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.playlist_sync(uuid, jsonb, boolean) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',369,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.playlist_sync(uuid, jsonb, boolean) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',369,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.playlist_sync(uuid, jsonb, boolean) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',370,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.create_playlist(name text, public_flag boolean default false)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare
@@ -1693,9 +1695,9 @@ begin
 
   perform public.check_achievements();
   return pid;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',373,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.create_playlist(text, boolean) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',400,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop policy if exists "respond to friend requests" on public.friendships$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',405,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',374,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.create_playlist(text, boolean) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',401,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "respond to friend requests" on public.friendships$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',406,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create policy "respond to friend requests"
   on public.friendships for update
   using (auth.uid() in (requester, addressee))
@@ -1704,13 +1706,13 @@ do $b$declare s text:=$q$create policy "respond to friend requests"
       when status = 'accepted' then auth.uid() = addressee
       else auth.uid() in (requester, addressee)
     end
-  )$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',406,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop policy if exists "djs update room playback" on public.rooms$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',417,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop policy if exists "djs update playback state" on public.rooms$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',418,s,sqlstate,sqlerrm);end$b$;
+  )$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',407,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "djs update room playback" on public.rooms$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',418,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "djs update playback state" on public.rooms$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',419,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create policy "djs update playback state"
   on public.rooms for update
   using (public.can_dj(id) or owner_id = auth.uid())
-  with check (public.can_dj(id) or owner_id = auth.uid())$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',419,s,sqlstate,sqlerrm);end$b$;
+  with check (public.can_dj(id) or owner_id = auth.uid())$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',420,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.rooms_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -1728,11 +1730,11 @@ begin
   end if;
   new.updated_at := now();
   return new;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',424,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop trigger if exists rooms_guard_trg on public.rooms$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',443,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',425,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop trigger if exists rooms_guard_trg on public.rooms$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',444,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create trigger rooms_guard_trg
   before update on public.rooms
-  for each row execute function public.rooms_guard()$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',444,s,sqlstate,sqlerrm);end$b$;
+  for each row execute function public.rooms_guard()$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',445,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.join_room(code text)
 returns public.rooms language plpgsql security definer set search_path = public as $$
 declare
@@ -1752,8 +1754,8 @@ begin
   on conflict do nothing;
 
   return row;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',449,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.join_room(text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',470,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',450,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.join_room(text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',471,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.join_room_by_id(r uuid)
 returns public.rooms language plpgsql security definer set search_path = public as $$
 declare
@@ -1780,8 +1782,8 @@ begin
   on conflict do nothing;
 
   return row;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',473,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.join_room_by_id(uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',501,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',474,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.join_room_by_id(uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',502,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.set_room_role(room uuid, member uuid, new_role text)
 returns void language plpgsql security definer set search_path = public as $$
 declare
@@ -1798,8 +1800,8 @@ begin
   end if;
   update public.room_members set role = new_role
    where room_id = room and user_id = member and role <> 'owner';
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',505,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.set_room_role(uuid, uuid, text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',523,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',506,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.set_room_role(uuid, uuid, text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',524,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create or replace function public.grant_badge(target uuid, badge text)
 returns boolean language plpgsql security definer set search_path = public as $$
 begin
@@ -1812,22 +1814,22 @@ begin
   insert into public.user_badges (user_id, badge_id) values (target, badge)
   on conflict do nothing;
   return true;
-end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',529,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$revoke all on function public.grant_badge(uuid, text) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',543,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$revoke all on function public.grant_badge(uuid, text) from authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',544,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$alter view public.leaderboard_alltime set (security_invoker = on)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',550,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$alter view public.leaderboard_weekly set (security_invoker = on)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',551,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$alter view public.leaderboard_badges set (security_invoker = on)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',552,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$create index if not exists playlists_owner_idx on public.playlists (owner_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',557,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$create index if not exists messages_sender_idx on public.messages (sender)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',558,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$create index if not exists user_badges_badge_idx on public.user_badges (badge_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',559,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$create index if not exists badge_codes_badge_idx on public.badge_codes (badge_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',560,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$create index if not exists rooms_owner_idx on public.rooms (owner_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',561,s,sqlstate,sqlerrm);end$b$;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',530,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.grant_badge(uuid, text) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',544,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.grant_badge(uuid, text) from authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',545,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter view public.leaderboard_alltime set (security_invoker = on)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',551,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter view public.leaderboard_weekly set (security_invoker = on)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',552,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter view public.leaderboard_badges set (security_invoker = on)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',553,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists playlists_owner_idx on public.playlists (owner_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',558,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists messages_sender_idx on public.messages (sender)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',559,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists user_badges_badge_idx on public.user_badges (badge_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',560,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists badge_codes_badge_idx on public.badge_codes (badge_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',561,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists rooms_owner_idx on public.rooms (owner_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',562,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create index if not exists weekly_stats_board_idx
-  on public.weekly_stats (week_start, listen_seconds desc)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',563,s,sqlstate,sqlerrm);end$b$;
+  on public.weekly_stats (week_start, listen_seconds desc)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',564,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create index if not exists user_stats_listen_idx
-  on public.user_stats (listen_seconds desc)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',566,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop index if exists public.user_badges_user_idx$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',570,s,sqlstate,sqlerrm);end$b$;
+  on public.user_stats (listen_seconds desc)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',567,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop index if exists public.user_badges_user_idx$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/09_hardening.sql',571,s,sqlstate,sqlerrm);end$b$;
 -- ======================================================
 -- migrations/10_social2.sql
 -- ======================================================
@@ -2545,7 +2547,10 @@ begin
   -- Now: the marker column is written only when a session is actually counted,
   -- and a run has to reach two minutes before it counts at all — a session
   -- abandoned inside the first minute should not be a night session.
-  night_new := local_hour is not null
+  -- Only an actually eligible report may consume the cooldown. A daytime
+  -- flush (or a track-only flush) must not suppress the next night credit.
+  night_new := local_hour between 1 and 6
+    and seconds > 0
     and session_minutes >= 2
     and (last_night is null or last_night < now() - interval '30 minutes');
 
@@ -2610,8 +2615,8 @@ begin
     raise warning 'check_achievements failed: %', sqlerrm;
   end;
 end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',33,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$revoke all on function public.report_listening_v2(int, int, int, int, int, int, int, int) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',152,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.report_listening_v2(int, int, int, int, int, int, int, int) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',153,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.report_listening_v2(int, int, int, int, int, int, int, int) from public$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',155,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.report_listening_v2(int, int, int, int, int, int, int, int) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',156,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create table if not exists public.presence (
   user_id      uuid primary key references auth.users (id) on delete cascade,
   track        jsonb,
@@ -2619,25 +2624,25 @@ do $b$declare s text:=$q$create table if not exists public.presence (
   playing      boolean not null default false,
   open_to_join boolean not null default false,
   updated_at   timestamptz not null default now()
-)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',156,s,sqlstate,sqlerrm);end$b$;
+)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',159,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$alter table public.presence
   add column if not exists track        jsonb,
   add column if not exists position     double precision not null default 0,
   add column if not exists playing      boolean not null default false,
   add column if not exists open_to_join boolean not null default false,
-  add column if not exists updated_at   timestamptz not null default now()$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',165,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$alter table public.presence enable row level security$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',172,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop policy if exists "friends see presence" on public.presence$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',174,s,sqlstate,sqlerrm);end$b$;
+  add column if not exists updated_at   timestamptz not null default now()$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',168,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table public.presence enable row level security$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',175,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "friends see presence" on public.presence$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',177,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create policy "friends see presence"
   on public.presence for select
-  using (auth.uid() = user_id or public.is_friend(user_id))$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',175,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$drop policy if exists "users write own presence" on public.presence$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',179,s,sqlstate,sqlerrm);end$b$;
+  using (auth.uid() = user_id or public.is_friend(user_id))$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',178,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "users write own presence" on public.presence$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',182,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$create policy "users write own presence"
   on public.presence for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',180,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$create index if not exists presence_updated_idx on public.presence (updated_at desc)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',185,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant select, insert, update, delete on public.presence to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',187,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$revoke all on public.presence from anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',188,s,sqlstate,sqlerrm);end$b$;
+  using (auth.uid() = user_id) with check (auth.uid() = user_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',183,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists presence_updated_idx on public.presence (updated_at desc)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',188,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant select, insert, update, delete on public.presence to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',190,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on public.presence from anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/15_presence_listening.sql',191,s,sqlstate,sqlerrm);end$b$;
 -- ======================================================
 -- migrations/16_messenger_e2e.sql
 -- ======================================================
@@ -3040,11 +3045,359 @@ exception when insufficient_privilege then
 end
 $sp$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/17_chat_media.sql',98,s,sqlstate,sqlerrm);end$b$;
 -- ======================================================
--- schema version (the app checks it after sign-in)
+-- migrations/18_room_presence.sql
 -- ======================================================
-do $b$declare s text:=$q$create or replace function public.meowave_schema_version()
-returns int language sql immutable as $v$ select 18 $v$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('version',1,s,sqlstate,sqlerrm);end$b$;
-do $b$declare s text:=$q$grant execute on function public.meowave_schema_version() to anon, authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('version',2,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table public.room_members add column if not exists last_seen_at timestamptz$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',3,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$update public.room_members set last_seen_at = clock_timestamp() where last_seen_at is null$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',4,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table public.room_members alter column last_seen_at set default clock_timestamp()$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',5,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table public.room_members alter column last_seen_at set not null$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',6,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists room_members_seen_idx on public.room_members (last_seen_at, room_id)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',7,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.in_room(r uuid)
+returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from public.room_members m where m.room_id = r
+                 and m.user_id = auth.uid() and m.last_seen_at >= statement_timestamp() - interval '120 seconds')
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',10,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.can_dj(r uuid)
+returns boolean language sql stable security definer set search_path = pg_catalog, public as $$
+  select exists (select 1 from public.room_members m where m.room_id = r
+                 and m.user_id = auth.uid() and m.last_seen_at >= statement_timestamp() - interval '120 seconds'
+                 and m.role in ('owner', 'dj'))
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',15,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "djs update playback state" on public.rooms$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',21,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create policy "djs update playback state" on public.rooms for update
+  using (public.can_dj(id)) with check (public.can_dj(id))$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',22,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "members of a visible room are listed" on public.room_members$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',24,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create policy "members of a visible room are listed" on public.room_members for select
+  using (last_seen_at >= statement_timestamp() - interval '120 seconds' and
+    (public.in_room(room_id) or exists(select 1 from public.rooms r where r.id = room_id and not r.is_private)))$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',25,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.rooms_guard()
+returns trigger language plpgsql security invoker set search_path = pg_catalog, public as $$
+begin
+  if current_user <> (select pg_get_userbyid(relowner) from pg_class where oid = 'public.rooms'::regclass)
+     and not public.is_service_role() then
+    new.owner_id := old.owner_id;
+    if auth.uid() is distinct from old.owner_id then
+      new.join_code := old.join_code;
+      new.is_private := old.is_private;
+      new.name := old.name;
+      new.topic := old.topic;
+    end if;
+  end if;
+  return new;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',31,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.touch_rooms_updated_at()
+returns trigger language plpgsql set search_path = pg_catalog, public as $$
+begin
+  if new.owner_id is distinct from old.owner_id
+     and new.track is not distinct from old.track
+     and new.position is not distinct from old.position
+     and new.playing is not distinct from old.playing then
+    new.updated_at := old.updated_at;
+  else
+    new.updated_at := clock_timestamp();
+  end if;
+  return new;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',48,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_settle_presence(r uuid)
+returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+declare
+  host uuid;
+  successor uuid;
+  cutoff timestamptz := clock_timestamp() - interval '120 seconds';
+begin
+  select owner_id into host from public.rooms where id = r for update;
+  if not found then return; end if;
+  if exists (select 1 from public.room_members
+      where room_id = r and user_id = host and last_seen_at >= cutoff) then return; end if;
+  select m.user_id into successor from public.room_members m
+   where m.room_id = r and m.last_seen_at >= cutoff
+   order by (m.role = 'dj') desc, m.joined_at, m.user_id
+   limit 1;
+  if successor is null then
+    delete from public.rooms where id = r;
+    return;
+  end if;
+  update public.room_members set role = 'listener' where room_id = r and role = 'owner' and user_id <> successor;
+  update public.room_members set role = 'owner' where room_id = r and user_id = successor;
+  update public.rooms set owner_id = successor where id = r;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',64,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.room_settle_presence(uuid) from public, anon, authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',87,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_remove_expired(r uuid)
+returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform 1 from public.rooms where id = r for update;
+  if not found then return; end if;
+  delete from public.room_members where room_id = r and last_seen_at < clock_timestamp() - interval '120 seconds';
+  perform public.room_settle_presence(r);
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',89,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.room_remove_expired(uuid) from public, anon, authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',97,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_cleanup()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  perform 1 from public.rooms where id = old.room_id for update skip locked;
+  if found then perform public.room_settle_presence(old.room_id); end if;
+  return old;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',102,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.join_room(code text)
+returns public.rooms language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid(); room public.rooms;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  select * into room from public.rooms where join_code = upper(btrim(code)) for update;
+  if not found then raise exception 'no such room'; end if;
+  insert into public.room_members(room_id, user_id, last_seen_at)
+    values(room.id, uid, clock_timestamp())
+    on conflict(room_id, user_id) do update set last_seen_at = excluded.last_seen_at;
+  perform public.room_remove_expired(room.id);
+  select * into room from public.rooms where id = room.id;
+  return room;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',110,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.join_room(text) from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',124,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.join_room(text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',125,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.join_room_by_id(r uuid)
+returns public.rooms language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid(); room public.rooms;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  select * into room from public.rooms where id = r for update;
+  if not found then raise exception 'no such room'; end if;
+  if room.is_private and not exists (select 1 from public.room_members
+       where room_id = r and user_id = uid and last_seen_at >= clock_timestamp() - interval '120 seconds') then
+    raise exception 'this room is private, please join with code';
+  end if;
+  insert into public.room_members(room_id, user_id, last_seen_at)
+    values(r, uid, clock_timestamp())
+    on conflict(room_id, user_id) do update set last_seen_at = excluded.last_seen_at;
+  perform public.room_remove_expired(r);
+  select * into room from public.rooms where id = r;
+  return room;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',127,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.join_room_by_id(uuid) from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',145,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.join_room_by_id(uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',146,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_heartbeat(r uuid)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid(); answer jsonb;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  perform 1 from public.rooms where id = r for update;
+  if not found then return jsonb_build_object('active', false, 'ttl_seconds', 120); end if;
+  update public.room_members set last_seen_at = clock_timestamp()
+   where room_id = r and user_id = uid and last_seen_at >= clock_timestamp() - interval '120 seconds';
+  if not found then return jsonb_build_object('active', false, 'ttl_seconds', 120); end if;
+  perform public.room_remove_expired(r);
+  select jsonb_build_object('active', true, 'owner_id', a.owner_id, 'role', m.role, 'ttl_seconds', 120)
+    into answer from public.rooms a join public.room_members m on m.room_id = a.id
+   where a.id = r and m.user_id = uid;
+  return coalesce(answer, jsonb_build_object('active', false, 'ttl_seconds', 120));
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',148,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.room_heartbeat(uuid) from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',164,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.room_heartbeat(uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',165,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.leave_room(r uuid)
+returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  perform 1 from public.rooms where id = r for update;
+  if not found then return; end if;
+  delete from public.room_members where room_id = r and user_id = uid;
+  if found then perform public.room_remove_expired(r); end if;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',167,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.leave_room(uuid) from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',177,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.leave_room(uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',178,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_transfer(r uuid, recipient uuid)
+returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  perform 1 from public.rooms where id = r and owner_id = uid for update;
+  if not found then raise exception 'not your room'; end if;
+  if not exists (select 1 from public.room_members where room_id = r and user_id = uid
+                  and last_seen_at >= clock_timestamp() - interval '120 seconds') then
+    raise exception 'your room membership has expired';
+  end if;
+  if recipient = uid then return; end if;
+  if not exists (select 1 from public.room_members where room_id = r and user_id = recipient
+                  and last_seen_at >= clock_timestamp() - interval '120 seconds') then
+    raise exception 'recipient is not active in this room';
+  end if;
+  update public.room_members set role = 'dj' where room_id = r and user_id = uid;
+  update public.room_members set role = 'owner' where room_id = r and user_id = recipient;
+  update public.rooms set owner_id = recipient where id = r;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',180,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.room_transfer(uuid, uuid) from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',200,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.room_transfer(uuid, uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',201,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_kick(r uuid, recipient uuid)
+returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  perform 1 from public.rooms where id = r and owner_id = uid for update;
+  if not found then raise exception 'not your room'; end if;
+  if not exists (select 1 from public.room_members where room_id = r and user_id = uid
+                  and last_seen_at >= clock_timestamp() - interval '120 seconds') then
+    raise exception 'your room membership has expired';
+  end if;
+  if recipient = uid then raise exception 'use leave_room'; end if;
+  delete from public.room_members where room_id = r and user_id = recipient;
+  perform public.room_remove_expired(r);
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',203,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.room_kick(uuid, uuid) from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',218,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.room_kick(uuid, uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',219,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_prune_expired()
+returns integer language plpgsql security definer set search_path = pg_catalog, public as $$
+declare row record; swept integer := 0;
+begin
+  for row in
+    select a.id from public.rooms a
+    where exists (select 1 from public.room_members m where m.room_id = a.id
+                   and m.last_seen_at < clock_timestamp() - interval '120 seconds')
+       or not exists (select 1 from public.room_members m where m.room_id = a.id and m.user_id = a.owner_id)
+    order by a.created_at limit 100 for update of a skip locked
+  loop
+    perform public.room_remove_expired(row.id);
+    swept := swept + 1;
+  end loop;
+  return swept;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',223,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.room_prune_expired() from public, anon, authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',239,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.room_prune_expired() to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',240,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$do $room_schedule$
+begin
+  if to_regprocedure('cron.schedule(text,text,text)') is not null then
+    begin
+      execute 'select cron.schedule($1,$2,$3)'
+        using 'meowave-room-sweep', '* * * * *', 'select public.room_prune_expired()';
+    exception when insufficient_privilege then
+      raise notice 'Meowave: schedule meowave-room-sweep through Supabase Cron';
+    end;
+  else
+    raise notice 'Meowave: pg_cron not enabled; set up meowave-room-sweep through Supabase Cron';
+  end if;
+end
+$room_schedule$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',242,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.meowave_storage_health()
+returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public as $$
+declare auto_cleanup boolean := false;
+begin
+  if to_regclass('cron.job') is not null then
+    begin
+      execute 'select exists (select 1 from cron.job where jobname = $1 and active)'
+        into auto_cleanup using 'meowave-room-sweep';
+    exception when insufficient_privilege then auto_cleanup := false;
+    end;
+  end if;
+  return jsonb_build_object(
+    'avatars_ready', exists(select 1 from storage.buckets where id = 'avatars' and public)
+      and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects'
+       and policyname in ('avatar images are publicly readable','users upload own avatar','users update own avatar','users delete own avatar')) = 4,
+    'banners_ready', exists(select 1 from storage.buckets where id = 'banners' and public)
+      and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects'
+       and policyname in ('banners are publicly readable','users upload own banner','users update own banner','users delete own banner')) = 4,
+    'chat_media_ready', exists(select 1 from storage.buckets where id = 'chat-media' and not public)
+      and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects'
+       and policyname in ('chat media: upload into own folder','chat media: friends and co-members read','chat media: delete own files')) = 3,
+    'room_auto_cleanup', auto_cleanup);
+exception when invalid_schema_name or undefined_table or insufficient_privilege then
+  return jsonb_build_object('avatars_ready',false,'banners_ready',false,'chat_media_ready',false,'room_auto_cleanup',auto_cleanup);
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',258,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.meowave_storage_health() from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',283,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.meowave_storage_health() to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',284,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$notify pgrst, 'reload schema'$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/18_room_presence.sql',285,s,sqlstate,sqlerrm);end$b$;
+-- ======================================================
+-- migrations/19_playlist_import.sql
+-- ======================================================
+do $b$declare s text:=$q$alter table public.playlists add column if not exists client_key text$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',2,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table public.playlists add column if not exists import_key text$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',3,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create unique index if not exists playlists_owner_client_key_idx
+  on public.playlists(owner_id, client_key) where client_key is not null$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',4,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create unique index if not exists playlists_owner_import_key_idx
+  on public.playlists(owner_id, import_key) where import_key is not null$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',6,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.save_local_playlist(
+  client_key text, name text, cover text default null,
+  tracks jsonb default '[]'::jsonb, import_key text default null
+) returns uuid language plpgsql security definer set search_path = pg_catalog, public as $$
+declare
+  uid uuid := auth.uid();
+  key_local text := nullif(btrim(client_key), '');
+  key_import text := nullif(btrim(import_key), '');
+  label text := left(btrim(name), 60);
+  payload jsonb := coalesce(tracks, '[]'::jsonb);
+  pid uuid;
+  existing_positions jsonb;
+  after_position bigint;
+  prior_count integer;
+  incoming_new integer;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  if key_local is null or length(key_local) > 160 then raise exception 'invalid playlist client key'; end if;
+  if key_import is not null and length(key_import) > 400 then raise exception 'invalid playlist import key'; end if;
+  if label is null or label = '' then raise exception 'invalid playlist name'; end if;
+  if length(cover) > 2097152 then raise exception 'playlist cover too large'; end if;
+  if jsonb_typeof(payload) <> 'array' then raise exception 'playlist tracks must be an array'; end if;
+  if jsonb_array_length(payload) > 2000 then raise exception 'playlist too large (maximum 2000 tracks)'; end if;
+  if exists (
+    select 1 from jsonb_array_elements(payload) t(value)
+    where jsonb_typeof(value) <> 'object'
+       or coalesce(length(btrim(value ->> 'source')), 0) not between 1 and 32
+       or coalesce(length(btrim(value ->> 'source_track_id')), 0) not between 1 and 512
+  ) then raise exception 'invalid playlist track identity'; end if;
+  -- Deduplicate inputs before playlist_sync's ON CONFLICT cannot consume the
+  -- same row twice; keep ordering of the first occurrence.
+  select coalesce(jsonb_agg(value order by ord), '[]'::jsonb) into payload from (
+    select distinct on (value ->> 'source', value ->> 'source_track_id') value, ord
+    from jsonb_array_elements(payload) with ordinality t(value,ord)
+    order by value ->> 'source', value ->> 'source_track_id', ord
+  ) first_tracks;
+
+  perform pg_advisory_xact_lock(hashtextextended('meowave-playlist-import:' || uid::text, 0));
+  select p.id into pid from public.playlists p
+   where p.owner_id = uid and p.client_key = key_local for update;
+  if found then return pid; end if;
+  if key_import is not null then
+    select p.id into pid from public.playlists p
+     where p.owner_id = uid and p.import_key = key_import for update;
+  end if;
+  if pid is null then
+    pid := public.create_playlist(label, false);
+    update public.playlists p set client_key = key_local, import_key = key_import, cover_url = cover where p.id = pid;
+    perform public.playlist_sync(pid, payload, true);
+    return pid;
+  end if;
+
+  -- Re-import adds missing tracks and updates metadata without removing
+  -- manually curated tracks or changing their positions.
+  select count(*), coalesce(max(t.position), -10)::bigint, coalesce(
+    jsonb_object_agg(jsonb_build_array(t.source, t.source_track_id)::text, t.position), '{}'::jsonb)
+    into prior_count, after_position, existing_positions
+    from public.playlist_tracks t where t.playlist_id = pid;
+  select count(*) into incoming_new
+    from jsonb_array_elements(payload) e
+   where not (existing_positions ? (jsonb_build_array(e ->> 'source', e ->> 'source_track_id')::text));
+  if prior_count + incoming_new > 2000 then raise exception 'playlist too large (maximum 2000 tracks)'; end if;
+  perform public.playlist_sync(pid, payload, false);
+  update public.playlist_tracks t set position = coalesce(
+       (existing_positions ->> (jsonb_build_array(t.source, t.source_track_id)::text))::int,
+       least(2147483647, after_position + 10 * fresh.ord)::int)
+    from jsonb_array_elements(payload) with ordinality fresh(value, ord)
+   where t.playlist_id = pid and t.source = (fresh.value ->> 'source')
+     and t.source_track_id = (fresh.value ->> 'source_track_id');
+  update public.playlists p set cover_url = coalesce(p.cover_url, cover) where p.id = pid;
+  return pid;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',9,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.save_local_playlist(text, text, text, jsonb, text) from public, anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',81,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.save_local_playlist(text, text, text, jsonb, text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',82,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$notify pgrst, 'reload schema'$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',83,s,sqlstate,sqlerrm);end$b$;
+-- ======================================================
+-- schema version (updated only after a successful application)
+-- ======================================================
+do $b$declare s text:=$q$do $schema_version$
+begin
+  if exists (select 1 from pg_temp.mw_report) then return; end if;
+  execute $ddl$ create or replace function public.meowave_schema_version()
+    returns int language sql immutable as $v$ select 19 $v$ $ddl$;
+  grant execute on function public.meowave_schema_version() to anon, authenticated;
+end
+$schema_version$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('version',1,s,sqlstate,sqlerrm);end$b$;
 
 -- ======================================================
 -- result
@@ -3053,7 +3406,7 @@ select status, file, line, statement, error from (
   select 0 as n,
          case when exists (select 1 from pg_temp.mw_report)
               then '⚠️ Applied except ' || (select count(*) from pg_temp.mw_report) || ' statement(s) below / Применено, кроме строк ниже'
-              else '✅ Meowave schema v18 applied completely / Схема применена полностью' end as status,
+              else '✅ Meowave schema v19 applied completely / Схема применена полностью' end as status,
          null::text as file, null::int as line, null::text as statement, null::text as error
   union all
   select n, '❌ ' || code, file, line, stmt, error from pg_temp.mw_report

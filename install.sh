@@ -31,36 +31,76 @@ TARGET_ICON="${ICONS_DIR}/meowave.png"
 mkdir -p "${BIN_DIR}" "${APPS_DIR}" "${ICONS_DIR}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOCAL_APPIMAGE=""
+LOCAL_APPIMAGE="${1:-${MEOWAVE_APPIMAGE:-}}"
+REPO="kotar1223/meowave"
 
-if [ -f "${SCRIPT_DIR}/Meowave-x86_64.AppImage" ]; then
-    LOCAL_APPIMAGE="${SCRIPT_DIR}/Meowave-x86_64.AppImage"
-else
-    FOUND_APPIMAGE="$(find "${SCRIPT_DIR}/src-tauri/target/release/bundle/appimage" "${SCRIPT_DIR}" -maxdepth 1 -name "Meowave*.AppImage" 2>/dev/null | head -n 1)"
-    if [ -n "${FOUND_APPIMAGE}" ] && [ -f "${FOUND_APPIMAGE}" ]; then
-        LOCAL_APPIMAGE="${FOUND_APPIMAGE}"
-    fi
+case "$(uname -m)" in
+    x86_64|amd64) arch_expression='(^|[_-])(x86_64|amd64|x64)([_.-]|$)' ;;
+    aarch64|arm64) arch_expression='(^|[_-])(aarch64|arm64)([_.-]|$)' ;;
+    *) echo -e "${RED}Нет AppImage для архитектуры $(uname -m).${RESET}" >&2; exit 1 ;;
+esac
+
+if [[ -n "$LOCAL_APPIMAGE" && ! -s "$LOCAL_APPIMAGE" ]]; then
+    echo -e "${RED}AppImage не найден или пуст: $LOCAL_APPIMAGE${RESET}" >&2
+    exit 1
+fi
+if [[ -z "$LOCAL_APPIMAGE" ]]; then
+    # Shell globs simply do not match in a fresh checkout. A missing build
+    # directory no longer aborts the script before the release lookup.
+    shopt -s nullglob
+    for candidate in "$SCRIPT_DIR"/src-tauri/target/release/bundle/appimage/*.AppImage "$SCRIPT_DIR"/*.AppImage; do
+        if [[ -s "$candidate" && "${candidate##*/}" =~ $arch_expression ]]; then
+            LOCAL_APPIMAGE="$candidate"
+            break
+        fi
+    done
+    shopt -u nullglob
 fi
 
-if [ -n "${LOCAL_APPIMAGE}" ]; then
+TMP_BIN="$(mktemp "${TARGET_BIN}.tmp.XXXXXX")"
+trap 'rm -f -- "$TMP_BIN"' EXIT
+if [[ -n "$LOCAL_APPIMAGE" ]]; then
     echo -e "${CYAN}▶ Копирование локального AppImage...${RESET}"
-    cp -f "${LOCAL_APPIMAGE}" "${TARGET_BIN}.tmp"
-    chmod +x "${TARGET_BIN}.tmp"
-    mv -f "${TARGET_BIN}.tmp" "${TARGET_BIN}"
+    cp -- "$LOCAL_APPIMAGE" "$TMP_BIN"
 else
-    DOWNLOAD_URL="https://github.com/kotar1223/meowave/releases/latest/download/Meowave-x86_64.AppImage"
-    echo -e "${CYAN}▶ Загрузка последнего релиза Meowave с GitHub...${RESET}"
-    if command -v curl >/dev/null 2>&1; then
-        curl -fSL --progress-bar "${DOWNLOAD_URL}" -o "${TARGET_BIN}.tmp"
-    elif command -v wget >/dev/null 2>&1; then
-        wget -q --show-progress "${DOWNLOAD_URL}" -O "${TARGET_BIN}.tmp"
-    else
-        echo -e "${RED}Ошибка: требуется curl или wget для загрузки.${RESET}" >&2
+    if ! command -v python3 >/dev/null || ! command -v curl >/dev/null; then
+        echo "Для загрузки нужны curl и Python 3; либо передайте путь к AppImage: bash install.sh /path/to/Meowave.AppImage" >&2
         exit 1
     fi
-    chmod +x "${TARGET_BIN}.tmp"
-    mv -f "${TARGET_BIN}.tmp" "${TARGET_BIN}"
+    if ! assets="$(curl -fsSL --max-time 25 "https://api.github.com/repos/$REPO/releases/latest")"; then
+        echo "Не удалось получить список файлов релиза: https://github.com/$REPO/releases" >&2
+        exit 1
+    fi
+    if ! asset="$(python3 -c '
+import json, re, sys, urllib.parse
+pattern = re.compile(sys.argv[1], re.I)
+repo = sys.argv[2]
+for a in json.load(sys.stdin).get("assets", []):
+    url = urllib.parse.urlparse(a.get("browser_download_url", ""))
+    if (url.scheme == "https" and url.netloc == "github.com"
+        and url.path.startswith("/" + repo + "/releases/download/")
+        and a["name"].lower().endswith(".appimage") and pattern.search(a["name"])):
+        print(a["browser_download_url"], a.get("digest") or "")
+        break
+else:
+    sys.exit(1)
+' "$arch_expression" "$REPO" <<<"$assets")"; then
+        echo "В последнем релизе нет Linux AppImage для $(uname -m). Также можно передать путь к уже скачанному файлу." >&2
+        echo "Релизы: https://github.com/$REPO/releases" >&2
+        exit 1
+    fi
+    read -r DOWNLOAD_URL EXPECTED <<<"$asset"
+    echo -e "${CYAN}▶ Загрузка AppImage с GitHub...${RESET}"
+    curl -fSL --max-time 300 --progress-bar "$DOWNLOAD_URL" -o "$TMP_BIN"
+    if [[ "$EXPECTED" == sha256:* ]]; then
+        printf '%s  %s\n' "${EXPECTED#sha256:}" "$TMP_BIN" | sha256sum --check --status ||
+            { echo "Контрольная сумма AppImage не совпала. Ничего не установлено." >&2; exit 1; }
+    fi
 fi
+[[ -s "$TMP_BIN" ]] || { echo "AppImage пуст. Ничего не установлено." >&2; exit 1; }
+chmod +x "$TMP_BIN"
+mv -f -- "$TMP_BIN" "$TARGET_BIN"
+trap - EXIT
 
 echo -e "${CYAN}▶ Настройка интеграции с рабочим столом...${RESET}"
 
@@ -77,7 +117,7 @@ cat > "${TARGET_DESKTOP}" << EOF
 Name=Meowave
 GenericName=Music Player
 Comment=Fluid desktop streaming & local music player with DSP equalizer and spatial audio
-Exec=${TARGET_BIN} %U
+Exec="${TARGET_BIN}" %U
 Icon=${TARGET_ICON}
 Terminal=false
 Type=Application

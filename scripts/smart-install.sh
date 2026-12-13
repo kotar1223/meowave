@@ -2,11 +2,13 @@
 set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/setup-android-env.sh"
+cd "$SCRIPT_DIR/.."
 
-DEVICE="$1"
+DEVICE="${1:-}"
 
 # Получаем список подключенных устройств
-DEVICES=($(adb devices | grep -v "List" | awk '{print $1}' | grep -v '^$'))
+DEVICES=()
+while IFS= read -r d; do DEVICES+=("$d"); done < <(adb devices | awk '$2=="device" {print $1}')
 
 if [ ${#DEVICES[@]} -eq 0 ]; then
     echo "❌ Ошибка: Нет подключенных устройств или эмуляторов."

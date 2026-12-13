@@ -1,0 +1,25 @@
+#download-options {
+  position: fixed; inset: 0; margin: auto;
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+  overflow: auto; padding: 0; color: var(--text); background: var(--bg-pane);
+  border: 1px solid var(--line); border-radius: 24px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 45%); color-scheme: dark;
+}
+html[data-theme="light"] #download-options { color-scheme: light; }
+#download-options::backdrop { background: rgb(0 0 0 / 60%); }
+#download-options form { padding: clamp(18px, 5vw, 28px); display: grid; gap: 18px; }
+#download-options h2,
+#download-options p { margin: 0; overflow-wrap: anywhere; }
+#download-options header { display: grid; gap: 6px; }
+#download-options .download-source,
+#download-options .download-note { color: var(--mute); font-size: .86rem; line-height: 1.4; }
+#download-options .download-fields { display: grid; gap: 12px; }
+#download-options label { display: grid; gap: 6px; }
+#download-options label[hidden], #download-options .download-note:empty { display: none; }
+#download-options select {
+  width: 100%; min-height: 44px; padding: 4px 12px;
+  color: var(--text); background: var(--bg-pane);
+  border: 1px solid var(--line); border-radius: 12px; font: inherit;
+}
+#download-options footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+#download-options footer button { min-height: 44px; padding: 0 16px; }

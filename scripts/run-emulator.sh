@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/setup-android-env.sh"
+source "$SCRIPT_DIR/setup-android-env.sh" || exit $?
 
 export QT_QPA_PLATFORM=xcb
 
-AVD_NAME="MeowavePhone"
+AVD_NAME="${MEOWAVE_ANDROID_AVD:-MeowavePhone}"
 
 # Check if emulator is already running
 if adb devices | grep -q "emulator-"; then

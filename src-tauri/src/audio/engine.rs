@@ -89,10 +89,6 @@ pub struct Hub {
     pub dev: Mutex<Option<(String, u32, u16, String)>>,
     pub dev_seen: AtomicBool,
     note: Mutex<Sender<Note>>,
-    /// The newest play / pause / open the page has sent (see `Engine::fresh`).
-    op: AtomicU64,
-    /// Whether the page's latest word was "play".
-    req_play: AtomicBool,
 }
 
 impl Hub {
@@ -312,6 +308,7 @@ impl Render {
             Cmd::Seek { gen, t } => {
                 if self.tr.as_ref().is_some_and(|tr| tr.gen == gen) {
                     self.seek_to(t, true);
+                    if self.dev.is_none() { self.resume_at = Some(t); }
                 }
             }
             Cmd::Stop => {
@@ -321,6 +318,7 @@ impl Render {
                 self.out.want.store(false, Ordering::Release);
                 self.flush(false);
                 self.reset_markers(0.0);
+                self.resume_at = None;
             }
             Cmd::Set(s) => {
                 merge(&mut self.params, &s);
@@ -354,8 +352,9 @@ impl Render {
                 self.pushed = self.out.played.load(Ordering::Acquire);
                 self.dev = Some(Dev { prod, cons, sr });
                 let resume = self.resume_at.take();
-                if let (Some(t), true) = (resume, self.tr.is_some()) {
-                    self.seek_to(t, false);
+                if let (Some(t), Some(tr)) = (resume, self.tr.as_ref()) {
+                    let pending = tr.seek_note;
+                    self.seek_to(pending.unwrap_or(t), pending.is_some());
                 } else {
                     let p = self.hub.position();
                     self.reset_markers(p);
@@ -363,7 +362,7 @@ impl Render {
             }
             Cmd::Dev(DevMsg::Lost(msg)) => {
                 if self.dev.is_some() && self.tr.is_some() {
-                    self.resume_at = Some(self.hub.position());
+                    self.resume_at = Some(self.tr.as_ref().and_then(|tr| tr.seek_note).unwrap_or_else(|| self.hub.position()));
                 }
                 self.dev = None;
                 *self.hub.dev.lock().unwrap() = None;
@@ -455,7 +454,10 @@ impl Render {
             break;
         }
         if !tr.started && tr.eof {
-            // Nothing at all (a seek past the end): the track is over.
+            // A seek at the end can have no samples; acknowledge it anyway.
+            if let Some(t) = tr.seek_note.take() {
+                self.hub.note(Note::Seeked { gen: tr.gen, t });
+            }
             tr.done = true;
             let end = self.pushed + la;
             self.hub.cur.lock().unwrap().end_frame = Some(end);
@@ -685,7 +687,33 @@ fn status_loop(hub: Arc<Hub>, rx: Receiver<Note>) {
     }
 }
 
+#[derive(Default)]
+struct Transport {
+    latest_op: u64,
+    track_gen: u64,
+    wants_play: bool,
+}
+impl Transport {
+    fn intent(&mut self, op: Option<u64>, play: bool) -> bool {
+        if let Some(o) = op {
+            if o <= self.latest_op { return false; }
+            self.latest_op = o;
+        }
+        self.wants_play = play;
+        true
+    }
+
+    fn open(&mut self, gen: u64, op: Option<u64>, play: bool) -> Option<bool> {
+        if gen <= self.track_gen { return None; }
+        self.track_gen = gen;
+        // New track + older playback intent (e.g. pause overtook open).
+        self.intent(op, play);
+        Some(self.wants_play)
+    }
+}
+
 pub struct Engine {
+    transport: Mutex<Transport>,
     tx: Mutex<Sender<Cmd>>,
     pub hub: Arc<Hub>,
     preload: Mutex<VecDeque<(String, HttpSource)>>,
@@ -709,8 +737,6 @@ fn new_hub(out: Arc<Out>, ntx: Sender<Note>) -> Arc<Hub> {
         dev: Mutex::new(None),
         dev_seen: AtomicBool::new(false),
         note: Mutex::new(ntx),
-        op: AtomicU64::new(0),
-        req_play: AtomicBool::new(false),
     })
 }
 
@@ -775,11 +801,15 @@ impl Engine {
         let _ = std::thread::Builder::new().name("mw-audio-status".into()).spawn(move || status_loop(h2, nrx));
         let dtx = Mutex::new(tx.clone());
         output::spawn(out, move |m| dtx.lock().unwrap().send(Cmd::Dev(m)).is_ok());
-        Engine { tx: Mutex::new(tx), hub, preload: Mutex::new(VecDeque::new()) }
+        Engine { tx: Mutex::new(tx), hub, transport: Mutex::new(Transport::default()), preload: Mutex::new(VecDeque::new()) }
+    }
+
+    fn send_cmd(&self, c: Cmd) -> Result<(), String> {
+        self.tx.lock().unwrap().send(c).map_err(|_| "audio render thread is unavailable".into())
     }
 
     fn cmd(&self, c: Cmd) {
-        let _ = self.tx.lock().unwrap().send(c);
+        let _ = self.send_cmd(c);
     }
 
     /// Waits (briefly) for the device thread's first answer.
@@ -798,50 +828,45 @@ impl Engine {
         }
     }
 
-    /// IPC calls are not guaranteed to arrive in the order the page made
-    /// them, so play / pause / open carry a counter: one older than the newest
-    /// seen is stale and dropped.
-    fn fresh(&self, op: Option<u64>) -> bool {
-        op.is_none_or(|o| self.hub.op.fetch_max(o, Ordering::AcqRel) < o)
-    }
-
-    pub fn open(&self, url: String, gen: u64, at: f64, play: bool, op: Option<u64>) {
-        // A stale open still opens (it is the newest track), but plays or
-        // not as the page last asked.
-        let play = if self.fresh(op) {
-            self.hub.req_play.store(play, Ordering::Release);
-            play
-        } else {
-            self.hub.req_play.load(Ordering::Acquire)
-        };
+    pub fn open(&self, url: String, gen: u64, at: f64, play: bool, op: Option<u64>) -> Result<(), String> {
+        // Keep generation arbitration, playback intent and enqueue in a single
+        // short critical section. Starting a decoder only spawns its thread.
+        let mut transport = self.transport.lock().unwrap();
+        let Some(play) = transport.open(gen, op, play) else { return Ok(()) };
         let pre = {
             let mut p = self.preload.lock().unwrap();
             p.iter().position(|(u, _)| *u == url).and_then(|i| p.remove(i)).map(|(_, s)| s)
         };
         let pcm = spawn_decoder(self.hub.clone(), url, pre, gen, at);
-        self.cmd(Cmd::Open { gen, pcm, at: at.max(0.0), play });
+        self.send_cmd(Cmd::Open { gen, pcm, at: at.max(0.0), play })
     }
 
-    pub fn play(&self, fade: f64, op: Option<u64>) {
-        if self.fresh(op) {
-            self.hub.req_play.store(true, Ordering::Release);
-            self.cmd(Cmd::Play(ramp_ms(fade)));
-        }
+    pub fn play(&self, fade: f64, op: Option<u64>) -> Result<(), String> {
+        let mut transport = self.transport.lock().unwrap();
+        if transport.intent(op, true) { self.send_cmd(Cmd::Play(ramp_ms(fade)))?; }
+        Ok(())
     }
 
-    pub fn pause(&self, fade: f64, op: Option<u64>) {
-        if self.fresh(op) {
-            self.hub.req_play.store(false, Ordering::Release);
-            self.cmd(Cmd::Pause(ramp_ms(fade)));
-        }
+    pub fn pause(&self, fade: f64, op: Option<u64>) -> Result<(), String> {
+        let mut transport = self.transport.lock().unwrap();
+        if transport.intent(op, false) { self.send_cmd(Cmd::Pause(ramp_ms(fade)))?; }
+        Ok(())
     }
 
-    pub fn seek(&self, gen: u64, t: f64) {
-        self.cmd(Cmd::Seek { gen, t: t.max(0.0) });
+    pub fn seek(&self, gen: u64, t: f64) -> Result<(), String> {
+        let transport = self.transport.lock().unwrap();
+        if gen != transport.track_gen { return Err("seek superseded by another track".into()); }
+        self.send_cmd(Cmd::Seek { gen, t: t.max(0.0) })
     }
 
-    pub fn stop(&self) {
-        self.cmd(Cmd::Stop);
+    pub fn stop(&self, gen: Option<u64>, op: Option<u64>) -> Result<(), String> {
+        let mut transport = self.transport.lock().unwrap();
+        if gen.is_some_and(|g| g < transport.track_gen) { return Ok(()); }
+        if let Some(g) = gen { transport.track_gen = g; }
+        // Stop always drops this older track, but a newer play intent can
+        // already be on its way for the next open.
+        transport.intent(op, false);
+        self.send_cmd(Cmd::Stop)
     }
 
     pub fn set(&self, s: Set, rate: Option<f64>, viz: Option<bool>) {

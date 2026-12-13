@@ -109,7 +109,10 @@ function flowCanvas():HTMLCanvasElement|null{
  host.insertBefore(cv,host.firstChild);
  const grain=document.createElement("div");grain.className="fp-grain";grain.setAttribute("aria-hidden","true");
  host.insertBefore(grain,cv.nextSibling);
- FLOW.cv=cv;FLOW.ok=glInit(cv);
+ FLOW.cv=cv;
+ /* A reduced-motion user only sees a still backdrop. Don't create an
+    accelerated WebGL context (or a software GL surface) for that still. */
+ FLOW.ok=!RM&&glInit(cv);
  if(!FLOW.ok)FLOW.g2=cv.getContext("2d");
  flowSize();
  addEventListener("resize",flowSize,{passive:true});
@@ -190,19 +193,29 @@ function loadImage(url:string):Promise<HTMLImageElement>{
    im.src=url};
   tryLoad(/^https?:/i.test(url))})}
 
+/* Render calls while the full player is hidden only record which cover
+   it should show next. Home/search/empty mode need neither an image decode
+   nor an eagerly allocated WebGL context. A mini host still takes priority. */
+let pendingCover="";
 function setCover(url:string):void{
- flowCanvas();
- if(!url){FLOW.url="";return}
- if(url===FLOW.url)return;
+ pendingCover=url;
+ if(!url){
+  FLOW.url="";FLOW.cur=null;
+  if(FLOW.cv)FLOW.cv.style.visibility="hidden";
+  if(FLOW.raf){cancelAnimationFrame(FLOW.raf);FLOW.raf=0}
+  return}
+ if(!flowActive()||url===FLOW.url||!flowCanvas())return;
  FLOW.url=url;
  loadImage(url).then(img=>{
   if(FLOW.url!==url)return;
+  if(!flowActive()){FLOW.url="";return}
   const t=buildTexture(img);
   if(FLOW.ok){
    /* What is on screen now becomes A; the new cover fades in as B. */
    if(FLOW.cur){upload(FLOW.tA,FLOW.cur.tex);FLOW.mix=0}else{upload(FLOW.tA,t.tex);FLOW.mix=1}
    upload(FLOW.tB,t.tex)}
   FLOW.cur=t;
+  if(FLOW.cv)FLOW.cv.style.visibility="";
   const fp=document.getElementById("fp");
   if(fp){const [r,g,b]=t.info.tint;fp.style.setProperty("--flow-tint",`${r} ${g} ${b}`)}
   flowDraw(0);flowKick();
@@ -214,7 +227,7 @@ function flowDraw(dt:number):void{
  if(FLOW.ok&&FLOW.gl){
   const gl=FLOW.gl;
   FLOW.t+=dt*FLOW.speed;
-  if(FLOW.mix<1)FLOW.mix=Math.min(1,FLOW.mix+dt/1.2);
+  if(FLOW.mix<1)FLOW.mix=RM?1:Math.min(1,FLOW.mix+dt/1.2);
   gl.viewport(0,0,cv.width,cv.height);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FLOW.tA);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,FLOW.tB);
@@ -233,6 +246,7 @@ function flowDraw(dt:number):void{
    texture pair; only the parent element changes. null gives it back. */
 let FLOW_HOST:Element|null=null;
 function flowHost(el?:Element|null):boolean{
+ if(!el&&!FLOW.cv){FLOW_HOST=null;return false}
  const cv=flowCanvas();if(!cv)return false;
  const grain=cv.nextElementSibling&&cv.nextElementSibling.classList.contains("fp-grain")?cv.nextElementSibling:null;
  const target=el||document.getElementById("fp");if(!target)return false;
@@ -261,6 +275,8 @@ function flowLoop(now:number):void{
  flowDraw(RM?0:dt);
  if(FLOW.ok&&((!RM&&FLOW.speed>0)||FLOW.mix<1))FLOW.raf=requestAnimationFrame(flowLoop)}
 function flowKick(){
+ if(!FLOW.raf&&flowActive()&&pendingCover&&FLOW.url!==pendingCover)setCover(pendingCover);
+ if(!FLOW.cv||!pendingCover)return;
  if(!FLOW.raf&&flowActive()){FLOW.last=0;FLOW.raf=requestAnimationFrame(flowLoop)}
  else if(!flowActive()&&!FLOW.ok)flowDraw(0)}
 document.addEventListener("visibilitychange",flowKick);

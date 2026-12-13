@@ -1,0 +1,172 @@
+/* Studio surfaces: Settings, first run and artist/profile pages.
+   All controls keep their original DOM, events and local settings. */
+#setov {
+  --studio-surface: color-mix(in srgb,var(--text) 4%,var(--bg));
+  --studio-edge: color-mix(in srgb,var(--text) 10%,transparent);
+}
+html[data-theme] #v-settings.setov-box {
+  background: var(--studio-surface);
+  border-color: var(--studio-edge);
+}
+#setov .setov-scrim {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#setov .setov-head {
+  min-height: 54px;
+  padding: 8px 20px;
+  margin-block-end: 8px;
+  border-bottom: 1px solid var(--studio-edge);
+}
+#setov .setov-head h3 { font-size: 1.16rem; }
+#setov .setov-body { padding-inline: 20px; }
+#setov .setov-body>.stab>.panel {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb,var(--text) 3%,var(--studio-surface));
+  border-color: var(--studio-edge);
+}
+#setov .setov-body>.stab>.panel+.panel { margin-block-start: 10px; }
+#setov .setov-body>.stab>.panel>h3 { font-size: 1rem; line-height: 1.4; }
+#setov #settabs button[aria-selected="true"] {
+  background: color-mix(in srgb,var(--accent) 12%,transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent);
+}
+#setov :is(button,input,select,textarea):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+@media(min-width:701px) {
+  #setov #v-settings.setov-box {
+    grid-template-columns: 196px minmax(0,1fr);
+    width: min(940px,100%);
+    height: min(690px,100%);
+    border-radius: 20px;
+  }
+  #setov .setov-side { padding: 15px 10px; }
+  #setov .setov-side>.vh h2 { font-size: 1.23rem; }
+  #setov #settabs button { gap: 9px; min-height: 38px; padding: 7px 10px; }
+}
+@media(max-width:700px) {
+  #setov .setov-head { min-height: 44px; margin-block-end: 4px; padding-inline: 14px; }
+  #setov .setov-body { padding-inline: 10px; }
+  #setov .setov-body>.stab>.panel { padding: 12px; }
+  #setov #settabs { scroll-padding-inline: 8px; }
+  #setov #settabs button { min-height: 40px; }
+}
+
+/* The decorative mark is local, static except for the small orbit lines.
+   Gradients use the chosen tone (including system light/dark). */
+#ob .ob-shell {
+  width: min(650px,100%);
+  border: 1px solid color-mix(in srgb,var(--text) 15%,transparent);
+  background: radial-gradient(70% 54% at 50% 4%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 90%),
+     color-mix(in srgb,var(--text) 4%,var(--bg));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 28px 80px -24px rgb(0 0 0/.45);
+}
+#ob .ob-top { padding-block-end: 10px; border-bottom: 1px solid var(--line); }
+#ob .ob-prog i { width: clamp(10px,4vw,27px); height: 3px; }
+#ob .obstep:not([data-on="true"]) { visibility:hidden; }
+#ob .obstep h1 {
+  font-size: clamp(1.48rem,4vw,2.2rem);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+#ob .obstep .lead { max-width: 46ch; margin-block-end: 18px; text-wrap: pretty; }
+#ob .ob-hero {
+  width: clamp(104px,25vh,142px);
+  height: clamp(104px,25vh,142px);
+  margin-block-start: 6px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle,color-mix(in srgb,var(--text) 8%,transparent) 0 1px,transparent 1px 5px),
+    radial-gradient(circle,color-mix(in srgb,var(--accent) 12%,transparent),transparent 72%);
+}
+#ob .ob-core { width: 52px; height: 52px; }
+#ob .ob-eq { height: 14px; margin-block-end: 14px; }
+#ob .obnav :is(.primary,.ghost) { min-height: 42px; }
+#ob :is(button,input):focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+@media(max-width:440px) {
+  #ob { padding: 12px; }
+  #ob .ob-shell { max-height: calc(100dvh - var(--tb,0px) - 24px); padding: 14px 13px 10px; border-radius: 20px; }
+  #ob .ob-top { gap: 8px; }
+  #ob .ob-brand { gap: 4px; letter-spacing: .07em; font-size: .64rem; }
+  #ob .ob-brand img { width: 16px; height: 16px; }
+  #ob .ob-hero { width: 102px; height: 102px; }
+  #ob .ob-orbit.o3 { inset: 34px; }
+  #ob .obnav { gap: 4px; margin-block-start: 10px; padding-block-start: 9px;}
+}
+@media(max-width:380px) {
+  #ob .ob-svcs { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Artist results outside the home/collection sheet, plus artist and profile pages. */
+:is(#v-search,.dc-artist) .hs-card.is-artist {
+  padding: 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb,var(--text) 4%,var(--bg));
+  border: 1px solid color-mix(in srgb,var(--text) 9%,transparent);
+  transition: background-color .18s ease, border-color .18s ease;
+}
+:is(#v-search,.dc-artist) .hs-card.is-artist .hs-art {
+  width: 88%;
+  margin: 0 auto 6px;
+}
+:is(#v-search,.dc-artist) .hs-card.is-artist:hover,
+:is(#v-search,.dc-artist) .hs-card.is-artist:focus-visible {
+  background: color-mix(in srgb,var(--accent) 9%,var(--bg));
+  border-color: color-mix(in srgb,var(--accent) 24%,transparent);
+}
+.dc-artist .dc-hero {
+  height: clamp(224px,38vh,382px);
+  border-radius: 22px;
+}
+.dc-artist .dc-hero:not(.has-header) .dc-hero-img {
+  background: radial-gradient(95% 100% at 20% 12%,color-mix(in srgb,var(--ac) 68%,transparent),transparent 76%),
+    linear-gradient(128deg,#222235,#0e0e17 83%);
+}
+.dc-artist .dc-hero { background: #14141e; color: #fff; }
+.dc-artist .dc-hero-img,.dc-artist .dc-hero-fade {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+html .dc-artist .dc-hero-fade {
+  background: linear-gradient(180deg,rgb(0 0 0/.27),transparent 25%,rgb(0 0 0/.78));
+}
+.dc-artist .dc-hero-txt h1 { font-size: clamp(1.8rem,5.2vw,4.7rem); }
+.dc-artist .dc-actions { flex-wrap: wrap; }
+.dc-artist .dc-actions .primary { border-radius: 999px; }
+.pf2 .banner.noimg {
+  background: radial-gradient(100% 160% at 80% 0%,color-mix(in srgb,var(--accent) 29%,transparent),transparent 73%),
+    repeating-linear-gradient(123deg,transparent 0 26px,color-mix(in srgb,var(--text) 7%,transparent) 26px 27px),
+    color-mix(in srgb,var(--text) 5%,var(--bg));
+}
+.pf2 .pf-id .unview { font-size: clamp(1.23rem,3.8vw,1.9rem); overflow-wrap: anywhere; }
+.pf2 .profhead .avatar,.pf2 .profhead .avatar.has-img {
+  box-shadow: 0 0 0 3px var(--bg),0 8px 27px rgb(0 0 0/.25);
+}
+.pf2 .pf-acts .btn { border-radius: 999px; }
+.pf2 .stats { border-radius: 14px; }
+@media(max-width:640px) {
+  .dc-artist .dc-hero-in { gap: 12px; padding-inline: 16px; }
+  .pf2 .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,98px),1fr)); }
+  .pf2 .stat { padding: 10px 8px; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  #ob,#ob :is(.ob-shell,.ob-orbit,.ob-core,.ob-eq i,.obstep,.obstep *,.ob-prog i::after),
+  #setov :is(#v-settings,.setov-scrim),:is(#v-search,.dc-artist) .hs-card.is-artist,
+  .dc-artist .dc-hero-img img {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  #ob .obstep[data-on="true"] :is(.ob-done-c,.ob-done-p) { stroke-dashoffset: 0; }
+}
+
+/* The mini window's two exits are distinct: expand and native fullscreen. */
+#mini .mini-top { opacity: 1; }
+#mini .mini-top button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+#mini .mini-top button[hidden] { display: none; }

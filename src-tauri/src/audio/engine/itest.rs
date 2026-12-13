@@ -451,3 +451,44 @@ fn itest_dump_symphonia_file() {
     eprintln!("first packet ts {first:?}");
     std::fs::write(std::env::var("MW_DUMP_OUT").unwrap(), outb).unwrap();
 }
+
+#[test]
+fn transport_drops_late_open_without_losing_new_play_intent() {
+    let mut transport = Transport::default();
+    assert_eq!(transport.open(1, Some(1), true), Some(true));
+    assert_eq!(transport.open(3, Some(3), true), Some(true));
+    assert_eq!(transport.open(2, Some(2), false), None);
+    assert!(transport.intent(Some(6), false));
+    assert_eq!(transport.open(4, Some(5), true), Some(false));
+    assert!(!transport.intent(Some(5), true));
+}
+
+#[test]
+fn seek_while_device_lost_survives_reopen_with_ack() {
+    let out = Arc::new(Out::default());
+    let (tx, rx) = channel();
+    let (ntx, notes) = channel();
+    let hub = new_hub(out, ntx);
+    let mut render = Render::new(rx, tx, hub.clone());
+    let pcm = Arc::new(Pcm::default());
+    let dev = || {
+        let (prod, cons) = RingBuffer::<f32>::new(44100);
+        let info = DevInfo { sr: 44100, channels: 2, name: "test".into(), format: "f32".into() };
+        Cmd::Dev(DevMsg::Ready(info, prod, Arc::new(Mutex::new(cons))))
+    };
+    render.handle(dev());
+    render.handle(Cmd::Open { gen: 1, pcm: pcm.clone(), at: 2.0, play: false });
+    render.handle(Cmd::Seek { gen: 1, t: 4.0 });
+    render.handle(Cmd::Dev(DevMsg::Lost("fixture".into())));
+    assert_eq!(render.resume_at, Some(4.0));
+    render.handle(Cmd::Seek { gen: 1, t: 8.0 });
+    assert_eq!(render.resume_at, Some(8.0));
+    render.handle(dev());
+    assert_eq!(render.resume_at, None);
+    assert_eq!(render.tr.as_ref().unwrap().seek_note, Some(8.0));
+    assert_eq!(hub.position(), 8.0);
+    // No PCM is available after this test target; EOF still resolves the seek.
+    pcm.st.lock().unwrap().eof = true;
+    render.render_block();
+    assert!(notes.try_iter().any(|note| matches!(note, Note::Seeked { gen: 1, t } if t == 8.0)));
+}

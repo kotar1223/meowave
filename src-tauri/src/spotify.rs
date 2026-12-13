@@ -20,7 +20,7 @@ use sha2::{Digest, Sha256};
 /// Read from the environment (`.env` beside the executable, same file as the
 /// Supabase keys) rather than compiled in: a client id is not a secret, but it
 /// identifies *our* registration, and the redirect URI registered against it
-/// must match REDIRECT_URI exactly — port and path included. Without it the
+/// must use the same path and an IPv4 loopback address. Without it the
 /// commands below report "not configured" instead of failing deep inside the
 /// token exchange.
 fn client_id() -> Option<String> {
@@ -75,7 +75,7 @@ fn get_custom_port() -> Option<u16> {
 }
 
 fn redirect_uri_for(port: u16) -> String {
-    format!("http://localhost:{port}/callback")
+    format!("http://127.0.0.1:{port}/callback")
 }
 
 #[tauri::command]
@@ -92,9 +92,8 @@ const DEFAULT_CALLBACK_PORT: u16 = 8080;
 
 /// Only what the player actually needs. Asking for more turns the consent
 /// screen into a wall of permissions and gets the app rejected on review.
-const SCOPES: &str = "user-read-private user-read-email playlist-read-private \
-                      playlist-read-collaborative user-library-read \
-                      user-top-read user-read-recently-played";
+const SCOPES: &str = "user-read-private playlist-read-private \
+                      playlist-read-collaborative user-library-read";
 
 /// How long to wait for the user to finish in the browser before giving up and
 /// freeing the port. Without a bound, an abandoned sign-in would hold 8080 for
@@ -105,7 +104,6 @@ const AUTH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 pub struct SpotifyAccount {
     pub id: String,
     pub name: String,
-    pub email: String,
     pub avatar: Option<String>,
     pub product: String,
 }
@@ -213,7 +211,7 @@ p{{margin:0;color:#a1a1aa;font-size:.92rem}}
 ///
 /// The listener is bound before the browser opens, so a fast redirect cannot
 /// arrive before anything is listening.
-fn wait_for_code(server: tiny_http::Server, state: String) -> Result<String, String> {
+fn wait_for_code(server: tiny_http::Server, state: String, port: u16) -> Result<String, String> {
     let deadline = std::time::Instant::now() + AUTH_TIMEOUT;
 
     loop {
@@ -233,8 +231,13 @@ fn wait_for_code(server: tiny_http::Server, state: String) -> Result<String, Str
         let url = req.url().to_string();
         // Anything that is not the callback (favicon requests are guaranteed)
         // gets a 404 and the loop keeps waiting for the real one.
-        if !url.starts_with("/callback") {
+        if req.method() != &tiny_http::Method::Get || url.split('?').next() != Some("/callback") {
             let _ = req.respond(tiny_http::Response::empty(404));
+            continue;
+        }
+
+        if !crate::stream::host_ok(&req, port) {
+            let _ = req.respond(tiny_http::Response::empty(400));
             continue;
         }
 
@@ -253,21 +256,13 @@ fn wait_for_code(server: tiny_http::Server, state: String) -> Result<String, Str
             })
             .collect();
 
-        // The user pressed "Cancel" on the consent screen, or Spotify rejected
-        // the request outright.
-        if let Some(err) = q.get("error") {
-            let _ = respond_html(req, &done_page(false));
-            return Err(match err.as_str() {
-                "access_denied" => "доступ не разрешён".to_string(),
-                other => format!("Spotify вернул ошибку: {other}"),
-            });
+        if q.get("state").map(String::as_str) != Some(state.as_str()) {
+            let _ = req.respond(tiny_http::Response::empty(400));
+            continue;
         }
-
-        // Constant-time is overkill for a value that is public in the URL bar,
-        // but a mismatch must still abort rather than proceed.
-        if q.get("state").map(|s| s.as_str()) != Some(state.as_str()) {
+        if q.contains_key("error") {
             let _ = respond_html(req, &done_page(false));
-            return Err("не совпал state — попробуйте войти ещё раз".into());
+            return Err("Spotify did not grant access".into());
         }
 
         let code = match q.get("code") {
@@ -281,7 +276,7 @@ fn wait_for_code(server: tiny_http::Server, state: String) -> Result<String, Str
         // Respond before returning, so the tab shows the confirmation rather
         // than a connection-reset error when the server drops.
         let _ = respond_html(req, &done_page(true));
-        // `server` is dropped here, which closes the listener and frees 8080.
+        // Dropping the server here closes the listener.
         return Ok(code);
     }
 }
@@ -292,6 +287,8 @@ fn respond_html(req: tiny_http::Request, html: &str) -> Result<(), std::io::Erro
         tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"text/html; charset=utf-8"[..])
             .expect("static header"),
     );
+    resp.add_header(tiny_http::Header::from_bytes("Cache-Control", "no-store").expect("static header"));
+    resp.add_header(tiny_http::Header::from_bytes("Referrer-Policy", "no-referrer").expect("static header"));
     req.respond(resp)
 }
 
@@ -300,15 +297,14 @@ fn respond_html(req: tiny_http::Request, html: &str) -> Result<(), std::io::Erro
 /// Form-encoded and unauthenticated apart from client_id: PKCE clients have no
 /// secret, so there is no Basic auth header here. Sending one would make
 /// Spotify reject the request.
-async fn exchange(code: &str, verifier: &str, redirect_uri: &str) -> Result<Stored, String> {
-    let cid = client_id().ok_or("не задан Client ID Spotify")?;
+async fn exchange(cid: &str, code: &str, verifier: &str, redirect_uri: &str) -> Result<Stored, String> {
     let resp = crate::api::client()?
         .post("https://accounts.spotify.com/api/token")
         .form(&[
             ("grant_type", "authorization_code"),
             ("code", code),
             ("redirect_uri", redirect_uri),
-            ("client_id", cid.as_str()),
+            ("client_id", cid),
             ("code_verifier", verifier),
         ])
         .send()
@@ -421,24 +417,21 @@ pub async fn access_token() -> Result<String, String> {
 
 /// Full sign-in: PKCE, browser, loopback callback, token exchange.
 #[tauri::command]
-pub async fn spotify_login() -> Result<SpotifyAccount, String> {
+pub async fn spotify_login(app: tauri::AppHandle) -> Result<SpotifyAccount, String> {
+    // At most one interactive flow owns the login state and credential store.
+    static LOGIN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _guard = LOGIN.try_lock().map_err(|_| "Spotify login is already in progress")?;
     let cid = client_id().ok_or("не задан Client ID Spotify")?;
 
     let (verifier, challenge) = pkce();
     let state = state_token();
 
     // Bind to the registered redirect port (custom if configured, otherwise DEFAULT_CALLBACK_PORT).
-    let (server, port) = if let Some(cp) = get_custom_port() {
-        let s = tiny_http::Server::http(("127.0.0.1", cp)).map_err(|_| {
-            format!("пользовательский порт Spotify ({cp}) занят — освободите его")
-        })?;
-        (s, cp)
-    } else {
-        let s = tiny_http::Server::http(("127.0.0.1", DEFAULT_CALLBACK_PORT)).map_err(|_| {
-            format!("порт авторизации Spotify ({DEFAULT_CALLBACK_PORT}) занят — освободите его или укажите свой порт в настройках")
-        })?;
-        (s, DEFAULT_CALLBACK_PORT)
-    };
+    let preferred = get_custom_port().unwrap_or(DEFAULT_CALLBACK_PORT);
+    let server = tiny_http::Server::http(("127.0.0.1", preferred))
+        .or_else(|_| tiny_http::Server::http(("127.0.0.1", 0)))
+        .map_err(|e| format!("Spotify loopback listener: {e}"))?;
+    let port = server.server_addr().to_ip().ok_or("Invalid Spotify callback address")?.port();
 
     let redirect_uri = redirect_uri_for(port);
 
@@ -451,22 +444,21 @@ pub async fn spotify_login() -> Result<SpotifyAccount, String> {
         urlencoding::encode(&challenge),
     );
 
-    // Blocking, and it can take a moment to hand off to the shell.
-    let opened = tokio::task::spawn_blocking(move || open::that(&url))
-        .await
-        .map_err(|e| format!("browser thread: {e}"))?;
-    opened.map_err(|e| format!("не удалось открыть браузер: {e}"))?;
+    crate::browser::open_system(&app, &url)?;
 
     // The listener blocks, so it runs on a blocking thread rather than stalling
     // the async runtime the rest of the app shares.
-    let code = tokio::task::spawn_blocking(move || wait_for_code(server, state))
+    let code = tokio::task::spawn_blocking(move || wait_for_code(server, state, port))
         .await
         .map_err(|e| format!("callback thread: {e}"))??;
 
-    let stored = exchange(&code, &verifier, &redirect_uri).await?;
+    let stored = exchange(&cid, &code, &verifier, &redirect_uri).await?;
+    let account = me(&stored.access).await?;
+    if Some(cid) != client_id() {
+        return Err("Spotify Client ID changed during login; please try again".into());
+    }
     save_stored(&stored)?;
-
-    me(&stored.access).await
+    Ok(account)
 }
 
 /// Reads the signed-in profile.
@@ -492,7 +484,6 @@ async fn me(token: &str) -> Result<SpotifyAccount, String> {
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| v["id"].as_str().unwrap_or("Spotify"))
             .to_string(),
-        email: v["email"].as_str().unwrap_or_default().to_string(),
         avatar: v["images"]
             .as_array()
             .and_then(|a| a.first())
@@ -785,4 +776,22 @@ async fn spotify_search_account(query: &str) -> Result<Vec<crate::api::Track>, S
     }
 
     Ok(tracks)
+}
+
+#[cfg(test)]
+mod oauth_tests {
+    use super::*;
+
+    #[test]
+    fn loopback_redirect_matches_official_dashboard_example() {
+        assert_eq!(redirect_uri_for(8080), "http://127.0.0.1:8080/callback");
+    }
+
+    #[test]
+    fn pkce_uses_the_url_safe_s256_challenge() {
+        let (verifier, challenge) = pkce();
+        assert!((43..=128).contains(&verifier.len()));
+        assert_eq!(b64url(&Sha256::digest(verifier.as_bytes())), challenge);
+        assert!(challenge.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'));
+    }
 }

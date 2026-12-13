@@ -315,7 +315,8 @@ begin
   if uid is null then
     raise exception 'not authenticated';
   end if;
-  if not exists (select 1 from public.playlists where id = pid and owner_id = uid) then
+  perform 1 from public.playlists where id = pid and owner_id = uid for update;
+  if not found then
     raise exception 'not your playlist';
   end if;
   if jsonb_array_length(coalesce(tracks, '[]')) > 2000 then

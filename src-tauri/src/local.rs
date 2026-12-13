@@ -360,210 +360,197 @@ fn protect_system_dir(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Saves a track to disk through the same resolver playback uses.
-///
-/// Downloading is deliberately a Rust command rather than a link in the
-/// webview: the service URLs are signed and short-lived, several of them refuse
-/// a request without the right User-Agent, and handing the raw URL to the
-/// browser opened an external window instead of saving a file. Going through
-/// the local proxy means the bytes arrive on exactly the path that is already
-/// known to work for playback.
-///
-/// The proxy port is read from our own state, never from the caller. It used to
-/// be an argument, which turned this command into "fetch any localhost port and
-/// write the response to a file of your choosing".
-#[tauri::command]
-pub async fn download_track(
-    service: String,
-    id: String,
-    name: String,
-    folder: Option<String>,
-    hq: bool,
-    // Container the caller's webview can decode ("mp4" / "webm" / "best").
-    // YouTube Music ships both, and a Mac without Opus support should not end
-    // up with a .webm it cannot open — see ytm::pick_format.
-    fmt: Option<String>,
-) -> Result<String, String> {
-    // Sanitise: `name` is built from a track title, which routinely contains
-    // characters Windows rejects outright, and could otherwise walk out of the
-    // target directory.
-    let stem: String = name
-        .chars()
-        .map(|c| match c {
-            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
-            c if (c as u32) < 0x20 => '_',
-            c => c,
-        })
-        .collect();
-    let stem = stem.trim().trim_end_matches('.').to_string();
-    let stem = if stem.is_empty() {
-        "track".to_string()
-    } else {
-        stem
-    };
-    let stem: String = stem.chars().take(120).collect();
-
-    let dir = match folder {
-        Some(f) if !f.trim().is_empty() => std::path::PathBuf::from(f),
-        _ => {
-            let base = std::env::var_os("USERPROFILE")
-                .or_else(|| std::env::var_os("HOME"))
-                .map(std::path::PathBuf::from)
-                .ok_or("no home directory")?;
-            base.join("Music").join("Meowave")
-        }
-    };
-    validate_dir(&dir)?;
-    {
-        let target = dir.clone();
-        tokio::task::spawn_blocking(move || std::fs::create_dir_all(&target))
-            .await
-            .map_err(|e| e.to_string())?
-            .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-    }
-
-    let port = crate::stream_port_value().ok_or("the audio proxy is not running")?;
-    let fmt = fmt.unwrap_or_else(|| "best".to_string());
-    let url = format!(
-        "http://127.0.0.1:{port}/stream/{}/{}?k={}&hq={}&fmt={}",
-        urlencoding::encode(&service),
-        urlencoding::encode(&id),
-        crate::stream::token(),
-        if hq { 1 } else { 0 },
-        urlencoding::encode(&fmt)
-    );
-
-    // media_client: a download is a body read that lasts as long as the file
-    // takes, and client()'s total deadline cut every long track off.
-    let mut resp = crate::api::media_client()?
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| format!("download failed: {e}"))?;
-    if !resp.status().is_success() && resp.status().as_u16() != 206 {
-        // The proxy explains resolve failures in the body ("no access to this
-        // track"); surfacing that instead of a bare status code is the
-        // difference between "SoundCloud deleted this upload" and a mystery
-        // "502" for a track that still shows up in search.
-        let status = resp.status();
-        let body = resp.text().await.unwrap_or_default();
-        let reason = body.trim().chars().take(180).collect::<String>();
-        return Err(if reason.is_empty() {
-            format!("service returned {status}")
-        } else {
-            format!("service returned {status}: {reason}")
-        });
-    }
-
-    // Extension from the content type: the proxy knows what it actually served,
-    // and a .mp3 holding webm confuses every other player.
-    //
-    // YouTube serves Opus-in-WebM, which is why downloads arrived as .webm.
-    // The extension was honest, but a .webm audio file will not open in most
-    // players or car stereos, so it reads as a broken download. If ffmpeg is
-    // available the container is remuxed/encoded to mp3 below; if not, the
-    // real extension is kept rather than lying about the contents.
-    let ext = match resp
-        .headers()
-        .get("content-type")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-    {
-        t if t.contains("webm") => "webm",
-        t if t.contains("mp4") || t.contains("m4a") || t.contains("aac") => "m4a",
-        t if t.contains("flac") => "flac",
-        t if t.contains("ogg") => "ogg",
-        t if t.contains("wav") => "wav",
-        _ => "mp3",
-    };
-
-    // Never overwrite: a second download of the same title gets a suffix. The
-    // mp3 that to_mp3 will produce is reserved at the same time, otherwise a
-    // .webm download could transcode over an unrelated existing .mp3.
-    let needs_mp3 = matches!(ext, "webm" | "m4a");
-    let (path, mp3_path) = reserve_names(&dir, &stem, ext, needs_mp3)?;
-
-    // Streamed to disk. `resp.bytes()` held the entire track in memory first,
-    // which for a FLAC album is hundreds of megabytes for no reason.
-    let mut file = tokio::fs::File::create(&path)
-        .await
-        .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
-    let mut written: u64 = 0;
-    loop {
-        let chunk = match resp.chunk().await {
-            Ok(Some(c)) => c,
-            Ok(None) => break,
-            Err(e) => {
-                drop(file);
-                let _ = tokio::fs::remove_file(&path).await;
-                return Err(format!("download failed: {e}"));
-            }
-        };
-        use tokio::io::AsyncWriteExt;
-        if let Err(e) = file.write_all(&chunk).await {
-            drop(file);
-            let _ = tokio::fs::remove_file(&path).await;
-            return Err(format!("cannot write {}: {e}", path.display()));
-        }
-        written += chunk.len() as u64;
-    }
-    {
-        use tokio::io::AsyncWriteExt;
-        file.flush().await.map_err(|e| e.to_string())?;
-    }
-    drop(file);
-
-    if written == 0 {
-        let _ = tokio::fs::remove_file(&path).await;
-        return Err("service returned an empty stream".into());
-    }
-
-    // Convert to mp3 when the source container is one general-purpose players
-    // choke on. Failure is not an error: the original file is already written
-    // and playable in Meowave, so a missing ffmpeg costs compatibility, not the
-    // download.
-    if let Some(dst) = mp3_path {
-        let src = path.clone();
-        let converted = tokio::task::spawn_blocking(move || to_mp3(&src, &dst))
-            .await
-            .map_err(|e| e.to_string())?;
-        if let Some(mp3) = converted {
-            return Ok(mp3.to_string_lossy().to_string());
-        }
-    }
-    Ok(path.to_string_lossy().to_string())
+/// Quality and the output encoding are independent. In particular, producing
+/// FLAC bytes from an MP3 is not a lossless *source*.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DownloadEncoding {
+    Original,
+    Mp3(u16),
+    Flac,
 }
 
-/// Picks a free `<stem>.<ext>`, and — when a transcode will follow — a free
-/// `.mp3` beside it, so neither step can clobber an existing file.
-fn reserve_names(
-    dir: &Path,
-    stem: &str,
-    ext: &str,
-    also_mp3: bool,
-) -> Result<(PathBuf, Option<PathBuf>), String> {
-    for n in 1..=999u32 {
-        let suffix = if n == 1 {
-            String::new()
-        } else {
-            format!(" ({n})")
-        };
-        let main = dir.join(format!("{stem}{suffix}.{ext}"));
-        if main.exists() {
-            continue;
+fn download_options(service: &str, quality: u8, format: &str, bitrate: Option<u16>) -> Result<DownloadEncoding, String> {
+    if !matches!(service, "ym" | "sc" | "ytm") {
+        return Err("this source does not support downloads".into());
+    }
+    if quality > 2 || (quality == 2 && service != "ym") || (quality == 0 && service == "sc") {
+        return Err("this source does not offer that quality".into());
+    }
+    match (format, bitrate) {
+        ("original", None) => Ok(DownloadEncoding::Original),
+        ("mp3", Some(k @ (128 | 192 | 256 | 320))) => Ok(DownloadEncoding::Mp3(k)),
+        ("flac", None) if quality == 2 => Ok(DownloadEncoding::Flac),
+        ("flac", _) => Err("FLAC export requires a verified lossless source".into()),
+        _ => Err("unsupported export format or bitrate".into()),
+    }
+}
+
+fn download_extension(ct: &str) -> Option<&'static str> {
+    match ct.split(';').next()?.trim().to_ascii_lowercase().as_str() {
+        "audio/webm" | "video/webm" => Some("webm"),
+        "audio/mp4" | "video/mp4" | "audio/m4a" | "audio/x-m4a" => Some("m4a"),
+        "audio/aac" | "audio/aacp" => Some("aac"),
+        "audio/flac" | "audio/x-flac" => Some("flac"),
+        "application/ogg" | "audio/ogg" => Some("ogg"),
+        "audio/opus" => Some("opus"),
+        "audio/wav" | "audio/x-wav" | "audio/vnd.wave" => Some("wav"),
+        "audio/mpeg" | "audio/mp3" => Some("mp3"),
+        _ => None,
+    }
+}
+
+fn download_stem(input: &str) -> String {
+    let stem: String = input.chars().map(|c| match c {
+        '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+        c if c.is_control() => '_',
+        c => c,
+    }).collect();
+    stem.trim().trim_end_matches('.').chars().take(120).collect()
+}
+
+// Atomically claims a new pathname. Downloads and FFmpeg can run concurrently.
+async fn reserve_download(dir: &Path, stem: &str, ext: &str) -> Result<(PathBuf, tokio::fs::File), String> {
+    for n in 1..=999 {
+        let suffix = if n == 1 { String::new() } else { format!(" ({n})") };
+        let path = dir.join(format!("{stem}{suffix}.{ext}"));
+        match tokio::fs::OpenOptions::new().write(true).create_new(true).open(&path).await {
+            Ok(file) => return Ok((path, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("cannot write {}: {e}", path.display())),
         }
-        if !also_mp3 {
-            return Ok((main, None));
-        }
-        let mp3 = dir.join(format!("{stem}{suffix}.mp3"));
-        if mp3.exists() {
-            continue;
-        }
-        return Ok((main, Some(mp3)));
     }
     Err("too many files with that name".into())
 }
 
+struct DownloadSource<'a> {
+    service: &'a str,
+    id: &'a str,
+    quality: u8,
+    fmt: Option<String>,
+}
+
+async fn save_download(
+    source: DownloadSource<'_>,
+    name: &str,
+    folder: Option<String>,
+    output: DownloadEncoding,
+    filters: &str,
+) -> Result<String, String> {
+    use tokio::io::AsyncWriteExt;
+    let DownloadSource { service, id, quality, fmt } = source;
+    let encode = !filters.is_empty() || output != DownloadEncoding::Original;
+    let ff = if encode { Some(ffmpeg_bin_async().await.ok_or("ffmpeg-missing")?) } else { None };
+    let dir = match folder {
+        Some(f) if !f.trim().is_empty() => PathBuf::from(f),
+        _ => {
+            let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).ok_or("no home directory")?;
+            PathBuf::from(home).join("Music").join("Meowave")
+        }
+    };
+    validate_dir(&dir)?;
+    let port = crate::stream_port_value().ok_or("the audio proxy is not running")?;
+    let fmt = fmt.unwrap_or_else(|| "best".to_string());
+    let url = format!("http://127.0.0.1:{port}/stream/{}/{}?k={}&hq={quality}&fmt={}&alt=0",
+        urlencoding::encode(service), urlencoding::encode(id), crate::stream::token(), urlencoding::encode(&fmt));
+    let mut resp = crate::api::media_client()?.get(&url).send().await.map_err(|_| "audio download failed".to_string())?;
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let body = resp.text().await.unwrap_or_default();
+        let reason: String = body.trim().chars().take(180).collect();
+        return Err(format!("service returned {status}: {reason}"));
+    }
+
+    let ct = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("");
+    let ext = download_extension(ct).ok_or("the service did not return a supported audio file")?;
+    // A provider can fall back to MP3; reject it rather than mislabeling it.
+    // In this release only native FLAC files are verifiable without decoding;
+    // AAC and other MP4 variants are not considered lossless.
+    // Capture the original body size before reading the prefix. A response
+    // body can report its remaining length after a chunk is consumed.
+    let expected = resp.content_length();
+    let mut prefix = Vec::new();
+    while prefix.len() < 4 {
+        match resp.chunk().await.map_err(|_| "audio download failed".to_string())? {
+            Some(part) => prefix.extend_from_slice(&part),
+            None => break,
+        }
+    }
+    if prefix.len() < 4 {
+        return Err("service returned an empty or truncated audio stream".into());
+    }
+    if (quality == 2 || ext == "flac") && (ext != "flac" || !prefix.starts_with(b"fLaC")) {
+        return Err("the track is not available as native lossless FLAC from this source".into());
+    }
+    let stem = download_stem(name);
+    let stem = if stem.is_empty() { "track" } else { stem.as_str() };
+    tokio::fs::create_dir_all(&dir).await.map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    // Capture the source once. Only a requested conversion invokes FFmpeg.
+    let in_ext = if encode { "meowave-part" } else { ext };
+    let (src, mut file) = reserve_download(&dir, stem, in_ext).await?;
+    let write = async {
+        let mut written = prefix.len() as u64;
+        file.write_all(&prefix).await.map_err(|e| e.to_string())?;
+        while let Some(chunk) = resp.chunk().await.map_err(|_| "audio download interrupted".to_string())? {
+            file.write_all(&chunk).await.map_err(|e| e.to_string())?;
+            written += chunk.len() as u64;
+        }
+        file.flush().await.map_err(|e| e.to_string())?;
+        if expected.is_some_and(|len| len != written) {
+            return Err("the audio download was incomplete".into());
+        }
+        Ok::<(), String>(())
+    }.await;
+    drop(file);
+    if let Err(e) = write {
+        let _ = tokio::fs::remove_file(&src).await;
+        return Err(e);
+    }
+    let Some(ff) = ff else { return Ok(src.to_string_lossy().to_string()) };
+    let (ext, codec, bitrate) = match output {
+        DownloadEncoding::Mp3(k) => ("mp3", "libmp3lame", Some(format!("{k}k"))),
+        DownloadEncoding::Flac => ("flac", "flac", None),
+        DownloadEncoding::Original => {
+            let _ = tokio::fs::remove_file(&src).await;
+            return Err("effects require an explicit output encoder".into());
+        }
+    };
+    let (dst, handle) = match reserve_download(&dir, stem, ext).await {
+        Ok(v) => v,
+        Err(e) => {
+            let _ = tokio::fs::remove_file(&src).await;
+            return Err(e);
+        }
+    };
+    drop(handle);
+    let filters = filters.to_string();
+    let conversion = {
+        let (src, dst) = (src.clone(), dst.clone());
+        tokio::task::spawn_blocking(move || {
+            let mut cmd = new_command(ff);
+            cmd.args(["-nostdin", "-y", "-loglevel", "error", "-i"]).arg(&src)
+                .args(["-map", "0:a:0", "-vn", "-c:a", codec]);
+            if !filters.is_empty() { cmd.args(["-af", &filters]); }
+            if let Some(bitrate) = bitrate { cmd.args(["-b:a", bitrate.as_str()]); }
+            cmd.arg(&dst).status().is_ok_and(|s| s.success())
+        }).await
+    };
+    let _ = tokio::fs::remove_file(&src).await;
+    if !matches!(conversion, Ok(true)) || !tokio::fs::metadata(&dst).await.is_ok_and(|m| m.len() > 0) {
+        let _ = tokio::fs::remove_file(&dst).await;
+        return Err("FFmpeg could not create the requested audio format".into());
+    }
+    Ok(dst.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn download_track(
+    service: String, id: String, name: String, folder: Option<String>,
+    quality: u8, fmt: Option<String>, output: String, bitrate: Option<u16>,
+) -> Result<String, String> {
+    let output = download_options(&service, quality, &output, bitrate)?;
+    save_download(DownloadSource { service: &service, id: &id, quality, fmt }, &name, folder, output, "").await
+}
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -579,114 +566,30 @@ fn new_command<S: AsRef<std::ffi::OsStr>>(program: S) -> std::process::Command {
     cmd
 }
 
-/// Downloads a track and bakes the current sound settings into the file.
-///
-/// The plain download saves what the service sent. This one applies what the
-/// user is actually hearing: the ten-band equaliser and the playback rate.
-/// That is the whole point of a "speedup" or "slowed" export — the effect has
-/// to survive leaving Meowave, and a normal download loses it because those
-/// live in the Web Audio graph, not in the bytes.
-///
-/// Speed alteration can preserve pitch (via `atempo`) or alter pitch (via
-/// `asetrate`/`aresample`), matching the frontend where `preservesPitch = false`
-/// gives classic Nightcore / Slowed behaviour.
-// The arguments arrive from the frontend by name, so a parameter struct would
-// only move the same nine fields behind one more type.
+/// Exports from the original input in one FFmpeg pass (EQ, rate, encoding).
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn download_processed(
-    service: String,
-    id: String,
-    name: String,
-    folder: Option<String>,
-    hq: bool,
-    // Ten gains in dB, matching FREQ in the frontend. Empty means flat.
-    gains: Vec<f32>,
-    rate: f32,
-    preserve_pitch: Option<bool>,
-    // Appended to the file name, e.g. "speed up", so the export is
-    // recognisable next to the original in a file manager.
-    suffix: Option<String>,
-    // Same container preference as download_track; forwarded unchanged.
-    fmt: Option<String>,
+    service: String, id: String, name: String, folder: Option<String>,
+    quality: u8, gains: Vec<f32>, rate: f32, preserve_pitch: Option<bool>,
+    suffix: Option<String>, fmt: Option<String>, output: String, bitrate: Option<u16>,
 ) -> Result<String, String> {
-    if !has_ffmpeg_async().await {
-        return Err("ffmpeg-missing".into());
+    let output = download_options(&service, quality, &output, bitrate)?;
+    if output == DownloadEncoding::Original {
+        return Err("effects require MP3 or FLAC output".into());
     }
-
-    // Reuse the plain path for fetching: same proxy, same signing, same retry.
-    let src = download_track(service, id, name, folder, hq, fmt).await?;
-    let src = std::path::PathBuf::from(src);
-
+    let tag = download_stem(suffix.as_deref().unwrap_or("processed"));
+    // Trim only the track-name portion so the processed marker survives.
+    let name = format!("{} ({})", download_stem(&name).chars().take(92).collect::<String>(),
+        if tag.is_empty() { "processed".to_string() } else { tag.chars().take(23).collect() });
     let filters = build_filters(&gains, rate, preserve_pitch.unwrap_or(false));
-    if filters.is_empty() {
-        // Nothing to apply; the untouched download is the correct answer
-        // rather than a pointless re-encode that only loses quality.
-        return Ok(src.to_string_lossy().to_string());
-    }
-
-    let stem = src
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("track")
-        .to_string();
-    let tag = suffix
-        .unwrap_or_default()
-        .chars()
-        .map(|c| match c {
-            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
-            c if (c as u32) < 0x20 => '_',
-            c => c,
-        })
-        .collect::<String>()
-        .trim()
-        .to_string();
-    let dir = src.parent().map(|p| p.to_path_buf()).unwrap_or_default();
-
-    let base = if tag.is_empty() {
-        format!("{stem} (processed)")
-    } else {
-        format!("{stem} ({tag})")
-    };
-    let (dst, _) = reserve_names(&dir, &base, "mp3", false)?;
-
-    // ffmpeg is a long-running child process; on the runtime's own worker it
-    // froze every other command for the duration of the transcode.
-    let ff = ffmpeg_bin_async().await.ok_or("ffmpeg-missing")?;
-    let ok = {
-        let (src, dst, filters) = (src.clone(), dst.clone(), filters.clone());
-        tokio::task::spawn_blocking(move || {
-            new_command(ff)
-                .args(["-y", "-loglevel", "error", "-i"])
-                .arg(&src)
-                .args(["-vn", "-af", &filters])
-                .args(["-codec:a", "libmp3lame", "-b:a", "256k"])
-                .arg(&dst)
-                .status()
-                .map(|s| s.success())
-                .map_err(|e| format!("ffmpeg failed to start: {e}"))
-        })
-        .await
-        .map_err(|e| e.to_string())??
-    };
-
-    if !ok || !dst.exists() {
-        let _ = tokio::fs::remove_file(&dst).await;
-        // The unprocessed file is still on disk and still playable, so this is
-        // a partial success, not a lost download.
-        return Err(format!(
-            "processing failed; the original is at {}",
-            src.display()
-        ));
-    }
-
-    Ok(dst.to_string_lossy().to_string())
+    save_download(DownloadSource { service: &service, id: &id, quality, fmt }, &name, folder, output, &filters).await
 }
 
 /// Builds the ffmpeg filter chain for the equaliser and the rate.
 ///
-/// Kept separate so the "nothing to do" case is obvious: a flat EQ at 1.0×
-/// produces an empty chain and the caller skips the re-encode entirely.
+/// Flat EQ at 1.0× produces an empty filter chain. An explicitly requested
+/// encoding may still require a single FFmpeg pass.
 fn build_filters(gains: &[f32], rate: f32, preserve_pitch: bool) -> String {
     // Same centre frequencies as the frontend's FREQ array. They have to match,
     // or the exported file will not sound like what was playing.
@@ -732,20 +635,39 @@ fn build_filters(gains: &[f32], rate: f32, preserve_pitch: bool) -> String {
 
 /// Locates ffmpeg without requiring it to be installed system-wide.
 ///
-/// Cached: the PATH probe spawns a process, and this is called on every
-/// download and by `has_ffmpeg` on every settings render.
+/// Cache only confirmed, nonempty executables. A failed initial check must
+/// not hide a later system installation or a sidecar staged after startup.
 fn ffmpeg_bin() -> Option<std::path::PathBuf> {
-    static FOUND: Mutex<Option<Option<std::path::PathBuf>>> = Mutex::new(None);
+    static FOUND: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
     if let Ok(guard) = FOUND.lock() {
-        if let Some(cached) = guard.as_ref() {
-            return cached.clone();
+        if let Some(path) = guard.as_ref().filter(|p| ffmpeg_executable(p)) {
+            return Some(path.clone());
         }
     }
     let found = locate_ffmpeg();
     if let Ok(mut guard) = FOUND.lock() {
-        *guard = Some(found.clone());
+        *guard = found.clone();
     }
     found
+}
+
+fn ffmpeg_executable(path: &std::path::Path) -> bool {
+    let Ok(meta) = path.metadata() else { return false };
+    if !meta.is_file() || meta.len() == 0 { return false; }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o111 == 0 { return false; }
+    }
+    true
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn ffmpeg_ready(path: &std::path::Path) -> bool {
+    if !ffmpeg_executable(path) { return false; }
+    let Ok(result) = new_command(path).args(["-hide_banner", "-encoders"]).output() else { return false };
+    let list = String::from_utf8_lossy(&result.stdout);
+    result.status.success() && list.contains("libmp3lame") && list.contains("flac")
 }
 
 fn locate_ffmpeg() -> Option<std::path::PathBuf> {
@@ -766,7 +688,7 @@ fn locate_ffmpeg() -> Option<std::path::PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             let local = dir.join(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" });
-            if local.is_file() {
+            if ffmpeg_ready(&local) {
                 return Some(local);
             }
             // `cargo tauri dev` runs from target/debug, where the sidecar is not
@@ -789,11 +711,11 @@ fn locate_ffmpeg() -> Option<std::path::PathBuf> {
                 } else {
                     "ffmpeg"
                 });
-                if candidate.is_file() {
+                if ffmpeg_ready(&candidate) {
                     return Some(candidate);
                 }
                 let fallback = root.join("ffmpeg").join("ffmpeg");
-                if fallback.is_file() {
+                if ffmpeg_ready(&fallback) {
                     return Some(fallback);
                 }
             }
@@ -811,7 +733,7 @@ fn locate_ffmpeg() -> Option<std::path::PathBuf> {
         "/snap/bin/ffmpeg",
     ] {
         let candidate = std::path::PathBuf::from(p);
-        if candidate.is_file() {
+        if ffmpeg_ready(&candidate) {
             return Some(candidate);
         }
     }
@@ -823,16 +745,12 @@ fn locate_ffmpeg() -> Option<std::path::PathBuf> {
     if !probe.status.success() {
         return None;
     }
-    let first = String::from_utf8_lossy(&probe.stdout)
+    String::from_utf8_lossy(&probe.stdout)
         .lines()
-        .next()?
-        .trim()
-        .to_string();
-    if first.is_empty() {
-        None
-    } else {
-        Some(std::path::PathBuf::from(first))
-    }
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(std::path::PathBuf::from)
+        .find(|path| ffmpeg_ready(path))
     }
 }
 
@@ -843,33 +761,6 @@ async fn ffmpeg_bin_async() -> Option<std::path::PathBuf> {
 
 async fn has_ffmpeg_async() -> bool {
     ffmpeg_bin_async().await.is_some()
-}
-
-/// Transcodes to mp3 and removes the source. Returns None if ffmpeg is absent
-/// or the conversion fails, leaving the original untouched.
-///
-/// `dst` is chosen by the caller rather than `src.with_extension("mp3")`: that
-/// silently overwrote an unrelated `Song.mp3` whenever `Song.webm` was
-/// downloaded next to it, and then deleted the source — losing the original
-/// file outright.
-fn to_mp3(src: &std::path::Path, dst: &std::path::Path) -> Option<std::path::PathBuf> {
-    let ff = ffmpeg_bin()?;
-    let status = new_command(ff)
-        .args(["-y", "-loglevel", "error", "-i"])
-        .arg(src)
-        // 192k CBR: transparent enough for a re-encode of a lossy source, and
-        // universally supported.
-        .args(["-vn", "-codec:a", "libmp3lame", "-b:a", "192k"])
-        .arg(dst)
-        .status()
-        .ok()?;
-    if status.success() && dst.exists() {
-        let _ = std::fs::remove_file(src);
-        Some(dst.to_path_buf())
-    } else {
-        let _ = std::fs::remove_file(dst);
-        None
-    }
 }
 
 /// Whether mp3 conversion is possible on this machine, so the UI can say so
@@ -919,6 +810,24 @@ pub fn open_external(url: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn download_quality_output_and_bitrate_are_separate() {
+        assert!(download_options("ym", 2, "original", None).is_ok());
+        assert!(download_options("ym", 2, "flac", None).is_ok());
+        assert!(download_options("ym", 2, "mp3", Some(320)).is_ok());
+        assert!(download_options("ym", 1, "flac", None).is_err());
+        assert!(download_options("ytm", 2, "flac", None).is_err());
+        assert!(download_options("sc", 0, "original", None).is_err());
+        assert!(download_options("ym", 1, "mp3", Some(999)).is_err());
+        assert!(download_options("ym", 1, "original", Some(192)).is_err());
+    }
+    #[test]
+    fn download_extensions_are_honest() {
+        assert_eq!(download_extension("audio/aac"), Some("aac"));
+        assert_eq!(download_extension("audio/mp4; codecs=mp4a.40.2"), Some("m4a"));
+        assert_eq!(download_extension("text/html"), None);
+    }
 
     #[test]
     fn test_build_filters_eq_frequencies() {

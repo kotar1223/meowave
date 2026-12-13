@@ -64,7 +64,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "set.lite":"Экономный режим","set.lite.s":"Для слабых ПК: меньше частиц, без блюра и дымки",
 "th.dark":"Тёмная","th.light":"Светлая","th.sys":"Системная","off":"Выкл","s.slow":"Медленно","s.mid":"Средне","s.fast":"Быстро","s.light":"Лёгкий","s.strong":"Сильно",
 "d.low":"Меньше","d.mid":"Средне","d.high":"Много",
-"ob.hi.t":"Добро пожаловать в Meowave","ob.hi.s":"YouTube Music, Яндекс Музыка, SoundCloud, Spotify, Apple Music и ваши файлы — в одном плеере.","ob.look.t":"Внешний вид","ob.look.s":"Чёрно-белая основа и мягкий акцент. Всё меняется потом в настройках.","ob.svc.t":"Откуда слушать","ob.svc.s":"Включите площадки для поиска. Большинству вход не нужен — войдите, чтобы перенести свою библиотеку.","ob.svc.note":"Токены и сессии хранятся в системном keychain, не в файлах.","ob.svc.free":"Без входа","ob.svc.need":"Нужен вход","ob.svc.ok":"Подключено","ob.svc.lib":"Войти, чтобы перенести лайки и плейлисты","ob.acc.t":"Аккаунт Meowave","ob.acc.s":"Друзья, чаты, комнаты и синхронизация между устройствами. Можно и позже — в профиле.","ob.acc.as":"Вы вошли как {u}","ob.acc.as.s":"Избранное и история будут синхронизироваться","ob.acc.na":"Облачный аккаунт в этой сборке не настроен — всё остальное работает без него.","ob.step":"Шаг {n} из {m}","ob.start":"Начать","ob.skip":"Позже","ob.sum.svc":"Сервисов: {n}","ob.sum.none":"Сервисы выключены","ob.sum.guest":"Без аккаунта","au.p1":"Синхронизация","au.p1.s":"Избранное, плейлисты и история на всех устройствах","au.p2":"Друзья и чаты","au.p2.s":"Кто что слушает, личные и групповые чаты","au.p3":"Комнаты","au.p3.s":"Слушайте вместе — одна очередь на всех","au.p4":"Профиль и значки","au.p4.s":"Часы прослушивания, рейтинг и достижения","au.in.t":"Вход в Meowave","au.in.s":"С возвращением — войдите, чтобы продолжить","au.up.t":"Новый аккаунт","au.up.s":"Пара полей — и профиль готов","au.tab.up":"Регистрация","au.user":"Имя пользователя","au.email":"Почта","au.pass":"Пароль","au.show":"Показать пароль","au.hide":"Скрыть пароль","au.forgot":"Забыли пароль?","au.magic":"Войти по ссылке","au.go.up":"Создать аккаунт","au.guest":"Без аккаунта","au.quasar":"Quasar ID указан — введите пароль","au.reset.sent":"Письмо для сброса пароля отправлено","au.confirm":"Почти готово — подтвердите почту по ссылке из письма","au.back":"С возвращением!","au.e.cred":"Неверная почта или пароль","au.e.exists":"Такой аккаунт уже есть — войдите","au.e.confirm":"Почта не подтверждена — откройте письмо","au.e.short":"Пароль — минимум 6 символов","au.e.rate":"Слишком часто — попробуйте через минуту","au.e.net":"Нет связи с сервером — проверьте интернет","au.e.email":"Проверьте адрес почты","ob.lang.t":"Язык интерфейса","ob.lang.s":"Меняется в любой момент в настройках.","ob.step2":"Шаг 2 из 3",
+"ob.hi.t":"Добро пожаловать в Meowave","ob.hi.s":"YouTube Music, Яндекс Музыка, SoundCloud, Spotify, Apple Music и ваши файлы — в одном плеере.","ob.look.t":"Внешний вид","ob.look.s":"Чёрно-белая основа и мягкий акцент. Всё меняется потом в настройках.","ob.svc.t":"Откуда слушать","ob.svc.s":"Включите площадки для поиска. Большинству вход не нужен — войдите, чтобы перенести свою библиотеку.","ob.svc.note":"Токены и сессии хранятся в системном keychain, не в файлах.","ob.svc.free":"Без входа","ob.svc.need":"Нужен вход","ob.svc.ok":"Подключено","ob.svc.lib":"Войти, чтобы перенести лайки и плейлисты","ob.acc.t":"Аккаунт Meowave","ob.acc.s":"Друзья, чаты, комнаты и синхронизация между устройствами. Можно и позже — в профиле.","ob.acc.as":"Вы вошли как {u}","ob.acc.as.s":"Избранное и история будут синхронизироваться","ob.acc.na":"Облачный аккаунт в этой сборке не настроен — всё остальное работает без него.","ob.step":"Шаг {n} из {m}","ob.start":"Начать","ob.skip":"Позже","ob.sum.svc":"Сервисов: {n}","ob.sum.none":"Сервисы выключены","ob.sum.guest":"Без аккаунта","au.p1":"Синхронизация","au.p1.s":"Избранное и плейлисты на всех устройствах. История остаётся здесь.","au.p2":"Друзья и чаты","au.p2.s":"Кто что слушает, личные и групповые чаты","au.p3":"Комнаты","au.p3.s":"Слушайте вместе — одна очередь на всех","au.p4":"Профиль и значки","au.p4.s":"Часы прослушивания, рейтинг и достижения","au.in.t":"Вход в Meowave","au.in.s":"С возвращением — войдите, чтобы продолжить","au.up.t":"Новый аккаунт","au.up.s":"Пара полей — и профиль готов","au.tab.up":"Регистрация","au.user":"Имя пользователя","au.email":"Почта","au.pass":"Пароль","au.show":"Показать пароль","au.hide":"Скрыть пароль","au.forgot":"Забыли пароль?","au.magic":"Войти по ссылке","au.go.up":"Создать аккаунт","au.guest":"Без аккаунта","au.reset.sent":"Письмо для сброса пароля отправлено","au.confirm":"Почти готово — подтвердите почту по ссылке из письма","au.back":"С возвращением!","au.e.cred":"Неверная почта или пароль","au.e.exists":"Такой аккаунт уже есть — войдите","au.e.confirm":"Почта не подтверждена — откройте письмо","au.e.short":"Пароль — минимум 6 символов","au.e.rate":"Слишком часто — попробуйте через минуту","au.e.net":"Нет связи с сервером — проверьте интернет","au.e.email":"Проверьте адрес почты","ob.lang.t":"Язык интерфейса","ob.lang.s":"Меняется в любой момент в настройках.","ob.step2":"Шаг 2 из 3",
 "ob.theme.t":"Тема","ob.theme.s":"Чёрно-белая основа. Цветной акцент опционален.",
 "ob.done.t":"Всё готово","ob.done.s":"Поиск — сверху, волна — на главной. Настройки, сервисы и аккаунты — слева, в любой момент.",
 "ob.next":"Далее","ob.back":"Назад","ob.go":"Открыть",
@@ -120,7 +120,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "eq.pinned":"Пресет закреплён за треком","eq.unpinned":"Привязка снята",
 "upd.t":"Обновления","upd.s":"Проверка при запуске. Обновление скачивается и устанавливается само, подпись проверяется.","upd.check":"Проверить сейчас","upd.btn":"Проверить","upd.checking":"Проверяем…","upd.none":"Установлена последняя версия ({v})","upd.found":"Доступна версия {v}","upd.ask":"Обновить до {v}?","upd.install":"Обновить","upd.installing":"Скачиваем обновление…","upd.fail":"Не удалось проверить",
 "about.tg":"Канал проекта","about.tgchat":"Чат разработки","about.thanks":"Спасибо чату за тесты, идеи и сообщения об ошибках.",
-"snd.rate":"Скорость","snd.boost":"Громче","snd.boost.off":"выкл","snd.slowed":"slowed","snd.nightcore":"nightcore","snd.normal":"обычно","dlg.ok":"ОК","dlg.cancel":"Отмена","set.icon":"Иконка приложения","set.icon.s":"Значок окна на панели задач и в самом приложении","ico.set":"Иконка изменена","acc.in":"Войти","acc.out":"Выйти","acc.import":"Импорт","acc.paste":"Вставить ключ","acc.token":"Токен","acc.as":"Вы вошли как {u}","acc.stale":"Сессия не подтвердилась — войдите заново","acc.wait":"Ждём входа в отдельном окне…","acc.wait.b":"Ждём входа в браузере…","acc.in.s":"Вход откроется в вашем браузере","acc.in.s2":"Вход на странице сервиса","acc.browser":"Открыт {b} — войдите как обычно. Meowave сам заберёт вход и закроет окно","acc.browser.open":"Окно входа уже открыто в браузере","acc.nobrowser":"Браузер на Chromium не найден — вход в окне {s}","acc.err.closed":"Вход не завершён — браузер закрыт","acc.off.ytm":"Играет без входа · войдите, чтобы перенести библиотеку","acc.off.sc":"Играет без входа · войдите, чтобы перенести библиотеку","acc.off.dz":"Играет без входа · войдите, чтобы перенести библиотеку","acc.off.ym":"Нужен вход: поиск, Моя волна и lossless","acc.off.sp":"Поиск работает без входа · войдите, чтобы перенести библиотеку","acc.d.ytm":"Лайки, плейлисты и личные миксы в шторке","acc.d.sc":"Лайки, плейлисты и подборки «для вас» в шторке","acc.d.dz":"Любимые треки и плейлисты, ваша полка в шторке","acc.d.ym":"Моя волна, лайки, плейлисты и lossless","acc.d.sp":"Любимые треки и плейлисты · для входа нужен свой Client ID","acc.lib":"Что перенести","acc.all":"Перенести всё","acc.all.t":"Перенести библиотеку {s}?","acc.all.s":"Любимые треки попадут в избранное, плейлисты ({n}) — в библиотеку. Уже перенесённые обновятся, а не задвоятся.","acc.all.ok":"Перенести","acc.liked":"Любимые треки","acc.liked.s":"Попадут в избранное","acc.pl":"Плейлист","acc.tofav":"В избранное","acc.importing":"Переносим…","acc.again":"Ещё раз","acc.note":"Треки играют с родной площадки. Повторный перенос плейлиста обновляет его, а не создаёт копию.","acc.window":"Откроется окно {s} — войдите как обычно, оно закроется само","acc.ok":"{s}: вы вошли как {u}","acc.ok0":"{s} подключён","acc.err.jar":"Вход не отдал сессию — воспользуйтесь «Вставить ключ»","acc.err.time":"Вход не завершён — окно закрыто","acc.out.t":"Выйти из {s}?","acc.out.s":"Перенесённые треки и плейлисты останутся. Пропадёт только ваша полка в шторке.","acc.paste.t":"Ключ сессии {s}","acc.paste.ok":"Подключить","acc.paste.h":"Хранится только в системном keychain","acc.paste.l.ytm":"Заголовок Cookie","acc.paste.l.sc":"oauth_token","acc.paste.l.dz":"arl","acc.paste.s.ytm":"Если вход не получается: откройте music.youtube.com в своём браузере, F12 → «Сеть», обновите страницу, выберите запрос browse и скопируйте значение заголовка Cookie целиком.","acc.paste.s.sc":"Откройте soundcloud.com в своём браузере, F12 → «Приложение» → Cookies → soundcloud.com и скопируйте значение oauth_token.","acc.paste.s.dz":"Откройте deezer.com в своём браузере, F12 → «Приложение» → Cookies → deezer.com и скопируйте значение arl.","acc.paste.bad":"Не похоже на ключ сессии — проверьте, что скопировано целиком","acc.desk":"Вход в аккаунты работает в приложении для компьютера","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Создайте приложение на developer.spotify.com/dashboard с Redirect URI http://localhost:8080/callback и вставьте его Client ID.","acc.link":"Импорт по ссылке","acc.link.s":"Плейлист или альбом с любой площадки — без входа","ico.clear-auto":"Авто без фона","ico.clear-light":"Белая без фона","ico.clear-dark":"Тёмная без фона","ico.classic":"Классика","ico.midnight":"Полночь","ico.ocean":"Океан","ico.mint":"Мята","ico.sunset":"Закат","ico.sakura":"Сакура","ico.lavender":"Лаванда","ico.gold":"Золото","ico.paper":"Бумага","set.cbg":"Фон по обложке","set.cbg.s":"Фон приложения мягко принимает цвета текущей обложки","set.cbg.k":"Насыщенность","set.cfade":"Смена цвета","set.cfade.s":"Как быстро акцент и фон переходят к новой обложке","cf.0":"Сразу","cf.1":"Плавно","cf.2":"Очень плавно","dlg.name":"Название","dlg.create":"Создать","dlg.save":"Сохранить","dlg.next":"Далее","dlg.find":"Найти","dlg.add":"Добавить","dlg.link":"Ссылка","dlg.user":"Имя пользователя","dlg.newpl.s":"Соберите свою подборку — треки добавляются из любого списка через правый клик.","dlg.rename.t":"Переименовать плейлист","dlg.pldel.s":"Плейлист исчезнет из библиотеки. Избранное и сами треки останутся.","dlg.genius.t":"Найти текст на Genius","dlg.genius.l":"Исполнитель и название","dlg.quasar.t":"Вход по Quasar ID","dlg.quasar.l":"Quasar ID или почта","dlg.wall.t":"Обои по ссылке","dlg.loc.t":"Очистить локальные треки?","dlg.loc.s":"Все локальные треки уйдут из библиотеки. Файлы на диске не удаляются.","dlg.room.t":"Новая комната","dlg.add.t":"Добавить в группу","dlg.upd.s":"Что нового:",
+"snd.rate":"Скорость","snd.boost":"Громче","snd.boost.off":"выкл","snd.slowed":"slowed","snd.nightcore":"nightcore","snd.normal":"обычно","dlg.ok":"ОК","dlg.cancel":"Отмена","set.icon":"Иконка приложения","set.icon.s":"Значок окна на панели задач и в самом приложении","ico.set":"Иконка изменена","acc.in":"Войти","acc.out":"Выйти","acc.import":"Импорт","acc.token":"Токен","acc.as":"Вы вошли как {u}","acc.stale":"Сессия не подтвердилась — войдите заново","acc.wait":"Ждём входа в отдельном окне…","acc.wait.b":"Ждём входа в браузере…","acc.in.s":"Вход откроется в вашем браузере","acc.in.s2":"Вход на странице сервиса","acc.browser":"Открыт {b} — войдите как обычно. Meowave сам заберёт вход и закроет окно","acc.browser.open":"Окно входа уже открыто в браузере","acc.nobrowser":"Браузер на Chromium не найден — вход в окне {s}","acc.err.closed":"Вход не завершён — браузер закрыт","acc.off.sp":"Поиск работает без входа · войдите, чтобы перенести библиотеку","acc.d.sp":"Любимые треки и плейлисты · для входа нужен свой Client ID","acc.lib":"Что перенести","acc.all":"Перенести всё","acc.all.t":"Перенести библиотеку {s}?","acc.all.s":"Любимые треки попадут в избранное, плейлисты ({n}) — в библиотеку. Уже перенесённые обновятся, а не задвоятся.","acc.all.ok":"Перенести","acc.liked":"Любимые треки","acc.liked.s":"Попадут в избранное","acc.pl":"Плейлист","acc.tofav":"В избранное","acc.importing":"Переносим…","acc.again":"Ещё раз","acc.note":"Треки играют с родной площадки. Повторный перенос плейлиста обновляет его, а не создаёт копию.","acc.window":"Откроется окно {s} — войдите как обычно, оно закроется само","acc.ok":"{s}: вы вошли как {u}","acc.ok0":"{s} подключён","acc.err.jar":"Вход не отдал сессию — воспользуйтесь «Вставить ключ»","acc.err.time":"Вход не завершён — окно закрыто","acc.out.t":"Выйти из {s}?","acc.out.s":"Перенесённые треки и плейлисты останутся. Пропадёт только ваша полка в шторке.","acc.desk":"Вход в аккаунты работает в приложении для компьютера","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Создайте приложение на developer.spotify.com/dashboard с Redirect URI http://127.0.0.1:8080/callback и вставьте его Client ID.","acc.link":"Импорт по ссылке","acc.link.s":"Плейлист или альбом с любой площадки — без входа","ico.clear-auto":"Авто без фона","ico.clear-light":"Белая без фона","ico.clear-dark":"Тёмная без фона","ico.classic":"Классика","ico.midnight":"Полночь","ico.ocean":"Океан","ico.mint":"Мята","ico.sunset":"Закат","ico.sakura":"Сакура","ico.lavender":"Лаванда","ico.gold":"Золото","ico.paper":"Бумага","set.cbg":"Фон по обложке","set.cbg.s":"Фон приложения мягко принимает цвета текущей обложки","set.cbg.k":"Насыщенность","set.cfade":"Смена цвета","set.cfade.s":"Как быстро акцент и фон переходят к новой обложке","cf.0":"Сразу","cf.1":"Плавно","cf.2":"Очень плавно","dlg.name":"Название","dlg.create":"Создать","dlg.save":"Сохранить","dlg.next":"Далее","dlg.find":"Найти","dlg.add":"Добавить","dlg.link":"Ссылка","dlg.user":"Имя пользователя","dlg.newpl.s":"Соберите свою подборку — треки добавляются из любого списка через правый клик.","dlg.rename.t":"Переименовать плейлист","dlg.pldel.s":"Плейлист исчезнет из библиотеки. Избранное и сами треки останутся.","dlg.genius.t":"Найти текст на Genius","dlg.genius.l":"Исполнитель и название","dlg.wall.t":"Обои по ссылке","dlg.loc.t":"Очистить локальные треки?","dlg.loc.s":"Все локальные треки уйдут из библиотеки. Файлы на диске не удаляются.","dlg.room.t":"Новая комната","dlg.add.t":"Добавить в группу","dlg.upd.s":"Что нового:",
 "upd.norelease":"Релизов пока нет — это первая версия",
 "pr.ban.hint":"Нажмите, чтобы сменить баннер","pr.ban.cta":"Сменить баннер","pr.badges":"Значки","img.big":"Изображение слишком большое","crop.avatar":"Аватар","crop.banner":"Баннер","crop.cover":"Обложка плейлиста","crop.zoom":"Масштаб","crop.reset":"Сброс","crop.save":"Сохранить","crop.hint":"Перетащите изображение, колесо мыши — масштаб.","plctx.cover":"Сменить обложку","plctx.coveroff":"Убрать обложку","plctx.cover.ok":"Обложка обновлена","plctx.cover.off":"Обложка убрана","plctx.rename":"Переименовать","plctx.renamed":"Название изменено","plctx.rmtrack":"Убрать из плейлиста","plctx.eq":"Эквалайзер для плейлиста","eq.pl.pinned":"Пресет закреплён за плейлистом",
 "img.big.gif":"GIF слишком большой","img.fail":"Не удалось обработать изображение","img.up":"Загружаем…","img.ok":"Изображение сохранено",
@@ -144,11 +144,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "px.g3":"Включите туннель и запомните локальный порт SOCKS (обычно 10808 или 2080)","px.g4":"Вернитесь сюда, нажмите «Искать» — порт найдётся сам",
 "px.cfg":"Бесплатные конфиги",
 "set.tab.sound":"Звук","set.tab.look":"Вид","set.tab.lib":"Фонотека","set.tab.about":"О приложении",
-"ym.g1":"Войдите в свой аккаунт на music.yandex.ru","ym.g2":"Откройте инструменты разработчика:",
-"ym.g3":"Перейдите в","ym.g4":"Найдите ключ","ym.g5":"Скопируйте значение и вставьте в поле выше",
 "ym.open":"Открыть Яндекс Музыку","ym.docs":"Документация",
-"ym.acc.desc":"Вход по аккаунту: откроется страница Яндекса, войдите — и библиотека подключится. Токен хранится в системном keychain.",
-"ym.acc.win":"Откроется окно Яндекса — войдите, и токен подхватится сам","ym.acc.login":"Войти через аккаунт Яндекса","ym.acc.browser":"Открываю браузер для входа…","ym.acc.wait":"После входа на странице-помощнике вернитесь в Meowave — библиотека подтянется сама", "ym.acc.library":"Синхронизировать библиотеку (лайки и плейлисты)","ym.acc.open":"Открыть страницу вставки токена:",
  "dc.t":"Discord","dc.s":"Друзья в Discord увидят, что вы слушаете: трек, исполнителя, обложку и время. Нужно только запущенное приложение Discord на этом компьютере.","dc.cid":"Своё приложение Discord","dc.cid.s":"Необязательно. Application ID с discord.com/developers — тогда вместо «Meowave» Discord покажет название вашего приложения. Пусто — встроенное.","dc.noid":"Discord-приложение не задано","dc.live":"Подключено — друзья видят, что вы слушаете","dc.desktop":"Работает только в приложении для компьютера","dc.prev":"Так это увидят друзья","dc.listen":"Слушает",
  "dc.on":"Показывать в Discord, что я слушаю","dc.on.ok":"Discord найден","dc.on.no":"Discord не запущен — статус появится, когда вы его откроете",
  "dc.tmpl":"Свой текст","dc.tmpl.s":"Можно вставить: {title} — название, {artist} — исполнитель, {album} — альбом, {service} — площадка",
@@ -198,7 +194,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "set.lite":"Lite mode","set.lite.s":"For weak PCs: fewer particles, no blur or haze",
 "th.dark":"Dark","th.light":"Light","th.sys":"System","off":"Off","s.slow":"Slow","s.mid":"Medium","s.fast":"Fast","s.light":"Light","s.strong":"Strong",
 "d.low":"Fewer","d.mid":"Medium","d.high":"Many",
-"ob.hi.t":"Welcome to Meowave","ob.hi.s":"YouTube Music, Yandex Music, SoundCloud, Spotify, Apple Music and your own files — in one player.","ob.look.t":"Look","ob.look.s":"A black-and-white base with a soft accent. Everything can be changed later in settings.","ob.svc.t":"Where to listen","ob.svc.s":"Switch on the services to search. Most need no account — sign in to bring your library over.","ob.svc.note":"Tokens and sessions are kept in the system keychain, never in files.","ob.svc.free":"No account needed","ob.svc.need":"Needs sign-in","ob.svc.ok":"Connected","ob.svc.lib":"Sign in to bring likes and playlists over","ob.acc.t":"Meowave account","ob.acc.s":"Friends, chats, rooms and sync across devices. You can also do it later in the profile.","ob.acc.as":"Signed in as {u}","ob.acc.as.s":"Favourites and history will sync","ob.acc.na":"The cloud account is not configured in this build — everything else works without it.","ob.step":"Step {n} of {m}","ob.start":"Get started","ob.skip":"Later","ob.sum.svc":"Services: {n}","ob.sum.none":"Services are off","ob.sum.guest":"No account","au.p1":"Sync","au.p1.s":"Favourites, playlists and history on every device","au.p2":"Friends and chats","au.p2.s":"Who listens to what, direct and group chats","au.p3":"Rooms","au.p3.s":"Listen together — one queue for everyone","au.p4":"Profile and badges","au.p4.s":"Hours listened, rankings and achievements","au.in.t":"Sign in to Meowave","au.in.s":"Welcome back — sign in to continue","au.up.t":"New account","au.up.s":"A couple of fields and your profile is ready","au.tab.up":"Register","au.user":"Username","au.email":"Email","au.pass":"Password","au.show":"Show password","au.hide":"Hide password","au.forgot":"Forgot password?","au.magic":"Email me a link","au.go.up":"Create account","au.guest":"No account","au.quasar":"Quasar ID filled in — enter the password","au.reset.sent":"A password reset email is on its way","au.confirm":"Almost there — confirm your email with the link we sent","au.back":"Welcome back!","au.e.cred":"Wrong email or password","au.e.exists":"That account already exists — sign in","au.e.confirm":"Email not confirmed — open the message we sent","au.e.short":"The password needs at least 6 characters","au.e.rate":"Too many attempts — try again in a minute","au.e.net":"Cannot reach the server — check the connection","au.e.email":"Check the email address","ob.lang.t":"Interface language","ob.lang.s":"Changeable any time in settings.","ob.step2":"Step 2 of 3",
+"ob.hi.t":"Welcome to Meowave","ob.hi.s":"YouTube Music, Yandex Music, SoundCloud, Spotify, Apple Music and your own files — in one player.","ob.look.t":"Look","ob.look.s":"A black-and-white base with a soft accent. Everything can be changed later in settings.","ob.svc.t":"Where to listen","ob.svc.s":"Switch on the services to search. Most need no account — sign in to bring your library over.","ob.svc.note":"Tokens and sessions are kept in the system keychain, never in files.","ob.svc.free":"No account needed","ob.svc.need":"Needs sign-in","ob.svc.ok":"Connected","ob.svc.lib":"Sign in to bring likes and playlists over","ob.acc.t":"Meowave account","ob.acc.s":"Friends, chats, rooms and sync across devices. You can also do it later in the profile.","ob.acc.as":"Signed in as {u}","ob.acc.as.s":"Favourites and history will sync","ob.acc.na":"The cloud account is not configured in this build — everything else works without it.","ob.step":"Step {n} of {m}","ob.start":"Get started","ob.skip":"Later","ob.sum.svc":"Services: {n}","ob.sum.none":"Services are off","ob.sum.guest":"No account","au.p1":"Sync","au.p1.s":"Favourites and playlists across devices. History stays on this device.","au.p2":"Friends and chats","au.p2.s":"Who listens to what, direct and group chats","au.p3":"Rooms","au.p3.s":"Listen together — one queue for everyone","au.p4":"Profile and badges","au.p4.s":"Hours listened, rankings and achievements","au.in.t":"Sign in to Meowave","au.in.s":"Welcome back — sign in to continue","au.up.t":"New account","au.up.s":"A couple of fields and your profile is ready","au.tab.up":"Register","au.user":"Username","au.email":"Email","au.pass":"Password","au.show":"Show password","au.hide":"Hide password","au.forgot":"Forgot password?","au.magic":"Email me a link","au.go.up":"Create account","au.guest":"No account","au.reset.sent":"A password reset email is on its way","au.confirm":"Almost there — confirm your email with the link we sent","au.back":"Welcome back!","au.e.cred":"Wrong email or password","au.e.exists":"That account already exists — sign in","au.e.confirm":"Email not confirmed — open the message we sent","au.e.short":"The password needs at least 6 characters","au.e.rate":"Too many attempts — try again in a minute","au.e.net":"Cannot reach the server — check the connection","au.e.email":"Check the email address","ob.lang.t":"Interface language","ob.lang.s":"Changeable any time in settings.","ob.step2":"Step 2 of 3",
 "ob.theme.t":"Theme","ob.theme.s":"Black and white base. Color accent optional.",
 "ob.done.t":"All set","ob.done.s":"Search is at the top, the wave on the home screen. Settings, services and accounts are on the left, any time.",
 "ob.next":"Next","ob.back":"Back","ob.go":"Open",
@@ -254,7 +250,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "eq.pinned":"Preset pinned to this track","eq.unpinned":"Preset unpinned",
 "upd.t":"Updates","upd.s":"Checked at startup. Updates download and install themselves; the signature is verified.","upd.check":"Check now","upd.btn":"Check","upd.checking":"Checking…","upd.none":"You are on the latest version ({v})","upd.found":"Version {v} available","upd.ask":"Update to {v}?","upd.install":"Update","upd.installing":"Downloading the update…","upd.fail":"Could not check",
 "about.tg":"Project channel","about.tgchat":"Development chat","about.thanks":"Thanks to the chat for testing, ideas and bug reports.",
-"snd.rate":"Speed","snd.boost":"Louder","snd.boost.off":"off","snd.slowed":"slowed","snd.nightcore":"nightcore","snd.normal":"normal","dlg.ok":"OK","dlg.cancel":"Cancel","set.icon":"App icon","set.icon.s":"The window icon on the taskbar and inside the app","ico.set":"Icon changed","acc.in":"Sign in","acc.out":"Sign out","acc.import":"Import","acc.paste":"Paste key","acc.token":"Token","acc.as":"Signed in as {u}","acc.stale":"The session was not confirmed, sign in again","acc.wait":"Waiting for the sign-in window…","acc.wait.b":"Waiting for the sign-in in your browser…","acc.in.s":"Signs in in your own browser","acc.in.s2":"Signs in on the service’s page","acc.browser":"{b} is open: sign in as usual. Meowave picks the session up and closes the window","acc.browser.open":"The sign-in is already open in your browser","acc.nobrowser":"No Chromium-based browser found, signing in in a {s} window","acc.err.closed":"The sign-in did not finish, the browser was closed","acc.off.ytm":"Plays without an account · sign in to bring your library","acc.off.sc":"Plays without an account · sign in to bring your library","acc.off.dz":"Plays without an account · sign in to bring your library","acc.off.ym":"Needs sign-in: search, My Wave and lossless","acc.off.sp":"Search works without an account · sign in to bring your library","acc.d.ytm":"Likes, playlists and your own mixes in the sheet","acc.d.sc":"Likes, playlists and picks made for you in the sheet","acc.d.dz":"Favourite tracks and playlists, your shelf in the sheet","acc.d.ym":"My Wave, likes, playlists and lossless","acc.d.sp":"Liked songs and playlists · signing in needs your own Client ID","acc.lib":"What to bring over","acc.all":"Bring everything","acc.all.t":"Bring over your {s} library?","acc.all.s":"Liked tracks go to favourites, playlists ({n}) into the library. Ones already brought over are updated, not duplicated.","acc.all.ok":"Bring over","acc.liked":"Liked songs","acc.liked.s":"Go to favourites","acc.pl":"Playlist","acc.tofav":"To favourites","acc.importing":"Importing…","acc.again":"Again","acc.note":"Tracks play from their home service. Bringing a playlist over again updates it instead of making a copy.","acc.window":"A {s} window opens: sign in as usual, it closes by itself","acc.ok":"{s}: signed in as {u}","acc.ok0":"{s} connected","acc.err.jar":"The sign-in gave no session, use “Paste key”","acc.err.time":"The sign-in did not finish, the window was closed","acc.out.t":"Sign out of {s}?","acc.out.s":"Imported tracks and playlists stay. Only your shelf in the sheet goes away.","acc.paste.t":"{s} session key","acc.paste.ok":"Connect","acc.paste.h":"Kept only in the system keychain","acc.paste.l.ytm":"Cookie header","acc.paste.l.sc":"oauth_token","acc.paste.l.dz":"arl","acc.paste.s.ytm":"If the sign-in does not work: open music.youtube.com in your browser, F12 → Network, reload, pick a browse request and copy the whole Cookie request header.","acc.paste.s.sc":"Open soundcloud.com in your browser, F12 → Application → Cookies → soundcloud.com and copy the oauth_token value.","acc.paste.s.dz":"Open deezer.com in your browser, F12 → Application → Cookies → deezer.com and copy the arl value.","acc.paste.bad":"That does not look like a session key, check that it was copied whole","acc.desk":"Account sign-in works in the desktop app","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Create an app at developer.spotify.com/dashboard with the Redirect URI http://localhost:8080/callback and paste its Client ID.","acc.link":"Import by link","acc.link.s":"A playlist or album from any service, no sign-in","ico.clear-auto":"Auto, transparent","ico.clear-light":"White, transparent","ico.clear-dark":"Dark, transparent","ico.classic":"Classic","ico.midnight":"Midnight","ico.ocean":"Ocean","ico.mint":"Mint","ico.sunset":"Sunset","ico.sakura":"Sakura","ico.lavender":"Lavender","ico.gold":"Gold","ico.paper":"Paper","set.cbg":"Background from cover","set.cbg.s":"The app background gently takes on the colours of the current cover","set.cbg.k":"Intensity","set.cfade":"Colour change","set.cfade.s":"How fast the accent and background move to a new cover","cf.0":"Instant","cf.1":"Smooth","cf.2":"Very smooth","dlg.name":"Name","dlg.create":"Create","dlg.save":"Save","dlg.next":"Next","dlg.find":"Find","dlg.add":"Add","dlg.link":"Link","dlg.user":"Username","dlg.newpl.s":"Build your own selection — add tracks from any list with a right-click.","dlg.rename.t":"Rename playlist","dlg.pldel.s":"The playlist disappears from your library. Favourites and the tracks themselves stay.","dlg.genius.t":"Find lyrics on Genius","dlg.genius.l":"Artist and title","dlg.quasar.t":"Sign in with Quasar ID","dlg.quasar.l":"Quasar ID or email","dlg.wall.t":"Wallpaper from a link","dlg.loc.t":"Clear local tracks?","dlg.loc.s":"Every local track leaves the library. Files on disk are kept.","dlg.room.t":"New room","dlg.add.t":"Add to group","dlg.upd.s":"What’s new:",
+"snd.rate":"Speed","snd.boost":"Louder","snd.boost.off":"off","snd.slowed":"slowed","snd.nightcore":"nightcore","snd.normal":"normal","dlg.ok":"OK","dlg.cancel":"Cancel","set.icon":"App icon","set.icon.s":"The window icon on the taskbar and inside the app","ico.set":"Icon changed","acc.in":"Sign in","acc.out":"Sign out","acc.import":"Import","acc.token":"Token","acc.as":"Signed in as {u}","acc.stale":"The session was not confirmed, sign in again","acc.wait":"Waiting for the sign-in window…","acc.wait.b":"Waiting for the sign-in in your browser…","acc.in.s":"Signs in in your own browser","acc.in.s2":"Signs in on the service’s page","acc.browser":"{b} is open: sign in as usual. Meowave picks the session up and closes the window","acc.browser.open":"The sign-in is already open in your browser","acc.nobrowser":"No Chromium-based browser found, signing in in a {s} window","acc.err.closed":"The sign-in did not finish, the browser was closed","acc.off.sp":"Search works without an account · sign in to bring your library","acc.d.sp":"Liked songs and playlists · signing in needs your own Client ID","acc.lib":"What to bring over","acc.all":"Bring everything","acc.all.t":"Bring over your {s} library?","acc.all.s":"Liked tracks go to favourites, playlists ({n}) into the library. Ones already brought over are updated, not duplicated.","acc.all.ok":"Bring over","acc.liked":"Liked songs","acc.liked.s":"Go to favourites","acc.pl":"Playlist","acc.tofav":"To favourites","acc.importing":"Importing…","acc.again":"Again","acc.note":"Tracks play from their home service. Bringing a playlist over again updates it instead of making a copy.","acc.window":"A {s} window opens: sign in as usual, it closes by itself","acc.ok":"{s}: signed in as {u}","acc.ok0":"{s} connected","acc.err.jar":"The sign-in gave no session, use “Paste key”","acc.err.time":"The sign-in did not finish, the window was closed","acc.out.t":"Sign out of {s}?","acc.out.s":"Imported tracks and playlists stay. Only your shelf in the sheet goes away.","acc.desk":"Account sign-in works in the desktop app","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Create an app at developer.spotify.com/dashboard with the Redirect URI http://127.0.0.1:8080/callback and paste its Client ID.","acc.link":"Import by link","acc.link.s":"A playlist or album from any service, no sign-in","ico.clear-auto":"Auto, transparent","ico.clear-light":"White, transparent","ico.clear-dark":"Dark, transparent","ico.classic":"Classic","ico.midnight":"Midnight","ico.ocean":"Ocean","ico.mint":"Mint","ico.sunset":"Sunset","ico.sakura":"Sakura","ico.lavender":"Lavender","ico.gold":"Gold","ico.paper":"Paper","set.cbg":"Background from cover","set.cbg.s":"The app background gently takes on the colours of the current cover","set.cbg.k":"Intensity","set.cfade":"Colour change","set.cfade.s":"How fast the accent and background move to a new cover","cf.0":"Instant","cf.1":"Smooth","cf.2":"Very smooth","dlg.name":"Name","dlg.create":"Create","dlg.save":"Save","dlg.next":"Next","dlg.find":"Find","dlg.add":"Add","dlg.link":"Link","dlg.user":"Username","dlg.newpl.s":"Build your own selection — add tracks from any list with a right-click.","dlg.rename.t":"Rename playlist","dlg.pldel.s":"The playlist disappears from your library. Favourites and the tracks themselves stay.","dlg.genius.t":"Find lyrics on Genius","dlg.genius.l":"Artist and title","dlg.wall.t":"Wallpaper from a link","dlg.loc.t":"Clear local tracks?","dlg.loc.s":"Every local track leaves the library. Files on disk are kept.","dlg.room.t":"New room","dlg.add.t":"Add to group","dlg.upd.s":"What’s new:",
 "upd.norelease":"No releases published yet — this is the first version",
 "pr.ban.hint":"Click to change the banner","pr.ban.cta":"Change banner","pr.badges":"Badges","img.big":"Image is too large","crop.avatar":"Avatar","crop.banner":"Banner","crop.cover":"Playlist cover","crop.zoom":"Zoom","crop.reset":"Reset","crop.save":"Save","crop.hint":"Drag the image, scroll to zoom.","plctx.cover":"Change cover","plctx.coveroff":"Remove cover","plctx.cover.ok":"Cover updated","plctx.cover.off":"Cover removed","plctx.rename":"Rename","plctx.renamed":"Renamed","plctx.rmtrack":"Remove from playlist","plctx.eq":"Equaliser for this playlist","eq.pl.pinned":"Preset pinned to this playlist",
 "img.big.gif":"GIF is too large","img.fail":"Could not process the image","img.up":"Uploading…","img.ok":"Image saved",
@@ -278,11 +274,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "px.g3":"Enable the tunnel and note its local SOCKS port (usually 10808 or 2080)","px.g4":"Come back here and press Scan — the port is found for you",
 "px.cfg":"Free configs",
 "set.tab.sound":"Sound","set.tab.look":"Appearance","set.tab.lib":"Library","set.tab.about":"About",
-"ym.g1":"Sign in to your account at music.yandex.ru","ym.g2":"Open developer tools:",
-"ym.g3":"Go to","ym.g4":"Find the key","ym.g5":"Copy the value and paste it in the field above",
 "ym.open":"Open Yandex Music","ym.docs":"Documentation",
-"ym.acc.desc":"Sign in with your Yandex account: a Yandex page opens, you sign in, and the library connects. The token lives in the OS keychain.",
-"ym.acc.win":"A Yandex window opens — sign in and the token is picked up automatically","ym.acc.login":"Sign in with your Yandex account","ym.acc.browser":"Opening the browser for sign-in…","ym.acc.wait":"Once signed in on the helper page, come back to Meowave — the library will sync automatically", "ym.acc.library":"Sync library (likes and playlists)","ym.acc.open":"Open the token paste page:",
  "dc.t":"Discord","dc.s":"Friends on Discord see what you are listening to: track, artist, cover and time. All it needs is the Discord app running on this computer.","dc.cid":"Your own Discord application","dc.cid.s":"Optional. An Application ID from discord.com/developers — Discord then shows your app’s name instead of “Meowave”. Empty means the built-in one.","dc.noid":"No Discord application set","dc.live":"Connected — friends can see what you are listening to","dc.desktop":"Works in the desktop app only","dc.prev":"How friends will see it","dc.listen":"Listening to",
  "dc.on":"Show what I’m listening to on Discord","dc.on.ok":"Discord detected","dc.on.no":"Discord is not running — the status appears once you open it",
  "dc.tmpl":"Custom text","dc.tmpl.s":"You can use {title}, {artist}, {album} and {service}",
@@ -458,7 +450,7 @@ const SERVICES=[
     Apple Music charts are public, the sound is matched elsewhere. */
  {id:"am",name:"Apple Music",conn:true,free:true,lossless:false,redir:"iTunes Search API",lat:[300,720]},
  {id:"ym",name:"Yandex Music",conn:false,free:false,lossless:true,redir:"meowave://callback",lat:[400,1020]},
- {id:"sp",name:"Spotify",conn:false,free:false,lossless:false,redir:"http://localhost:8080/callback",lat:[250,500]},
+ {id:"sp",name:"Spotify",conn:false,free:false,lossless:false,redir:"http://127.0.0.1:8080/callback",lat:[250,500]},
  /* Local files are one more service to the UI, minus network and search. */
  /* name/redir are resolved through i18n at render time (see svc()): a literal
     here stayed Russian with the interface set to English. */
@@ -488,6 +480,7 @@ let TRACKS=[];
 /* Real listening history instead of hardcoded demo rows. */
 let HISTORY=[];
 let PREV_STACK=[];
+let trackSelection=0;
 function pushHistory(tr){
  if(!tr||tr.mode==="empty")return;
  HISTORY=HISTORY.filter(h=>!(String(h.tr.id)===String(tr.id)&&h.tr.s===tr.s));
@@ -853,7 +846,7 @@ function webAudioEl(){
  const au=A.webEl=document.createElement("audio");
  au.id="meowave-audio";au.style.display="none";
  if(!document.body.contains(au))document.body.appendChild(au);
- au.crossOrigin="anonymous";au.preload="auto";au.autoplay=true;
+ au.crossOrigin="anonymous";au.preload="auto";au.autoplay=false;
  wireAudio(au);
  if(A.ctx&&!A.media){
   try{
@@ -872,6 +865,8 @@ function wireAudio(au){
  const on=(type,fn)=>au.addEventListener(type,e=>{if(A.audio===au)fn(e)});
  on("loadedmetadata",()=>A.onMeta?.());
  on("durationchange",()=>A.onMeta?.());
+ on("seeked",()=>{if(S.discord?.on)dcPush()});
+ on("ratechange",()=>{if(S.discord?.on)dcPush()});
  on("canplay",()=>{if(A.watchdog){clearTimeout(A.watchdog);A.watchdog=null}A.onMeta?.();applyRate()});
  on("timeupdate",()=>A.onTime?.());
  on("seeking",()=>{/* seek initiated */});
@@ -1049,7 +1044,9 @@ function load(tr,auto,resumePos=0){
  if(tr.s==="sp"&&!offId(tr)){sprPlay(tr,auto,resumePos);return}
  /* The native engine is still starting (the first track of a session): the
     track waits for it instead of starting on the other engine. */
- if(NA.pend){NA.pend.then(()=>{if(sameTrack(tr,S.current))load(tr,auto,resumePos)});return}
+ const selection=trackSelection;
+ const stillCurrent=()=>selection===trackSelection&&sameTrack(tr,S.current);
+ if(NA.pend){NA.pend.then(()=>{if(stillCurrent())load(tr,auto&&S.playing,resumePos)});return}
  let nat=naFor(tr);
  if(!nat)initAudio(true);
  if(!nat&&A.ctx&&A.ctx.state==="suspended"){A.ctx.resume().catch(()=>{})}
@@ -1062,8 +1059,8 @@ function load(tr,auto,resumePos=0){
   if(nat&&url&&!/^http:\/\/127\.0\.0\.1:\d+\//.test(url)){nat=false;initAudio(true);url=streamUrl(tr,false)||tr.url||""}
   if(!url){/* the proxy port is unknown yet; without it src is empty and <audio> is mute */
    ensureStreamPort().then(p=>{
-    if(!sameTrack(tr,S.current))return;
-    if(p)load(tr,auto,resumePos);
+    if(!stillCurrent())return;
+    if(p)load(tr,auto&&S.playing,resumePos);
     else{/* the port never arrived: a fake "playing" state over silence is
             worse than admitting the failure */
      S.playing=false;sync();toast(t("load.err"))}});
@@ -1095,6 +1092,14 @@ function load(tr,auto,resumePos=0){
    if(Number.isFinite(metaDur)&&metaDur>0){
     if(!trDur||metaDur>=trDur*0.8||Math.abs(metaDur-trDur)<10){
      S.dur=metaDur;
+     if(!trDur&&tr.s==="local"&&tr.blob){
+      tr.d=metaDur;
+      const item=TRACKS.find(x=>sameTrack(x,tr));
+      if(item)item.d=metaDur;
+      document.querySelectorAll('.row[data-track]').forEach(row=>{
+       if(row.dataset.svc==="local"&&row.dataset.track===String(tr.id)){
+        const time=row.querySelector(".dur");if(time)time.textContent=fmt(metaDur)}});
+     }
     }else if(!S.dur||!Number.isFinite(S.dur)||S.dur<=0){
      S.dur=trDur||metaDur;
     }
@@ -1314,7 +1319,7 @@ function applyEQ(){
 
    Only <audio> playback can be retimed: the generated test tone has no rate. */
 function applyRate(){
- const r=Math.max(.5,Math.min(1.5,S.rate||1));
+ const r=activeRate();
  if(A.audio){
   try{A.audio.preservesPitch=false}catch(_){}
   try{A.audio.mozPreservesPitch=false}catch(_){}
@@ -2143,14 +2148,13 @@ const ACC_ORDER=["ytm","sc","dz","ym","sp"];
 const ACC_RUST=["ytm","sc","dz"];
 const ACC_BRAND={ytm:"#ff2d55",sc:"#ff6a1a",dz:"#a238ff",ym:"#ffcc00",sp:"#1ed760"};
 const ACC={};
-const accSt=id=>ACC[id]||(ACC[id]={st:null,open:false,lists:null,busy:"",done:null,paste:""});
+const accSt=id=>ACC[id]||(ACC[id]={st:null,open:false,lists:null,busy:"",done:null});
 const accOn=id=>ACC_RUST.includes(id)?!!accSt(id).st?.connected:!!svc(id).conn;
 const accErr=e=>String(e?.message||e||"");
 function accUser(id){
  if(ACC_RUST.includes(id))return accSt(id).st?.user||"";
- if(id==="ym")return accSt("ym").user||"";
  /* SP is declared further down; a render during boot must not trip on it. */
- if(id==="sp")try{return SP.me?.display_name||SP.me?.id||""}catch(_){}
+ if(id==="sp")try{return SP.me?.name||SP.me?.id||""}catch(_){}
  return ""}
 const accLikedRow=()=>({id:"me:liked",name:t("acc.liked"),liked:true,total:null,art:null});
 const accRustIO=id=>({lists:()=>inv("acc_lists",{service:id,lang:LANG}),tracks:l=>inv("acc_tracks",{service:id,id:l.id})});
@@ -2159,14 +2163,13 @@ const ACC_IO={ytm:accRustIO("ytm"),sc:accRustIO("sc"),dz:accRustIO("dz"),
   tracks:l=>l.liked?inv("ym_liked_tracks"):inv("ym_playlist_tracks",{kind:l.id})},
  sp:{lists:async()=>[accLikedRow(),...((await inv("spotify_playlists"))||[]).map(p=>({id:String(p.id),name:p.name,total:p.total??null,art:p.art||p.image||null}))],
   tracks:l=>l.liked?inv("spotify_liked_tracks"):inv("spotify_playlist_tracks",{pid:l.id})}};
+const accountWords=(ru,en)=>LANG==="ru"?ru:en;
 function accStatus(id){
  const a=accSt(id),on=accOn(id),u=accUser(id);
  if(!on&&a.busy==="login")return t(a.via==="window"?"acc.wait":"acc.wait.b");
  if(on&&a.st?.error)return t("acc.stale");
  if(on)return u?t("acc.as").replace("{u}",u):t("connected");
- return t("acc.off."+id)}
-const accTokHTML=id=>`<div class="tokrow"><input id="tok-${id}" type="password" placeholder="${t("tok.ph")}" autocomplete="off">
- <button class="btn" data-toksave="${id}">${t("tok.save")}</button><small style="color:var(--mute);font-size:.72rem">${t("tok.hint")}</small></div>${id==="ym"?ymGuide():""}`;
+ return id==="sp"?t("acc.off.sp"):accountWords("Новый вход в Meowave недоступен","New connection to Meowave unavailable")}
 function accLibHTML(id){
  const a=accSt(id),L=a.lists;
  if(!L)return `<div class="acc-lib is-load"><span class="material-symbols-rounded acc-spin" aria-hidden="true">progress_activity</span><span>${esc(t("hs.load"))}</span></div>`;
@@ -2195,19 +2198,24 @@ function accCard(id){
  const act=on
   ?`<button class="btn sm acc-alt" data-accout="${id}">${esc(t("acc.out"))}</button>
    <button class="btn sm acc-go${a.open?" on":""}" data-accimp="${id}" aria-expanded="${a.open}">${I(a.open?"expand_less":"library_add")}<span>${esc(t("acc.import"))}</span></button>`
-  :`${id==="sp"?`<button class="btn sm acc-alt" data-sp-cid-toggle="true">Client ID</button>`
-    :`<button class="btn sm acc-alt" data-accpaste="${id}"${a.busy==="paste"?" disabled":""}>${esc(t(id==="ym"?"acc.token":"acc.paste"))}</button>`}
-   <button class="btn sm acc-go" data-accin="${id}"${wait?' aria-busy="true"':""} title="${esc(t(ACC_RUST.includes(id)?"acc.in.s":"acc.in.s2"))}">${wait?I("progress_activity",true):""}<span>${esc(t("acc.in"))}</span></button>`;
- const hint=!on&&id==="ym"&&a.paste?`<p class="acc-hint">${esc(t("ym.acc.open"))} <a href="#" data-accopen="${esc(a.paste)}">${esc(a.paste)}</a></p>`:"";
- const extra=on&&a.open?accLibHTML(id):(!on&&tokOpen===id?(id==="sp"?spGuide():accTokHTML(id)):"");
+  :`${id==="sp"?`<button class="btn sm acc-alt" data-sp-cid-toggle="true">Client ID</button>`:""}
+   <button class="btn sm acc-go" data-accin="${id}"${wait?' aria-busy="true" disabled':""}>${wait?I("progress_activity",true):""}<span>${esc(id==="sp"?t("acc.in"):accountWords("Открыть сайт","Open website"))}</span></button>`;
+ const extra=on&&a.open?accLibHTML(id):(!on&&id==="sp"&&tokOpen==="sp"?spGuide():"");
  return `<section class="acc-card" data-acc-card="${id}" data-on="${on}"${on&&a.st?.error?' data-warn="true"':""}>
   <div class="acc-line"><span class="acc-logo">${logo}</span>
-   <div class="acc-meta" title="${esc(t("acc.d."+id))}"><b>${esc(svc(id).name)}</b><small>${ava}<span>${esc(accStatus(id))}</span></small></div>
-   <div class="acc-act">${act}</div></div>${hint||extra?`<div class="acc-sub">${hint}${extra}</div>`:""}</section>`}
+   <div class="acc-meta" title="${esc(id==="sp"?t("acc.d.sp"):accStatus(id))}"><b>${esc(svc(id).name)}</b><small>${ava}<span>${esc(accStatus(id))}</span></small></div>
+   <div class="acc-act">${act}</div></div>${extra?`<div class="acc-sub">${extra}</div>`:""}</section>`}
 function renderAccounts(){
  obServices();
  const host=document.getElementById("accounts");if(!host)return;
- host.innerHTML=ACC_ORDER.map(accCard).join("");
+ const help=document.querySelector('[data-i18n="set.acc.s"]');
+ if(help)help.textContent=accountWords(
+  "Spotify подключается через официальный OAuth. Другие сайты откроются в обычном браузере, но не подключатся к Meowave.",
+  "Spotify connects through official OAuth. Other services open in your regular browser but do not connect to Meowave.");
+ host.innerHTML=ACC_ORDER.map(accCard).join("")+`<section class="acc-card"><div class="acc-line">
+ <span class="acc-logo"><span class="material-symbols-rounded" aria-hidden="true">music_note</span></span>
+ <div class="acc-meta"><b>${accountWords("VK Музыка","VK Music")}</b>
+ <small>${accountWords("Недоступно: разрешённого подключения к музыкальному каталогу пока нет","Unavailable: no authorized music-catalog integration")}</small></div></div></section>`;
  icons()}
 async function accLists(id,force){
  const a=accSt(id);
@@ -2233,82 +2241,39 @@ async function accImportAll(id){
  const ok=await askConfirm(t("acc.all.t").replace("{s}",svc(id).name),t("acc.all.ok"),false,{icon:"download",sub:t("acc.all.s").replace("{n}",n)});
  if(!ok)return;
  for(let i=0;i<items.length;i++)await accImport(id,i)}
-async function ymLoginFlow(){
- if(!TAURI)return toast(t("acc.desk"));
- const a=accSt("ym");
- /* MarshalX's way (ymlib.rs `ym_login_window`): Yandex's own sign-in in an
-    app window; the token is caught from the OAuth redirect, so the user only
-    signs in. The browser + paste page below is the fallback. */
- try{
-  await inv("ym_login_window");
-  a.busy="login";a.via="window";renderAccounts();
-  clearTimeout(a.loginT);a.loginT=setTimeout(()=>{if(a.busy==="login"){a.busy="";renderAccounts()}},11*60*1000);
-  toast(t("ym.acc.win"),6500,{icon:"open_in_new"});
-  return;
- }catch(e){console.warn("[meowave] ym window:",accErr(e))}
- toast(t("ym.acc.browser"));
- try{
-  const started=await inv("ym_login_start");
-  toast(t("ym.acc.wait"),9000);
-  if(started?.paste){accSt("ym").paste=started.paste;renderAccounts()}
-  /* The paste page stores the token whenever the user finishes; polling
-     flips the card to connected. */
-  let tries=0;
-  const poll=setInterval(async()=>{
-   tries++;await initServices();
-   if(svc("ym").conn||tries>20){clearInterval(poll);accSt("ym").paste="";renderAccounts()}},3000);
- }catch(e){toast(accErr(e),5200)}}
 async function spClientId(){
  let cid=SP_CLIENT_ID||(await inv("spotify_get_client_id").catch(()=>""))||"";
  if(cid)return cid;
  const v=await askText(t("acc.sp.cid.t"),"",{icon:"key",label:"Client ID",sub:t("acc.sp.cid.s"),confirm:t("tok.save"),required:true,max:120});
  if(!v||!v.trim())return "";
- await inv("spotify_set_client_id",{clientId:v.trim()}).catch(()=>{});
+ await inv("spotify_set_client_id",{clientId:v.trim()});
  SP_CLIENT_ID=v.trim();return SP_CLIENT_ID}
 async function spLoginFlow(){
  if(!TAURI)return toast(t("acc.desk"));
- if(!await spClientId())return;
- toast(t("sp.browser"));
- try{SP.me=await inv("spotify_login");await initServices()}
- catch(e){toast(accErr(e),5200)}
- renderAccounts();renderSrv();icons()}
-/* Round 6: "make the sign-in happen in my browser". The page opens in the
-   user's own Chromium-family browser (accounts.rs `acc_login_browser`); the
-   app's sign-in window is only the fallback for a machine without one. */
+ const a=accSt("sp");if(a.busy)return;
+ a.busy="login";renderAccounts();
+ try{
+  if(!await spClientId())return;
+  toast(t("sp.browser"));
+  SP.me=await inv("spotify_login");await initServices();
+ }catch(e){toast(accErr(e),5200)}
+ finally{a.busy="";renderAccounts();renderSrv();icons()}}
 async function accLogin(id){
- if(id==="ym")return ymLoginFlow();
  if(id==="sp")return spLoginFlow();
  if(!TAURI)return toast(t("acc.desk"));
- const a=accSt(id);a.busy="login";a.via="browser";renderAccounts();
- clearTimeout(a.loginT);a.loginT=setTimeout(()=>{if(a.busy==="login"){a.busy="";renderAccounts()}},11*60*1000);
- let why="";
  try{
-  const b=await inv("acc_login_browser",{service:id});
-  toast(b?t("acc.browser").replace("{b}",b):t("acc.browser.open"),7000,{icon:"open_in_browser"});
-  return}
- catch(e){why=accErr(e);console.warn("[meowave] browser sign-in:",why)}
- a.via="window";renderAccounts();
- try{
-  await inv("acc_login",{service:id});
-  toast(t(/no-browser/.test(why)?"acc.nobrowser":"acc.window").replace("{s}",svc(id).name),6500,{icon:"open_in_new"})}
- catch(e){a.busy="";toast(accErr(e),5200);renderAccounts()}}
-const accOkText=(id,u)=>u?t("acc.ok").replace("{s}",svc(id).name).replace("{u}",u):t("acc.ok0").replace("{s}",svc(id).name);
-async function accPaste(id){
- if(id==="ym"){tokOpen=tokOpen==="ym"?null:"ym";renderAccounts();if(tokOpen)document.getElementById("tok-ym")?.focus();return}
- if(!TAURI)return toast(t("acc.desk"));
- const v=await askText(t("acc.paste.t").replace("{s}",svc(id).name),"",{icon:"content_paste",label:t("acc.paste.l."+id),sub:t("acc.paste.s."+id),confirm:t("acc.paste.ok"),required:true,max:16384,secret:true,hint:t("acc.paste.h")});
- if(!v)return;
- const a=accSt(id);a.busy="paste";renderAccounts();
- try{a.st=await inv("acc_paste",{service:id,value:v});a.lists=null;toast(accOkText(id,a.st?.user),4800,{icon:"check_circle"});window.hsForget?.(id)}
- catch(e){const m=accErr(e);toast(/^paste:/.test(m)?t("acc.paste.bad"):m,6500)}
- a.busy="";renderAccounts()}
+  await inv("acc_login_browser",{service:id});
+  toast(accountWords("Сайт открыт. Аккаунт не подключён к Meowave.","Website opened. No account was connected."),5500,{icon:"open_in_browser"});
+ }catch(e){toast(accErr(e),5200)}}
 async function accLogout(id){
  const ok=await askConfirm(t("acc.out.t").replace("{s}",svc(id).name),t("acc.out"),true,{icon:"logout",sub:t("acc.out.s")});
  if(!ok)return;
  const a=accSt(id);a.open=false;a.lists=null;a.done=null;
- if(ACC_RUST.includes(id)){await inv("acc_logout",{service:id}).catch(()=>{});a.st={service:id,connected:false}}
- else if(id==="sp"){await inv("spotify_logout").catch(()=>{});SP={me:null,lists:null};await initServices()}
- else{await deleteToken(id).catch(()=>{});const s=svc(id);s.conn=false;s.on=false}
+ try{
+  if(ACC_RUST.includes(id)){await inv("acc_logout",{service:id});a.st={service:id,connected:false}}
+  else if(id==="sp"){await inv("spotify_logout");SP={me:null,lists:null};await initServices()}
+  else{await deleteToken(id);const s=svc(id);s.conn=false;s.on=false}
+ }catch(e){toast(accErr(e),5200);renderAccounts();return}
  window.hsForget?.(id);
  renderAccounts();renderSrv();icons()}
 async function accRefresh(id){
@@ -2318,31 +2283,8 @@ async function accRefresh(id){
 function accRefreshAll(){
  ACC_RUST.forEach(accRefresh);
  if(TAURI&&svc("sp").conn&&!SP.me)inv("spotify_me").then(m=>{if(m){SP.me=m;renderAccounts()}}).catch(()=>{})}
-/* TAURI itself is declared further down; read the bridge directly here. */
-if(window.__TAURI__?.core&&window.__TAURI__?.event?.listen)window.__TAURI__.event.listen("acc-changed",e=>{
- const p=e?.payload||{},id=p.service;
- if(id==="ym"){
-  const a=accSt("ym");a.busy="";clearTimeout(a.loginT);
-  if(p.ok){
-   a.user=p.user||"";a.paste="";
-   toast(accOkText("ym",p.user),4800,{icon:"check_circle"});
-   initServices().then(()=>{renderAccounts();renderSrv();window.hsForget?.("ym");icons()}).catch(()=>{})}
-  else if(p.error==="timeout")toast(t("acc.err.time"),5200);
-  else if(p.error)toast(String(p.error),5200);
-  renderAccounts();return}
- if(!id||!ACC_RUST.includes(id))return;
- const a=accSt(id);a.busy="";clearTimeout(a.loginT);
- if(p.ok){
-  a.st={service:id,connected:true,user:p.user||"",avatar:null};a.lists=null;
-  toast(accOkText(id,p.user),4800,{icon:"check_circle"});
-  window.hsForget?.(id);accRefresh(id)}
- else if(p.closed&&a.via==="browser")toast(t("acc.err.closed"),5200);
- else if(p.error==="cookies")toast(t("acc.err.jar"),7000);
- else if(p.error==="timeout")toast(t("acc.err.time"),5200);
- else if(p.error)toast(String(p.error),5200);
- renderAccounts()});
 document.addEventListener("click",e=>{
- const b=e.target.closest?.("[data-accin],[data-accout],[data-accimp],[data-accpaste],[data-accrow],[data-accall],[data-accretry],[data-accopen],#acc-link-imp");
+ const b=e.target.closest?.("[data-accin],[data-accout],[data-accimp],[data-accrow],[data-accall],[data-accretry],#acc-link-imp");
  if(!b)return;
  e.preventDefault();
  const d=b.dataset;
@@ -2350,11 +2292,9 @@ document.addEventListener("click",e=>{
  else if(d.accin)accLogin(d.accin);
  else if(d.accout)accLogout(d.accout);
  else if(d.accimp){const a=accSt(d.accimp);a.open=!a.open;renderAccounts();if(a.open)accLists(d.accimp)}
- else if(d.accpaste)accPaste(d.accpaste);
  else if(d.accrow)accImport(d.accrow,+d.i);
  else if(d.accall)accImportAll(d.accall);
- else if(d.accretry)accLists(d.accretry,true);
- else if(d.accopen)openExternal(d.accopen)});
+ else if(d.accretry)accLists(d.accretry,true)});
 function spGuide(){
  return `<div class="guide" style="display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--surf);border:1px solid var(--line);border-radius:12px;margin:6px 0 12px">
   <div style="font-size:.82rem;color:var(--text)"><b>Spotify Client ID</b>: ${LANG==="ru"?"укажите Client ID из дашборда Spotify:":"set Spotify Client ID for OAuth:"}</div>
@@ -2362,26 +2302,11 @@ function spGuide(){
    <input id="sp-cid-keychain" type="text" placeholder="Spotify Client ID" value="${esc(SP_CLIENT_ID||"")}" autocomplete="off">
    <button class="btn" id="sp-cid-keychain-save">${t("tok.save")||"Сохранить"}</button>
   </div>
-  <small style="color:var(--mute);font-size:.72rem">${LANG==="ru"?"Redirect URI в настройках приложения Spotify:":"Redirect URI in Spotify app settings:"} <code>http://localhost:8080/callback</code></small>
+  <small style="color:var(--mute);font-size:.72rem">${LANG==="ru"?"Redirect URI в настройках приложения Spotify:":"Redirect URI in Spotify app settings:"} <code>http://127.0.0.1:8080/callback</code></small>
   <div class="grow" style="margin-top:4px">
    <button class="btn sm" data-open-url="https://developer.spotify.com/dashboard">${LANG==="ru"?"Открыть Spotify Dashboard":"Open Spotify Dashboard"}</button>
   </div>
  </div>`}
-/* Where to get the Yandex token. The one-click flow (ymAcc) usually replaces
-   this; the manual path stays for when the loopback page is unreachable. */
-function ymGuide(){
- return `<div class="guide">
-  <ol>
-   <li>${t("ym.g1")}</li>
-   <li>${t("ym.g2")} <code>F12</code></li>
-   <li>${t("ym.g3")} <code>Application -> Local Storage -> music.yandex.ru</code></li>
-   <li>${t("ym.g4")} <code>oauth</code> -> <code>access_token</code></li>
-   <li>${t("ym.g5")}</li>
-  </ol>
-  <div class="grow">
-   <button class="btn" data-open-url="https://music.yandex.ru">${t("ym.open")}</button>
-   <button class="btn" data-open-url="https://yandex.ru/dev/music/">${t("ym.docs")}</button>
-  </div></div>`}
 // short unique id for rows that arrive without one (imports, pasted lists)
 const mkId=()=>"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 // fade on the side of a horizontal strip that still has content to scroll to
@@ -2553,7 +2478,7 @@ function setCustomAccent(hex){
    Dislikes ride along: there is no dedicated table, and the jsonb column is
    capped server-side, so only the most recent keys fit — a dislike list long
    enough to hit the cap has done its job many times over. */
-let prefsTimer=0;
+let prefsTimer=0,prefsPending=null,prefsBusy=false;
 /* The pinned profile song as other people's clients read it (prefs is the
    only per-user blob they can see): small, and only a real http cover. */
 function prefsTrack(tr){
@@ -2563,7 +2488,15 @@ function prefsTrack(tr){
 function pushPrefs(){
  if(!sb||!sbUser)return;
  clearTimeout(prefsTimer);
- prefsTimer=setTimeout(async()=>{
+ prefsPending={client:sb,uid:sbUser.id};
+ prefsTimer=setTimeout(flushPrefs,900)}
+async function flushPrefs(){
+ if(prefsBusy||!prefsPending)return;
+ const {client,uid}=prefsPending;
+ prefsPending=null;
+ if(sb!==client||sbUser?.id!==uid)return;
+ prefsBusy=true;
+ try{
   /* set_prefs replaces the whole blob: keys this build does not write are
      carried over, and the dislike list gives way first if the result would
      cross the 8000-character cap (the RPC refuses it outright). */
@@ -2572,8 +2505,11 @@ function pushPrefs(){
    ...(typeof customPrefs==="function"?customPrefs():{})};
   let dis=Object.keys(S.dislikes||{}).slice(-200),p;
   for(;;){p={...base,dislikes:dis};if(JSON.stringify(p).length<=7800||!dis.length)break;dis=dis.slice(Math.ceil(dis.length/4))}
-  try{const {error}=await sb.rpc("set_prefs",{p});if(error)throw error;if(sbProfile)sbProfile.prefs=p}
-  catch(e){console.warn("prefs:",e.message||e)}},900)}
+  const {error}=await client.rpc("set_prefs",{p});
+  if(error)throw error;
+  if(sb===client&&sbUser?.id===uid&&sbProfile&&!prefsPending)sbProfile.prefs=p;
+ }catch(e){console.warn("prefs:",e.message||e)}
+ finally{prefsBusy=false;if(prefsPending){clearTimeout(prefsTimer);prefsTimer=setTimeout(flushPrefs,0)}}}
 /* A track is identified by (id, service): ids are unique per service only. */
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const msym=(n,s)=>`<span class="material-symbols-rounded" aria-hidden="true"${s?` style="font-size:${s}px"`:""}>${n}</span>`;
@@ -2638,7 +2574,7 @@ function row(tr,extra="",removable=false,rmPid=null){
  return `<div class="row" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}" data-playing="${isCur(tr)}">
   <span class="art" ${coverStyle(tr.art,tr.l1,tr.l2)}></span>
   <span class="meta"><b>${esc(tr.t)}</b><span>${tr.a?artistLinksHTML(tr.a,"row-al"):""}${tr.al?" · "+esc(tr.al):""}${extra?" · "+esc(extra):""}</span></span>
-  <span class="src">${SVC_ICONS[tr.s]||""}<span class="src-txt">${esc(svc(tr.s).name)}</span>${offMarkHTML(tr)}</span><span class="dur">${fmt(tr.d)}</span>
+  <span class="src">${SVC_ICONS[tr.s]||""}<span class="src-txt">${esc(svc(tr.s).name)}</span>${offMarkHTML(tr)}</span><span class="dur">${tr.d>0?fmt(tr.d):"—"}</span>
   <button class="heart" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="fav"><span class="material-symbols-rounded" style="font-size:16px">favorite</span></button>
   ${removable?`<button class="heart rm" data-rmlocal="${esc(tr.id)}" aria-label="remove"><span class="material-symbols-rounded" style="font-size:16px">close</span></button>`:""}
   ${rmPid?`<button class="heart rm" data-rmpl="${esc(rmPid)}" data-rmtrack="${esc(tr.id)}" data-rmsvc="${esc(tr.s)}" aria-label="remove from playlist" title="${esc(t("plctx.rmtrack"))}"><span class="material-symbols-rounded" style="font-size:16px">close</span></button>`:""}</div>`}
@@ -2769,16 +2705,27 @@ function openArtist(name){
  renderArtist(hit.name)}
 /* Removing imported files. They are only referenced by path, so this forgets
    them — it never deletes anything from disk. */
+function detachLocal(items){
+ const ids=new Set(items.map(x=>trackKey(x)));
+ const keep=x=>!ids.has(trackKey(x));
+ queue=queue.filter(keep);PREV_STACK=PREV_STACK.filter(keep);
+ if(S.current&&!keep(S.current)){
+  ++trackSelection;++A.gen;
+  if(A.audio){A.audio.pause();A.audio.removeAttribute("src");A.audio.load()}
+  S.current=EMPTY_TRACK;S.playing=false;S.pos=0;S.dur=0;
+  sync();renderNP();paint();if(fp.dataset.open==="true")renderFP()}
+ for(const item of items)if(item.blob&&item.url?.startsWith("blob:"))URL.revokeObjectURL(item.url)}
 async function removeLocal(id){
  const tr=TRACKS.find(x=>x.s==="local"&&String(x.id)===String(id));
  if(!tr)return;
  TRACKS=TRACKS.filter(x=>!(x.s==="local"&&String(x.id)===String(id)));
  LOCAL_PATHS=LOCAL_PATHS.filter(p=>p!==tr.path);
- if(isCur(tr)){S.playing=false;sync()}
+ detachLocal([tr]);
  save();renderLib();renderLocalInfo();renderWaveHint();
  toast(t("loc.removed"))}
 async function clearLocal(){
  if(!await askConfirm(t("dlg.loc.t"),t("loc.clear"),true,{icon:"folder_off",sub:t("dlg.loc.s")}))return;
+ detachLocal(TRACKS.filter(x=>x.s==="local"));
  TRACKS=TRACKS.filter(x=>x.s!=="local");
  LOCAL_PATHS=[];
  save();renderLib();renderLocalInfo();renderWaveHint();
@@ -2937,7 +2884,7 @@ function openPl(i){
  icons()}
 let tok=0;
 async function search(v,silent){
- const box=document.getElementById("sres"),cnt=document.getElementById("scount"),q=(v||"").trim().toLowerCase(),my=++tok;
+ const box=document.getElementById("sres"),cnt=document.getElementById("scount"),raw=(v||"").trim(),q=raw.toLowerCase(),my=++tok;
  if(!q){
   cnt.textContent="";
   box.classList.remove("searching");
@@ -2971,13 +2918,13 @@ async function search(v,silent){
   let remote=[];
   if(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/i.test(q)){
    cnt.innerHTML=`<span class="search-spinner"></span>Spotify: ${t("ly.load")||"..."}`;
-   remote=await inv("spotify_public_playlist_tracks",{urlOrId:q}).catch(()=>[]);
+   remote=await inv("spotify_public_playlist_tracks",{urlOrId:raw}).catch(()=>[]);
   }else if(/music\.youtube\.com|youtube\.com\/playlist/i.test(q)){
    cnt.innerHTML=`<span class="search-spinner"></span>YouTube Music: ${t("ly.load")||"..."}`;
-   remote=await inv("ytm_playlist_tracks",{urlOrId:q}).catch(()=>[]);
+   remote=await inv("ytm_playlist_tracks",{urlOrId:raw}).catch(()=>[]);
   }else if(/soundcloud\.com/i.test(q)){
    cnt.innerHTML=`<span class="search-spinner"></span>SoundCloud: ${t("ly.load")||"..."}`;
-   remote=await inv("sc_playlist_tracks",{urlOrId:q}).catch(()=>[]);
+   remote=await inv("sc_playlist_tracks",{urlOrId:raw}).catch(()=>[]);
   }else if(scope!=="local"){
    remote=await searchRemote(q,scope?[scope]:null);
   }
@@ -3659,7 +3606,7 @@ function fpxIsland(){
    changes, so a pause, a seek or a favourite does not reset it. */
 function fpxLySig(tr){
  const L=lyricsFor(tr);
- return trackKey(tr)+"|"+(L?`${L.state}|${L.source||""}|${L.synced?1:0}|${L.lines?.length||0}|${L.lines?.[0]?.text||""}`:"none")}
+ return trackKey(tr)+"|"+lyricRevision+"|"+(L?`${L.state}|${L.source||""}|${L.synced?1:0}|${L.lines?.length||0}|${L.lines?.[0]?.text||""}`:"none")}
 
 function fpxLayout(animate){
  const x=document.querySelector("#fpc .fpx");if(!x)return;
@@ -3828,7 +3775,7 @@ function renderFPBody(){
    The view is the same in all three cases; only the header line and whether
    lines highlight in time differ. */
 const LYRICS=new Map();          /* trackKey -> {state,source,synced,lines} */
-let lyReq=0;                     /* rejects results from a previous track */
+let lyricRevision=0;            /* edits can change only a timestamp or a later line */
 
 function songOffsetKey(tr){
  if(!tr)return "";
@@ -3919,10 +3866,13 @@ function parseLrc(text){
  const lines=[];
  const rawLines=(text||"").split(/\r?\n/);
  const timeRegex=/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
- let hasTime=false;
+ let hasTime=false,offset=0;
  for(const line of rawLines){
   const trimmed=line.trim();
   if(!trimmed)continue;
+  const delta=/^\[offset:\s*([+-]?\d+)\s*]$/i.exec(trimmed);
+  if(delta){offset=Number(delta[1])/1000;continue}
+  if(/^\[(?:ar|al|ti|au|by|length|re|ve|la|tool|id):.*]$/i.test(trimmed))continue;
   let match;
   let lastIdx=0;
   const times=[];
@@ -3945,6 +3895,7 @@ function parseLrc(text){
   }
  }
  if(hasTime){
+  if(Number.isFinite(offset)&&offset!==0)for(const l of lines)if(l.at!=null)l.at=Math.max(0,Math.round((l.at-offset)*1000)/1000);
   lines.sort((a,b)=>(a.at??0)-(b.at??0));
  }
  return {synced:hasTime,lines};
@@ -3954,9 +3905,10 @@ function formatLrc(L){
  if(!L||!L.lines||!L.lines.length)return "";
  return L.lines.map(l=>{
   if(l.at!=null){
-   const m=Math.floor(l.at/60);
-   const s=Math.floor(l.at%60);
-   const ms=Math.floor((l.at%1)*100);
+   const cs=Math.max(0,Math.round(l.at*100));
+   const m=Math.floor(cs/6000);
+   const s=Math.floor(cs/100)%60;
+   const ms=cs%100;
    return `[${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}.${String(ms).padStart(2,"0")}] ${l.text||""}`;
   }
   return l.text||"";
@@ -4058,7 +4010,7 @@ function initLyricEditor(){
   try{
    localStorage.setItem("mw.custom_lyrics."+key,JSON.stringify(data));
   }catch(e){}
-  LYRICS.set(key,{state:"done",...data});
+  ++lyricRevision;LYRICS.set(key,{state:"done",...data});
   closeLyricEditor();
   toast(parsed.synced?(LANG==="ru"?"Текст и тайминги сохранены":"Lyrics & timings saved"):(LANG==="ru"?"Текст сохранён":"Lyrics saved"));
   if(fp.dataset.open==="true")renderFP();
@@ -4081,7 +4033,7 @@ function autoSyncLyrics(tr,L){
  });
  const data={source:L.source||"genius",synced:true,lines:timed};
  try{localStorage.setItem("mw.custom_lyrics."+key,JSON.stringify(data))}catch(_){}
- LYRICS.set(key,{state:"done",...data});
+ ++lyricRevision;LYRICS.set(key,{state:"done",...data});
  toast(LANG==="ru"?"Тайминги применены к треку!":"Timings synced with track!");
  if(fp.dataset.open==="true")renderFP();
  else if(S.fpTab==="lyrics")renderLyrics();
@@ -4208,8 +4160,9 @@ function cleanLyricLines(lines,synced){
  return out}
 async function fetchLyrics(tr){
  if(!tr||tr.mode==="empty")return;
- const key=trackKey(tr),my=++lyReq;
- LYRICS.set(key,{state:"loading"});
+ const key=trackKey(tr),job={state:"loading"};
+ // A reply belongs to a track, not to whichever song happens to be visible.
+ LYRICS.set(key,job);
  if(fp.dataset.open==="true")renderFP();
  try{
   /* The length of what actually plays beats the catalogue's: LRCLIB picks the
@@ -4219,13 +4172,13 @@ async function fetchLyrics(tr){
   const res=TAURI?await inv("lyrics_get",{
    service:tr.s||"",id:String(tr.id||""),artist:tr.a||"",title:tr.t||"",
    album:tr.al||"",duration:dur}):null;
-  if(my!==lyReq)return;
+  if(LYRICS.get(key)!==job)return;
   const synced=!!res?.synced;
   const lines=cleanLyricLines(res?.lines||[],synced);
   LYRICS.set(key,{state:"done",source:res?.source||"none",synced:synced&&lines.some(l=>l.at!=null),lines,dur});
  }catch(e){
   console.warn("lyrics:",e);
-  if(my!==lyReq)return;
+  if(LYRICS.get(key)!==job)return;
   LYRICS.set(key,{state:"error"})}
  if(sameTrack(tr,S.current)){
   if(fp.dataset.open==="true")renderFP();
@@ -4408,31 +4361,34 @@ async function trackPcm(tr){
  return out.getChannelData(0)}
 
 async function transcribeLyrics(tr){
- const key=trackKey(tr),my=++lyReq;
+ const key=trackKey(tr),job={state:"transcribing",progress:t("ly.listen")};
  const startedAt=Date.now();
  const setProgress=p=>{
   const cur=LYRICS.get(key);
-  if(cur){cur.progress=p;LYRICS.set(key,cur)}
+  if(cur!==job)return;
+  cur.progress=p;
+  if(!sameTrack(S.current,tr))return;
   const el=document.getElementById("lyprog");
   if(el)el.textContent=p};
  /* Inference on a 3-minute track takes minutes, and a static "listening…"
    line reads as "broken". An elapsed clock keeps the wait honest. */
  const ticker=setInterval(()=>{
   const cur=LYRICS.get(key);
-  if(!cur||cur.state!=="transcribing"){clearInterval(ticker);return}
+  if(cur!==job){clearInterval(ticker);return}
+  if(!sameTrack(S.current,tr))return;
   const s=Math.floor((Date.now()-startedAt)/1000);
   const el=document.getElementById("lyprog");
   if(el)el.textContent=(cur.progress||"")+" · "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},1000);
- LYRICS.set(key,{state:"transcribing",progress:t("ly.listen")});
+ LYRICS.set(key,job);
  if(fp.dataset.open==="true"&&S.fpMode==="lyric")renderLyricSheet();
  else renderLyrics();
  WHISPER_BUSY++;
  try{
   const pipe=await whisperPipe(setProgress);
-  if(my!==lyReq)return;
+  if(LYRICS.get(key)!==job)return;
   setProgress(t("ly.decode"));
   const pcm=await trackPcm(tr);
-  if(my!==lyReq)return;
+  if(LYRICS.get(key)!==job)return;
   setProgress(t("ly.listen"));
   /* transformers.js transcribes in English unless told otherwise, so Russian
      songs came back transliterated. The script of the title/artist is the
@@ -4452,7 +4408,7 @@ async function transcribeLyrics(tr){
    num_beams:navigator.gpu?3:1,
    no_repeat_ngram_size:4,
    temperature:0});
-  if(my!==lyReq)return;
+  if(LYRICS.get(key)!==job)return;
   const lines=cleanAiLines((res?.chunks||[])
    .map(c=>({at:Array.isArray(c.timestamp)?c.timestamp[0]:null,text:String(c.text||"").trim()})));
   LYRICS.set(key,lines.length
@@ -4460,7 +4416,7 @@ async function transcribeLyrics(tr){
    :{state:"done",source:"none",synced:false,lines:[]});
  }catch(e){
   console.warn("transcribe:",e);
-  if(my!==lyReq)return;
+  if(LYRICS.get(key)!==job)return;
   LYRICS.set(key,{state:"error"})}
  finally{WHISPER_BUSY--;whisperIdle()}
  if(sameTrack(tr,S.current)){
@@ -4508,16 +4464,23 @@ function setBand(i,v){initAudio();S.eq[i]=Math.max(-12,Math.min(12,v));paintBand
    than setting a global first keeps "what plays next" decided in one place. */
 async function setTrack(tr,play=true,openFull=false,ctx,keepQueue,isBack=false){
  if(!tr)return;
+ const selection=++trackSelection;
  /* read now: the room's own moves set RMX.own only for this synchronous call */
  const roomOwn=!!(RMX&&RMX.own);
  initAudio();
  if(play&&A.ctx&&A.ctx.state==="suspended"){A.ctx.resume().catch(()=>{})}
+ if(!STREAM_PORT&&tr.mode==="local"&&!tr.url)await ensureStreamPort();
+ if(selection!==trackSelection)return;
+ if(ctx!==undefined)setContext(ctx);
+ if(isBack&&S.current?.mode!=="empty"&&S.current&&!sameTrack(tr,S.current)&&!String(PLAYCTX.key).startsWith("room:")){
+  const forward=S.current;
+  queue=[forward,...queue.filter(x=>!sameTrack(x,forward)&&!sameTrack(x,tr))];
+ }
  if(!isBack&&S.current&&S.current.mode!=="empty"&&!sameTrack(S.current,tr)){
   PREV_STACK.push(S.current);
   if(PREV_STACK.length>50)PREV_STACK.shift();
  }
- if(ctx!==undefined)setContext(ctx);
- if(!STREAM_PORT&&tr.mode==="local")await ensureStreamPort();
+
  const trackDur = tr.d ? (+tr.d || 0) : 0;
  S.current=tr;S.dur=(Number.isFinite(trackDur)&&trackDur>0)?trackDur:0;S.pos=0;
  /* Per-track equaliser: if this track has a preset pinned to it, apply it.
@@ -4749,9 +4712,11 @@ function next(userInitiated){
      waveExtend() appends them to the queue as well as to WAVE — pushing into
      WAVE alone left this re-entrant call with an empty queue again. */
   if(PLAYCTX.key==="wave"){
+   const context=PLAYCTX,selection=trackSelection;
+   const pending=()=>PLAYCTX===context&&selection===trackSelection;
    waveExtend()
-    .then(extended=>{if(extended)next();else stopAtEnd()})
-    .catch(e=>{console.warn("wave extend:",e);stopAtEnd()});
+    .then(extended=>{if(!pending())return;if(extended)next();else stopAtEnd()})
+    .catch(e=>{console.warn("wave extend:",e);if(pending())stopAtEnd()});
    return}
   /* Pool of one: nothing can ever follow, and the bar must not be left
      claiming the track is still playing (the old bare `return` did that). */
@@ -4782,7 +4747,9 @@ function prefetchNextSoon(pos){
  else go(nx)}
 
 function stopAtEnd(){
- S.playing=false;S.pos=S.dur;sync();renderNP();paint()}
+ S.playing=false;
+ if(A.audio&&!A.audio.paused)A.audio.pause();
+ S.pos=S.dur;sync();renderNP();paint()}
 
 /* ── Wave / Radio Session & Recommendations ─────────────────────── */
 let WAVE=[];
@@ -5134,6 +5101,8 @@ function go(v){
      and the chat opened into nothing. */
   if(v!=="people"&&SOC.chat){SOC.chat=null;socClear("chat")}
   if(v!=="chats")socClear("msgr");
+  if(was&&was!==now&&(was.id==="v-chats"||was.id==="v-rooms"))window.MWChat?.releaseMedia?.(was);
+  if(now&&now!==was&&(v==="chats"||v==="rooms"))window.MWChat?.hydrate(now);
   if(v==="people")renderPeople();
   if(v==="chats"&&typeof renderMessenger==="function")renderMessenger();
   if(v==="rooms")SOC.room?paintRoomShell():renderRooms();
@@ -5395,7 +5364,7 @@ document.body.addEventListener("click",e=>{
      newly added songs at the very bottom. */
   if(tr.fav)tr.favAt=Date.now();
   if(tr.fav&&!TRACKS.some(x=>x.id===tr.id&&x.s===tr.s))TRACKS.push(tr);
-  document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"]`).forEach(el=>el.setAttribute("aria-pressed",!!tr.fav));
+  document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"][data-svc="${cssEsc(tr.s)}"]`).forEach(el=>el.setAttribute("aria-pressed",!!tr.fav));
   if(S.view==="library"&&(S.tab==="fav"||S.tab==="pl"))renderLib();
   renderWaveHint();
   /* Mirror the change to the account; queued and batched, works offline. */
@@ -5414,7 +5383,8 @@ document.body.addEventListener("click",e=>{
  /* an artist name inside a row opens that artist instead of playing the row */
  const al=e.target.closest(".row [data-art-link]");
  if(al){e.stopPropagation();openArtist(al.dataset.artLink);return}
- const r=e.target.closest("[data-track]");if(r){
+ const r=e.target.closest("[data-track]");
+ if(r&&!e.target.closest("[data-rmlocal],[data-rmpl],[data-qrm]")){
   const tr=findTrack(r.dataset.track,r.dataset.svc);
   if(!tr)return;
   /* Which list this row belongs to decides what plays next. Declared by the
@@ -5430,12 +5400,6 @@ document.body.addEventListener("click",e=>{
    if(fp.dataset.open==="true")renderFPBody();
    return}
   setTrack(tr,true,false,from);
-  return}
- const ts=e.target.closest("[data-toksave]");
- if(ts){const id=ts.dataset.toksave,inp=document.getElementById("tok-"+id),v=(inp?.value||"").trim();
-  if(!v){inp?.focus();return}
-  saveToken(id,v).then(()=>{const s=svc(id);s.conn=true;s.on=true;tokOpen=null;renderAccounts();renderSrv();icons()})
-   .catch(err=>console.error("token save failed",err));
   return}
  const spCidToggle=e.target.closest("[data-sp-cid-toggle]");
  if(spCidToggle){
@@ -5456,45 +5420,7 @@ document.body.addEventListener("click",e=>{
  }
  const a=e.target.closest("[data-acc]");
  if(a){const s=svc(a.dataset.acc);
-  if(s.free)return;
-  if(s.id==="sp"){
-   (async()=>{
-    if(s.conn){
-     await inv("spotify_logout").catch(()=>{});
-     SP={me:null,lists:null};
-     await initServices();
-     renderSpotify();
-    }else{
-     let cid=SP_CLIENT_ID||(await inv("spotify_get_client_id").catch(()=>""))||"";
-     if(!cid){
-      const entered=prompt(LANG==="ru"
-       ?"Введите Client ID Spotify (из developer.spotify.com/dashboard, Redirect URI: http://localhost:8080/callback):"
-       :"Enter Spotify Client ID (from developer.spotify.com/dashboard, Redirect URI: http://localhost:8080/callback):");
-      if(entered&&entered.trim()){
-       await inv("spotify_set_client_id",{clientId:entered.trim()}).catch(()=>{});
-       SP_CLIENT_ID=entered.trim();
-       cid=SP_CLIENT_ID;
-      }else{
-       tokOpen="sp";
-       renderAccounts();icons();
-       return;
-      }
-     }
-     toast(t("sp.browser"));
-     try{
-      SP.me=await inv("spotify_login");
-      await initServices();
-      renderSpotify();
-     }catch(err){toast(String(err.message||err),5200)}
-    }
-    renderAccounts();renderSrv();icons();
-   })();
-   return;
-  }
-  if(s.conn){deleteToken(s.id).catch(()=>{});s.conn=false;s.on=false;tokOpen=null}
-  else tokOpen=tokOpen===s.id?null:s.id;
-  renderAccounts();renderSrv();icons();
-  if(tokOpen)document.getElementById("tok-"+tokOpen)?.focus();
+  if(!s.free)(accOn(s.id)?accLogout(s.id):accLogin(s.id));
   return}
  const pl=e.target.closest("[data-pl]");if(pl){openPl(+pl.dataset.pl);return}
  const realPl=e.target.closest("[data-plid]");if(realPl){plOpen=realPl.dataset.plid;renderLib();return}
@@ -5962,15 +5888,24 @@ document.getElementById("locfolder").onclick=pickLocalFolder;
 document.getElementById("cacheclr").onclick=async()=>{
  if(!TAURI)return;
  try{await inv("cache_clear");refreshCacheSize();toast(t("cache.done"))}catch(e){toast(String(e))}};
-document.getElementById("datareset").onclick=()=>{
-  /* Un-heart everything on the account too: the reset only deleted the local
-     flags, so pullFavorites() resurrected the whole list on the next start. */
+document.getElementById("datareset").onclick=async()=>{
+  const uid=sbUser?.id;
+  const details=LANG==="ru"
+   ?(uid?"Избранное будет снято и в аккаунте. История очистится здесь. Импортированные файлы, настройки и токены сохранятся.":"Избранное и история очистятся на этом устройстве. Импортированные файлы, настройки и токены сохранятся.")
+   :(uid?"Favorites are removed from your account too. History is cleared here. Imported files, settings and tokens are kept.":"Favorites and history are cleared on this device. Imported files, settings and tokens are kept.");
+  if(!await askConfirm(t("data.reset"),t("data.reset.btn"),true,{sub:details})||sbUser?.id!==uid)return;
+  if(uid&&!await pullFavorites()){
+   toast(LANG==="ru"?"Не удалось загрузить все облачные лайки. Повторите сброс после синхронизации.":"Could not read all cloud favorites. Retry after syncing.");
+   return;
+  }
+  if(sbUser?.id!==uid)return;
   TRACKS.filter(x=>x.fav).forEach(x=>queueFav(x,false));
   TRACKS.forEach(x=>x.fav=false);
-  HISTORY=[];LOCAL_PATHS=[];
-  for(let i=TRACKS.length-1;i>=0;i--)if(TRACKS[i].s==="local")TRACKS.splice(i,1);
+  HISTORY=[];
   renderLib();renderWaveHint();renderLocalInfo();
-  save();flushFavorites().catch(()=>{});toast(t("data.done"))};
+  saveNow();
+  const ok=await flushFavorites();
+  toast(uid&&ok===false?(LANG==="ru"?"Очищено здесь; синхронизация избранного будет повторена":"Cleared here; favorites sync will retry"):t("data.done"))};
 document.getElementById("psave").onclick=()=>{
  const inp=document.getElementById("pname"),v=(inp.value||"").trim();if(!v){inp.focus();return}
  const id="c"+Date.now();S.custom.push({id,n:{ru:v,en:v},g:[...S.eq]});S.preset=id;inp.value="";renderPresets();save()};
@@ -6426,7 +6361,7 @@ if(barEl){
 /* Mobile touch gestures: pull down to close fullscreen player, horizontal swipe to skip */
 let fpDragStartY=0,fpDragStartX=0,fpDragging=false,fpCurrentY=0,fpDragStartTime=0;
 const fpcEl=document.getElementById("fpc");
-if(fp&&fpcEl){
+if(fp&&fpcEl&&!document.documentElement.hasAttribute("data-mobile")){
  fp.addEventListener("touchstart",e=>{
   if(fp.dataset.open!=="true")return;
   if(e.touches.length!==1)return;
@@ -6468,7 +6403,7 @@ fp.addEventListener("click",e=>{
  /* Clicking empty space no longer closes the player itself: that was too
     easy to do by accident. (An open settings sheet is closed by the capture
     listener in initFPSettings before this runs.) */
- if(e.target.closest("#fpclose"))return closeFP();
+ if(e.target.closest("#fpclose"))return document.documentElement.dataset.miniFullscreen==="true"?toggleAppFullscreen():closeFP();
  const a=e.target.closest("[data-act]");
  if(a){const k=a.dataset.act;
   if(k==="play")toggle();if(k==="next")next(true);if(k==="prev")prev();
@@ -6572,7 +6507,7 @@ function scheduleDiskSave(){
  diskSaveTimer=setTimeout(async ()=>{
   try{
    await store.write("playlists",PLAYLISTS.map(plSerialize));
-   await store.write("favorites",TRACKS.filter(x=>x.fav).map(({id,s,t,a,al,d,art,mode,favAt})=>({id,s,t,a,al,d,art,mode,favAt,fav:true})));
+   await store.write("favorites",TRACKS.filter(x=>x.fav).map(({id,s,t,a,al,d,art,mode,favAt,path,mediaRef})=>({id,s,t,a,al,d,art,mode,favAt,path,mediaRef,fav:true})));
    await store.write("history",HISTORY.slice(0,50).map(h=>({at:h.at,tr:(({id,s,t,a,al,d,art,mode})=>({id,s,t,a,al,d,art,mode}))(h.tr)})));
   }catch(e){console.warn("store disk write:",e)}
  },400);
@@ -6595,7 +6530,7 @@ function saveNow(){
   avatar:S.avatar||null,banner:S.banner||null,username:S.username||null,
   lite:S.lite,litePrev,quality:S.quality,vol:S.vol,eq:S.eq,preset:S.preset,custom:S.custom,
   sp:{on:S.sp.on,speed:S.sp.speed,rad:S.sp.rad,elev:S.sp.elev},ob:obDone,listen:Math.round(S.listen),
-  favt:TRACKS.filter(x=>x.fav).map(({id,s,t,a,al,d,art,mode,favAt})=>({id,s,t,a,al,d,art,mode,favAt,fav:true})),
+  favt:TRACKS.filter(x=>x.fav).map(({id,s,t,a,al,d,art,mode,favAt,path,mediaRef})=>({id,s,t,a,al,d,art,mode,favAt,path,mediaRef,fav:true})),
   hist:HISTORY.slice(0,50).map(h=>({at:h.at,tr:(({id,s,t,a,al,d,art,mode})=>({id,s,t,a,al,d,art,mode}))(h.tr)})),
   stab:S.stab,rate:S.rate,boost:S.boost,shuffle:S.shuffle,repeat:S.repeat,
   dlDir:S.dlDir,dlAsk:S.dlAsk,dlAutoFav:S.dlAutoFav,dlAutoPl:S.dlAutoPl,dlPlay:S.dlPlay!==false,dlMode:S.dlMode,
@@ -6754,6 +6689,7 @@ addEventListener("keydown",e=>{
      equaliser, the settings window — and only then the full player. */
   if(e.key==="Escape"){
    if(closeTopLayer()){e.preventDefault();return}
+   if(document.documentElement.dataset.miniFullscreen==="true"){toggleAppFullscreen();return}
    if(fp.dataset.open==="true"){
     if(document.documentElement.dataset.fullscreen==="true")toggleAppFullscreen();
     closeFP()}
@@ -6803,14 +6739,14 @@ function obServices(){
   let signed=false;
   try{signed=id==="ym"?!!s.conn:id==="sp"?!!SP?.me:accOn(id)}catch(_){}
   const needs=id==="ym"&&!s.conn;
-  const canIn=TAURI&&!signed&&id!=="am";
+  const canIn=TAURI&&!signed&&id==="sp";
   const u=signed?accUser(id):"";
-  const sub=signed?(u?t("acc.as").replace("{u}",u):t("ob.svc.ok")):needs?t("ob.svc.need"):t("ob.svc.free");
+  const sub=signed?(u?t("acc.as").replace("{u}",u):t("ob.svc.ok")):needs?accountWords("Новое подключение недоступно","New connection unavailable"):t("ob.svc.free");
   const busy=accSt(id).busy==="login";
   return `<div class="ob-svc" data-id="${id}" data-on="${on}" style="--i:${i+2}">
    <span class="ob-svc-ic">${(SVC_ICONS[id]||"").replace('width="14" height="14"','width="18" height="18"')}</span>
    <span class="ob-svc-meta"><b>${esc(s.name)}</b><small>${esc(sub)}</small></span>
-   <span class="ob-svc-act">${canIn?`<button class="ob-in${needs?" is-need":""}" data-obin="${id}"${busy?' aria-busy="true"':""} title="${esc(t(needs?"acc.d.ym":"ob.svc.lib"))}">${busy?msym("progress_activity",14):""}<span>${esc(t("acc.in"))}</span></button>`
+   <span class="ob-svc-act">${canIn?`<button class="ob-in${needs?" is-need":""}" data-obin="${id}"${busy?' aria-busy="true"':""} title="${esc(t("ob.svc.lib"))}">${busy?msym("progress_activity",14):""}<span>${esc(t("acc.in"))}</span></button>`
     :signed?`<span class="ob-ok" title="${esc(t("connected"))}">${msym("check_circle",18)}</span>`:""}
     ${s.conn?`<button class="sw${on?" on":""}" data-obsw="${id}" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(s.name)}"></button>`:""}</span></div>`}).join("")}
 function obAuth(){
@@ -6914,6 +6850,7 @@ TAURI_EVENT?.listen?.("meowave://focus",e=>setFocused(!!e.payload))
 /* Titlebar buttons (min/max/close). The strip itself is a drag region via
    data-tauri-drag-region, so only the buttons need explicit handlers. */
 async function toggleAppFullscreen(){
+ if(await window.MW3?.miniFullscreen?.())return;
  if(TAURI){
   try{
    const W=window.__TAURI__?.window||{};
@@ -7525,7 +7462,7 @@ async function initSupabase(){
    gone through, and nothing on screen said so. supabase/build_sql.mjs stamps
    the version into public.meowave_schema_version(); an older or missing one
    is said once per version, in words the owner can act on. */
-const SCHEMA_NEED=18;
+const SCHEMA_NEED=19;
 const SCHEMA={v:null,at:0};
 async function checkSchema(){
  if(!sb||!sbUser||Date.now()-SCHEMA.at<600000)return SCHEMA.v;
@@ -7543,8 +7480,8 @@ async function checkSchema(){
   const k="mw.schemaWarn."+SCHEMA_NEED;
   if(!localStorage.getItem(k)){localStorage.setItem(k,"1");
    toast(LANG==="ru"
-    ?`База Meowave на сервере устарела (схема ${SCHEMA.v||"старше 18"}, нужна ${SCHEMA_NEED}): часы прослушивания, комнаты и чаты могут не работать. Владельцу сервера — выполнить supabase/FULL_SCHEMA.sql в Supabase → SQL Editor`
-    :`The Meowave database on the server is outdated (schema ${SCHEMA.v||"older than 18"}, needs ${SCHEMA_NEED}): listening hours, rooms and chats may not work. Server owner: run supabase/FULL_SCHEMA.sql in Supabase → SQL Editor`,12000)}}
+    ?`База Meowave на сервере устарела (схема ${SCHEMA.v||"старше 19"}, нужна ${SCHEMA_NEED}): часы прослушивания, комнаты и чаты могут не работать. Владельцу сервера — выполнить supabase/FULL_SCHEMA.sql в Supabase → SQL Editor`
+    :`The Meowave database on the server is outdated (schema ${SCHEMA.v||"older than 19"}, needs ${SCHEMA_NEED}): listening hours, rooms and chats may not work. Server owner: run supabase/FULL_SCHEMA.sql in Supabase → SQL Editor`,12000)}}
  return SCHEMA.v}
 /* The server's own listening counter. The profile card used to print the
    in-memory S.listen, which is this session plus whatever localStorage had —
@@ -7643,7 +7580,7 @@ function noteTrackStart(tr){
  if(!tr||tr.mode==="empty")return;
  dcPush();
  const key=tr.s+":"+tr.id;
- if(!REPORT.ids.has(key)){REPORT.ids.add(key);REPORT.tracks++}
+ if(!REPORT.ids.has(key)&&!REPORT.inFlightIds?.has(key)){REPORT.ids.add(key);REPORT.tracks++}
  /* No genre metadata comes back from any of the services, so the album is the
     closest available proxy for "musical variety". Better an honest approximation
     than a counter that never moves and a badge nobody can earn. */
@@ -7652,45 +7589,69 @@ function noteTrackStart(tr){
 /* Unsent seconds survive a restart: they used to live in memory only, so an
    evening offline or signed out never reached the account. */
 try{const r=JSON.parse(localStorage.getItem("mw.rep")||"null");
- if(r&&r.s>0){REPORT.secs+=Math.min(+r.s||0,86400*7);REPORT.spatial+=Math.min(+r.sp||0,+r.s||0)}}catch(_){}
+ if(r){
+  REPORT.secs+=Math.min(Math.max(0,+r.s||0),86400*7);REPORT.spatial+=Math.min(Math.max(0,+r.sp||0),REPORT.secs);
+  REPORT.tracks+=Math.min(2000,Math.max(0,+r.tracks||0));
+  for(const id of Array.isArray(r.ids)?r.ids.slice(0,2000):[])REPORT.ids.add(id);
+  for(const g of Array.isArray(r.genres)?r.genres.slice(0,2000):[])REPORT.genres.add(g);
+ }}catch(_){}
 function persistReport(){
- try{localStorage.setItem("mw.rep",JSON.stringify({s:Math.floor(REPORT.secs),sp:Math.floor(REPORT.spatial)}))}catch(_){}}
+ try{localStorage.setItem("mw.rep",JSON.stringify({s:Math.floor(REPORT.secs),sp:Math.floor(REPORT.spatial),
+  tracks:REPORT.tracks+(REPORT.inFlightTracks||0),
+  ids:[...new Set([...(REPORT.inFlightIds||[]),...REPORT.ids])].slice(-2000),genres:[...REPORT.genres].slice(-2000)}))}catch(_){}}
 async function flushListening(force){
  if(!sb||!sbUser||REPORT.busy)return;
  let secs=Math.floor(REPORT.secs);
  if(!force&&secs<60&&!REPORT.tracks)return;
  if(!secs&&!REPORT.tracks)return;
  REPORT.busy=true;
+ const client=sb,uid=sbUser.id;
+ const batch={tracks:REPORT.tracks,ids:REPORT.ids,genres:REPORT.genres,spatial:Math.floor(REPORT.spatial)};
+ REPORT.inFlightTracks=batch.tracks;
+ REPORT.inFlightIds=batch.ids;
+ REPORT.tracks=0;REPORT.ids=new Set();REPORT.genres=new Set();
  try{
   /* report_listening_v2 clamps one call to two hours, so a backlog goes out
      in two-hour pieces instead of being cut down to the first one */
   let first=true;
-  while(first||secs>0){
-   const chunk=Math.min(secs,7200),sp=Math.min(chunk,Math.floor(REPORT.spatial));
-   const payload={seconds:chunk,new_tracks:first?REPORT.tracks:0,spatial:sp,
+  while(first||secs>0||batch.tracks>0){
+   if(sb!==client||sbUser?.id!==uid)throw new Error("account changed");
+   const chunk=Math.min(secs,7200),sp=Math.min(chunk,batch.spatial);
+   const reportedTracks=Math.min(200,batch.tracks);
+   const payload={seconds:chunk,new_tracks:reportedTracks,spatial:sp,
     local_hour:new Date().getHours(),
     session_minutes:Math.floor((Date.now()-REPORT.sessionStart)/60000),
-    genres:REPORT.genres.size,
+    genres:batch.genres.size,
     liked:TRACKS.filter(x=>x.fav).length,
     playlists:PLAYLISTS.length};
-   const {error}=await sb.rpc("report_listening_v2",payload);
+   const {error}=await client.rpc("report_listening_v2",payload);
    if(error)throw error;
    REPORT.secs=Math.max(0,REPORT.secs-chunk);REPORT.spatial=Math.max(0,REPORT.spatial-sp);
-   if(first){REPORT.tracks=0;REPORT.ids.clear();REPORT.genres.clear()}
+   batch.spatial-=sp;
+   batch.tracks-=reportedTracks;REPORT.inFlightTracks=batch.tracks;
+   if(!batch.tracks)REPORT.inFlightIds=null;
    secs-=chunk;first=false;
-   /* Keep the card in step with what the server now holds. */
-   if(sbStats)sbStats.listen_seconds=(Number(sbStats.listen_seconds)||0)+chunk;
+   persistReport();
+   /* Keep the card in step with what this account's server now holds. */
+   if(sb===client&&sbUser?.id===uid&&sbStats)sbStats.listen_seconds=(Number(sbStats.listen_seconds)||0)+chunk;
   }
   persistReport();
   if(S.view==="profile")renderProfile();
   syncAchievements();
- }catch(e){console.warn("report_listening:",e.message||e);persistReport();
+ }catch(e){
+  if(batch.tracks){
+   let overlap=0;for(const id of batch.ids){if(REPORT.ids.has(id))overlap++;REPORT.ids.add(id)}
+   REPORT.tracks+=Math.max(0,batch.tracks-overlap);
+  }
+  for(const g of batch.genres)REPORT.genres.add(g);
+  REPORT.inFlightTracks=0;REPORT.inFlightIds=null;
+  console.warn("report_listening:",e.message||e);persistReport();
   /* A failing RPC used to be a console line only, so listening hours just
      silently stayed at zero. Say it once per session. */
   if(!REPORT.errShown){REPORT.errShown=true;
    toast((LANG==="ru"?"Время прослушивания не сохранилось: ":"Listening time was not saved: ")+String(e.message||e).slice(0,140)
     +(LANG==="ru"?". Владельцу сервера — выполнить supabase/FULL_SCHEMA.sql в Supabase → SQL Editor (внизу будет таблица с результатом)":". Server owner: run supabase/FULL_SCHEMA.sql in Supabase → SQL Editor (a result table appears at the bottom)"),9000)}}
- finally{REPORT.busy=false}}
+ finally{REPORT.inFlightTracks=0;REPORT.inFlightIds=null;REPORT.busy=false}}
 setInterval(()=>flushListening(false),60000);
 /* Presence refresh: the elapsed timestamp has to move even mid-track. */
 setInterval(()=>{if(S.playing)dcPush()},60000);
@@ -7714,7 +7675,7 @@ async function flushOnClose(){
    flushFavorites(),
    TAURI?Promise.allSettled([
     store.write("playlists",PLAYLISTS.map(plSerialize)),
-    store.write("favorites",TRACKS.filter(x=>x.fav).map(({id,s,t,a,al,d,art,mode,favAt})=>({id,s,t,a,al,d,art,mode,favAt,fav:true}))),
+    store.write("favorites",TRACKS.filter(x=>x.fav).map(({id,s,t,a,al,d,art,mode,favAt,path,mediaRef})=>({id,s,t,a,al,d,art,mode,favAt,path,mediaRef,fav:true}))),
     store.write("history",HISTORY.slice(0,50).map(h=>({at:h.at,tr:(({id,s,t,a,al,d,art,mode})=>({id,s,t,a,al,d,art,mode}))(h.tr)})))
    ]):Promise.resolve()
   ]),
@@ -7771,7 +7732,6 @@ function authView(box,opts={}){
     <p class="authx-msg" id="${P==="au"?"authmsg":id("msg")}" role="status" aria-live="polite"></p>
    </form>
    <div class="authx-alt">
-    <button type="button" class="authx-ghost" data-auquasar>${msym("auto_awesome",16)}<span>Quasar ID</span></button>
     ${opts.guest?`<button type="button" class="authx-ghost" data-auguest>${msym("person_off",16)}<span>${esc(t("au.guest"))}</span></button>`:""}
    </div>
   </div></div>`;
@@ -7796,7 +7756,7 @@ function authView(box,opts={}){
   if(tg.closest("[data-auforgot]")){authSubmit(root,"forgot");return}
   if(tg.closest("[data-aumagic]")){authSubmit(root,"magic");return}
   if(tg.closest("[data-auguest]")){S.guest=true;save();toast(t("pr.auth.guest.ok")||"Гостевой профиль активен");renderProfile();return}
-  if(tg.closest("[data-auquasar]")){authQuasar(root);return}});
+ });
  root.querySelector("form").addEventListener("submit",e=>{e.preventDefault();authSubmit(root,authTab)});
  /* an error is about what was typed: typing again retires it */
  root.querySelector("form").addEventListener("input",()=>{if(root.querySelector(".authx-msg.err"))authNote(root,"")});
@@ -7805,14 +7765,6 @@ function authNote(root,msg,cls){
  const el=root?.querySelector(".authx-msg");if(!el)return;
  el.className="authx-msg"+(cls?" "+cls:"");
  el.innerHTML=msg?`${msym(cls==="err"?"error":cls==="ok"?"check_circle":"info",16)}<span>${esc(msg)}</span>`:""}
-async function authQuasar(root){
- const P=root.dataset.prefix;
- const qId=await askText(t("dlg.quasar.t"),"",{icon:"badge",label:t("dlg.quasar.l"),confirm:t("dlg.next"),required:true});
- if(!qId||!qId.trim())return;
- const em=root.querySelector(`#${P}-email`);
- if(em)em.value=qId.trim().includes("@")?qId.trim():`${qId.trim().toLowerCase()}@quasar.id`;
- root.querySelector(`#${P}-pass`)?.focus();
- authNote(root,t("au.quasar"),"ok")}
 async function authSubmit(root,kind){
  if(!root||root.dataset.busy==="true")return;
  const P=root.dataset.prefix,val=k=>root.querySelector(`#${P}-${k}`)?.value||"";
@@ -8069,51 +8021,71 @@ async function prepImage(file,kind){
  if(!blob)throw new Error(t("img.fail"));
  return {blob,ext:webp?"webp":"jpg",type}}
 
+const imageWrites={avatar:Promise.resolve(),banner:Promise.resolve()};
 async function uploadImage(file,kind){
- if(!file)return;
+ if(!file||!Object.prototype.hasOwnProperty.call(imageWrites,kind))return false;
+ const client=sb,uid=sbUser?.id;
+ const current=()=>sb===client&&sbUser?.id===uid;
  const cropped=await openCropper(file,kind==="avatar"?"square":"banner");
- if(!cropped||!cropped.blob)return;
- const {blob,ext,type,dataUrl}=cropped;
- if(blob.size>IMG_MAX[kind]){toast(t(kind==="avatar"?"img.big":"img.big.gif"));return}
+ if(!cropped?.blob||!current())return false;
+ const {blob,ext,type}=cropped;
+ if(blob.size>IMG_MAX[kind]){toast(t(kind==="avatar"?"img.big":"img.big.gif"));return false}
  const col=kind==="avatar"?"avatar_url":"banner_url";
- const sProp=kind==="avatar"?"avatar":"banner";
-
- // 1. Always save locally immediately so the user's avatar is instantly updated and persisted
- /* profile.ts: a picture replaces a banner colour or gradient at once. */
- if(kind==="banner")window.MWProf?.imageChosen?.();
- S[sProp]=dataUrl;
- if(sbProfile)sbProfile={...sbProfile,[col]:dataUrl};
- else sbProfile={[col]:dataUrl,username:S.username||t("pr.auth.guest")};
- save();
- renderProfile();
- fillProfileSettings();
- toast(t("img.ok"));
-
- if(!sb||!sbUser){if(kind==="banner")window.MWProf?.added?.(dataUrl);return}
-
- // 2. Graceful background sync with Supabase Storage and database
- try{
-  const bucket=kind==="avatar"?"avatars":"banners";
-  /* Banners get a file each, so the ones kept in «Мои баннеры» (src/ts/profile.ts)
-     still exist when you swap back; the avatar keeps its one file. */
-  const base=kind==="banner"?`${sbUser.id}/banner-${Date.now().toString(36)}`:`${sbUser.id}/${kind}`;
-  const path=`${base}.${ext}`;
-  const stale=kind==="banner"?[]:["gif","webp","jpg"].filter(e=>e!==ext).map(e=>`${base}.${e}`);
-  const {error}=await sb.storage.from(bucket).upload(path,blob,{upsert:true,contentType:type});
-  if(!error){
-   if(stale.length)sb.storage.from(bucket).remove(stale).catch(()=>{});
-   const pubUrl=sb.storage.from(bucket).getPublicUrl(path).data.publicUrl+"?v="+Date.now();
-   if(kind==="banner")window.MWProf?.added?.(pubUrl);
-   S[sProp]=pubUrl;
-   sbProfile={...sbProfile,[col]:pubUrl};
-   save();
-   renderProfile();
-   fillProfileSettings();
-   await sb.from("profiles").upsert({id:sbUser.id,[col]:pubUrl}).catch(console.warn);
-  }
- }catch(e){
-  console.warn("Storage upload failed (local image is preserved):",e);
- }}
+ const bucket=kind==="avatar"?"avatars":"banners";
+ const publish=url=>{
+  if(kind==="banner"){window.MWProf?.imageChosen?.();window.MWProf?.added?.(url)}
+  S[kind]=url;
+  sbProfile={...(sbProfile||{username:S.username||t("pr.auth.guest")}),[col]:url};
+  save();renderProfile();fillProfileSettings();toast(t("img.ok"));return true};
+ // Keep guest pictures local. Signed-in accounts only replace the published
+ // image after both Storage and the profile row accepted the new object.
+ if(!client||!uid){
+  const local=cropped.dataUrl||await fileDataUrl(blob);
+  return current()&&publish(local)}
+ const write=async()=>{
+  if(!current())return false;
+  const store=client.storage.from(bucket);
+  const old=sbProfile?.[col]||S[kind]||"";
+  const path=uid+"/"+kind+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+  let stage="storage";
+  try{
+   const uploaded=await store.upload(path,blob,{upsert:false,contentType:type||blob.type});
+   if(uploaded.error)throw uploaded.error;
+   if(!current())return false;
+   const url=store.getPublicUrl(path)?.data?.publicUrl;
+   if(!url)throw new Error("No Storage URL");
+   stage="profile";
+   const updated=await client.from("profiles").upsert({id:uid,[col]:url});
+   if(updated.error){
+    // A definitive DB rejection leaves a new, unreferenced object.
+    if(updated.status>=400&&updated.status<500&&current())Promise.resolve(store.remove([path])).catch(()=>{});
+    throw updated.error}
+   if(!current())return false;
+   const saved=publish(url);
+   if(kind==="avatar"){
+    const match=/\/avatars\/([a-z0-9-]+)\/(avatar(?:-[a-z0-9-]+)?\.(?:png|webp|jpg|gif))(?:[?#].*)?$/i.exec(old);
+    if(match&&match[1]===uid&&uid+"/"+match[2]!==path)Promise.resolve(store.remove([uid+"/"+match[2]])).catch(()=>{})}
+   return saved;
+  }catch(e){
+   if(!current())return false;
+   const ru=LANG==="ru";
+   let msg=stage==="profile"?(ru?"Профиль не обновлён. Повторите сохранение.":"Profile not updated. Retry saving."):
+    (ru?"Не удалось загрузить изображение. Проверьте подключение и повторите.":"Upload failed. Check the connection and try again.");
+   const status=Number(e?.statusCode||e?.status||0);
+   if(stage==="storage"&&status===413)msg=t("img.big");
+   else if(stage==="storage"){
+    if(status===403||/row.level security|permission denied/i.test(e?.message||""))
+     msg=ru?"Storage отклонил загрузку. Проверьте вход и правила доступа.":"Storage denied the upload. Check sign-in and bucket policies.";
+    try{
+     const health=await client.rpc("meowave_storage_health");
+     if(!health?.error&&health?.data?.[bucket+"_ready"]===false)
+      msg=ru?"Storage: хранилище "+bucket+" не настроено. Проверьте отчёт установки схемы.":"Storage: "+bucket+" is not configured. Check the schema report.";
+    }catch{ /* Older schemas have no diagnostic RPC. */ }}
+   if(current())toast(msg,6500);
+   return false}}
+ const job=imageWrites[kind].then(write,write);
+ imageWrites[kind]=job.catch(()=>false);
+ return job}
 const uploadAvatar=f=>uploadImage(f,"avatar");
 const uploadBanner=f=>uploadImage(f,"banner");
 /* Favorites sync.
@@ -8124,7 +8096,7 @@ const uploadBanner=f=>uploadImage(f,"banner");
    machine expects to end up with both sets, and a "server wins" rule would
    silently delete everything they hearted while signed out. Deletions are
    therefore explicit — they travel as removals, not as an absence. */
-const FAVQ={adds:new Map(),removes:new Map(),timer:0,retries:0};
+const FAVQ={adds:new Map(),removes:new Map(),timer:0,retries:0,busy:null,owner:null,pulling:null};
 const favKey=tr=>tr.s+"\u0000"+tr.id;
 
 function favRow(tr){
@@ -8134,47 +8106,100 @@ function favRow(tr){
 }
 
 /* Queue a change instead of firing a request per heart click. */
+function favOwner(uid){
+ if(FAVQ.owner===uid)return;
+ if(FAVQ.owner){FAVQ.adds.clear();FAVQ.removes.clear();FAVQ.retries=0}
+ FAVQ.owner=uid;
+ try{
+  if(uid){
+   const saved=JSON.parse(localStorage.getItem("mw.fav.removes."+uid)||"[]");
+   for(const row of Array.isArray(saved)?saved:[]){
+    if(Array.isArray(row)&&row.length===2&&row.every(x=>typeof x==="string")){
+     const key=favKey({s:row[0],id:row[1]});
+     if(!FAVQ.adds.has(key))FAVQ.removes.set(key,row)
+    }
+   }
+  }
+ }catch(_){}
+}
+function persistFavRemoves(){
+ if(!FAVQ.owner)return;
+ try{
+  const key="mw.fav.removes."+FAVQ.owner;
+  if(FAVQ.removes.size)localStorage.setItem(key,JSON.stringify([...FAVQ.removes.values()]));
+  else localStorage.removeItem(key)
+ }catch(_){}
+}
 function queueFav(tr,on){
+ favOwner(sbUser?.id||null);
  const k=favKey(tr);
+ FAVQ.pulling?.add(k);
  if(on){FAVQ.removes.delete(k);FAVQ.adds.set(k,favRow(tr))}
  else{FAVQ.adds.delete(k);FAVQ.removes.set(k,[tr.s,String(tr.id)])}
+ persistFavRemoves();
  if(!sb||!sbUser)return;
  clearTimeout(FAVQ.timer);
  FAVQ.timer=setTimeout(()=>flushFavorites(),1200)}
 
 async function flushFavorites(){
  if(!sb||!sbUser)return;
+ if(FAVQ.busy)return FAVQ.busy;
+ const client=sb,uid=sbUser.id;
+ favOwner(uid);
  if(!FAVQ.adds.size&&!FAVQ.removes.size)return;
- /* Take the batch before awaiting: clicks during the request belong to the next
-    flush, not to this one. */
- const adds=[...FAVQ.adds.values()],removes=[...FAVQ.removes.values()];
- FAVQ.adds.clear();FAVQ.removes.clear();
- try{
-  const {error}=await sb.rpc("sync_favorites",{adds,removes});
-  if(error)throw error;
-  FAVQ.retries=0;
- }catch(e){
-  console.warn("sync_favorites:",e.message||e);
-  /* Put it back so nothing is lost when the network returns, and come back to
-     it with a growing delay — otherwise the batch sat until the next manual
-     heart click or app close. */
-  adds.forEach(r=>FAVQ.adds.set(r.source+"\u0000"+r.source_track_id,r));
-  removes.forEach(r=>FAVQ.removes.set(r[0]+"\u0000"+r[1],r));
-  FAVQ.retries+=1;
-  clearTimeout(FAVQ.timer);
-  FAVQ.timer=setTimeout(()=>flushFavorites(),Math.min(30000,1000*2**FAVQ.retries))}}
+ let failed=false;
+ FAVQ.busy=(async()=>{
+  try{
+   while(sb===client&&sbUser?.id===uid&&(FAVQ.adds.size||FAVQ.removes.size)){
+    const adds=[...FAVQ.adds].slice(0,500),removes=[...FAVQ.removes].slice(0,500);
+    const {error}=await client.rpc("sync_favorites",{adds:adds.map(([,row])=>row),removes:removes.map(([,row])=>row)});
+    if(error)throw error;
+    if(sb!==client||sbUser?.id!==uid)return;
+    for(const [key,row] of adds)if(FAVQ.adds.get(key)===row)FAVQ.adds.delete(key);
+    for(const [key,row] of removes)if(FAVQ.removes.get(key)===row)FAVQ.removes.delete(key);
+    persistFavRemoves();
+   }
+   FAVQ.retries=0;
+  }catch(e){
+   failed=true;console.warn("sync_favorites:",e.message||e);
+   if(sb!==client||sbUser?.id!==uid)return;
+   FAVQ.retries+=1;
+   clearTimeout(FAVQ.timer);
+   FAVQ.timer=setTimeout(flushFavorites,Math.min(30000,1000*2**FAVQ.retries))
+  }
+ })();
+ try{await FAVQ.busy;return !failed}finally{FAVQ.busy=null}
+}
 
 /* Pull the account's favorites and merge them into the local set. */
 async function pullFavorites(){
- if(!sb||!sbUser)return;
+ if(!sb||!sbUser)return false;
+ if(FAVQ.pulling)return false;
+ const client=sb,uid=sbUser.id;
+ favOwner(uid);
+ const changed=new Set([...FAVQ.adds.keys(),...FAVQ.removes.keys()]);
+ FAVQ.pulling=changed;
  try{
-  const {data,error}=await sb.from("favorites")
-   .select("source,source_track_id,title,artist,album,duration,cover_url,local_path,added_at")
-   .order("added_at",{ascending:true});
-  if(error)throw error;
-
+  const data=[];
+  for(let offset=0;;offset+=500){
+   const {data:page,error}=await client.from("favorites")
+    .select("source,source_track_id,title,artist,album,duration,cover_url,local_path,added_at")
+    .eq("user_id",uid).order("added_at",{ascending:true})
+    .order("source",{ascending:true}).order("source_track_id",{ascending:true}).range(offset,offset+499);
+   if(error)throw error;
+   if(sb!==client||sbUser?.id!==uid)return false;
+   data.push(...(page||[]));
+   if((page?.length||0)<500)break;
+  }
   let added=0;
-  for(const r of data||[]){
+  for(const r of data){
+   const key=favKey({s:r.source,id:r.source_track_id});
+   if(changed.has(key)){
+    if(FAVQ.removes.has(key)){
+     const local=TRACKS.find(x=>favKey(x)===key);if(local)local.fav=false;
+    }
+    continue;
+   }
    const known=TRACKS.find(x=>String(x.id)===String(r.source_track_id)&&x.s===r.source);
    if(known){
     known.fav=true;
@@ -8198,7 +8223,7 @@ async function pullFavorites(){
 
   /* Anything hearted offline is not on the server yet: push it now. */
   const remote=new Set((data||[]).map(r=>r.source+"\u0000"+r.source_track_id));
-  TRACKS.filter(x=>x.fav&&!remote.has(favKey(x))).forEach(x=>{
+  TRACKS.filter(x=>x.fav&&!remote.has(favKey(x))&&!changed.has(favKey(x))).forEach(x=>{
    FAVQ.adds.set(favKey(x),favRow(x))});
 
   /* Local files whose path is missing on this machine stay visible but can't
@@ -8208,9 +8233,9 @@ async function pullFavorites(){
    if(paths.length){
     try{await inv("local_rehydrate",{paths})}catch(e){console.warn("rehydrate:",e)}}}
 
-  if(added||FAVQ.adds.size){save();if(S.view==="library")renderLib();renderWaveHint()}
-  await flushFavorites();
- }catch(e){console.warn("pull favorites:",e.message||e)}}
+  if(added||FAVQ.adds.size||FAVQ.removes.size){save();if(S.view==="library")renderLib();renderWaveHint()}
+  await flushFavorites();return true;
+ }catch(e){console.warn("pull favorites:",e.message||e);return false}finally{FAVQ.pulling=null}}
 
 
 /* User playlists, context menu and downloads.
@@ -8225,44 +8250,136 @@ let PLAYLISTS=[],plOpen=null;
    can never collide; the prefix is what "managed by the server" means. */
 const locPid=()=>"loc-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const isLocalPl=p=>p&&String(p.id).startsWith("loc-");
-function plSerialize(p){return {id:p.id,name:p.name,cover:p.cover||null,
- tracks:(p.tracks||[]).map(({id,s,t,a,al,d,art,mode})=>({id,s,t,a,al,d,art,mode}))}}
-
+const PL_MAX_TRACKS=2000;
+const plTrackSave=({id,s,t,a,al,d,art,mode,path,mediaRef})=>({id,s,t,a,al,d,art,mode,path,mediaRef});
+function plSerialize(p){return {id:p.id,name:p.name,cover:p.cover||null,src:p.src||null,
+ cloudDraft:p.cloudDraft||null,cloudOwner:p.cloudOwner||null,import_key:p.import_key||null,tracks:(p.tracks||[]).map(plTrackSave)}}
+const plWorking=new WeakMap();
+const playlistError=e=>toast((LANG==="ru"?"Не синхронизировано с аккаунтом: ":"Not synced to your account: ")+String(e?.message||e),6000);
+function plCheckpoint(){
+ saveNow();
+ if(TAURI)return store.write("playlists",PLAYLISTS.map(plSerialize));
+}
+function mergePlaylistTracks(first,second){
+ const seen=new Set(),out=[];
+ for(const tr of [...first,...second]){
+  const key=favKey(tr);
+  if(seen.has(key))continue;
+  seen.add(key);out.push(tr);
+ }
+ return out;
+}
+function plUseServerId(p,pid,uid){
+ if(plOpen===p.id)plOpen=pid;
+ if(S.eqByPl?.[p.id]){S.eqByPl[pid]=S.eqByPl[p.id];delete S.eqByPl[p.id]}
+ p.id=pid;p.cloudOwner=uid;p.cloudDraft=null;
+}
+function plRun(p,step){
+ const tail=plWorking.get(p)||Promise.resolve();
+ const next=tail.catch(()=>{}).then(step);
+ plWorking.set(p,next);
+ const release=()=>{if(plWorking.get(p)===next)plWorking.delete(p)};
+ next.then(release,release);
+ return next;
+}
+function plAdopt(p){
+ const client=sb,uid=sbUser?.id;
+ if(!client||!uid)return Promise.resolve(false);
+ return plRun(p,async()=>{
+  if(!isLocalPl(p)||!PLAYLISTS.includes(p))return false;
+  if(sb!==client||sbUser?.id!==uid||(p.cloudOwner&&p.cloudOwner!==uid))return false;
+  if(p.tracks.length>PL_MAX_TRACKS)throw new Error(t("sp.capped").replace("{n}",PL_MAX_TRACKS));
+  p.cloudOwner=uid;
+  const snapshot=p.tracks.slice(),name=p.name;
+  await plCheckpoint();
+  if(sb!==client||sbUser?.id!==uid)return false;
+  let pid=p.cloudDraft;
+  if(!pid){
+   const {data,error}=await client.rpc("save_local_playlist",{
+    client_key:p.id,name,cover:p.cover||null,tracks:snapshot.map(plPayload),import_key:p.src||null
+   });
+   if(!error&&data){
+    if(sb!==client||sbUser?.id!==uid)return false;
+    plUseServerId(p,data,uid);p.import_key=p.src||null;await plCheckpoint();return true;
+   }
+   if(error&&!["PGRST202","42883"].includes(error.code))throw error;
+   if(!error&&!data)throw new Error("Playlist id is missing");
+   if(sb!==client||sbUser?.id!==uid)return false;
+   const made=await client.rpc("create_playlist",{name,public_flag:false});
+   if(made.error||!made.data)throw made.error||new Error("Playlist id is missing");
+   pid=made.data;p.cloudDraft=pid;
+   await plCheckpoint();
+  }
+  if(sb!==client||sbUser?.id!==uid)return false;
+  const synced=await client.rpc("playlist_sync",{pid,tracks:snapshot.map(plPayload),replace_all:true});
+  if(synced.error)throw synced.error;
+  if(p.cover){
+   const {error}=await client.from("playlists").update({cover_url:p.cover}).eq("id",pid).eq("owner_id",uid);
+   if(error)throw error;
+  }
+  if(sb!==client||sbUser?.id!==uid)return false;
+  plUseServerId(p,pid,uid);await plCheckpoint();return true;
+ });
+}
+async function plReadTracks(client,pid){
+ const tracks=[];
+ for(let offset=0;offset<PL_MAX_TRACKS;offset+=500){
+  const {data,error}=await client.from("playlist_tracks")
+   .select("source,source_track_id,title,artist,album,duration,cover_url,local_path,position")
+   .eq("playlist_id",pid).order("position",{ascending:true})
+   .order("source",{ascending:true}).order("source_track_id",{ascending:true}).range(offset,offset+499);
+  if(error)throw error;
+  tracks.push(...(data||[]));
+  if((data?.length||0)<500)break;
+ }
+ return tracks.map(plRow)
+}
+let plLoading=null;
 async function loadPlaylists(){
  if(!sb||!sbUser)return PLAYLISTS;
- try{
-  const {data,error}=await sb.from("playlists")
-   /* No media_ref here: the production database does not have that column yet,
-      and asking for it failed the whole select — signed-in users got no
-      playlists at all. plRow still reads it if a future schema adds it. */
-   .select("id,name,is_public,updated_at,cover_url,playlist_tracks(source,source_track_id,title,artist,album,duration,cover_url,local_path,position)")
-   .eq("owner_id",sbUser.id).order("updated_at",{ascending:false});
-  if(error)throw error;
-  const server=(data||[]).map(p=>({...p,
-   /* Server value first; the local cache covers the offline case and the
-      moment right after a crop, before the update round-trip lands. */
-   cover:p.cover_url||S.plCovers?.[p.id]||null,
-   tracks:(p.playlist_tracks||[]).sort((a,b)=>a.position-b.position).map(plRow)}));
-  /* Playlists created while signed out are pushed up now; their local id is
-     swapped for the server's so later edits hit the real row. A playlist whose
-     id got remapped loses its pinned EQ preset (keyed by id) — rare enough to
-     live with rather than building an id-migration table. */
-  const adopted=[];
-  for(const p of PLAYLISTS.filter(isLocalPl)){
-   try{
-    const {data:pid,error:e1}=await sb.rpc("create_playlist",{name:p.name,public_flag:false});
-    if(e1||!pid)throw e1||new Error("no id returned");
-    const {error:e2}=await sb.rpc("playlist_sync",{pid,tracks:p.tracks.map(plPayload),replace_all:true});
-    if(e2)throw e2;
-    if(p.cover)sb.from("playlists").update({cover_url:p.cover}).eq("id",pid).then(()=>{},()=>{});
-    if(plOpen===p.id)plOpen=pid;
-    adopted.push({...p,id:pid});
-   }catch(e){console.warn("push local playlist:",e.message||e);adopted.push(p)}
-  }
-  PLAYLISTS=[...server,...adopted];
-  save();if(S.view==="library")renderLib();
- }catch(e){console.warn("playlists:",e.message||e)}
- return PLAYLISTS}
+ const client=sb,uid=sbUser.id;
+ if(plLoading?.uid===uid&&plLoading.client===client)return plLoading.work;
+ const work=(async()=>{
+  try{
+   const cached=new Map(PLAYLISTS.map(p=>[p.id,p]));
+   const columns="id,name,is_public,updated_at,cover_url,playlist_tracks(source,source_track_id,title,artist,album,duration,cover_url,local_path,position)";
+   const read=cols=>client.from("playlists").select(cols).eq("owner_id",uid).order("updated_at",{ascending:false});
+   let {data,error}=await read(columns+",import_key");
+   if(error&&["42703","PGRST204"].includes(error.code))({data,error}=await read(columns));
+   if(error)throw error;
+   if(sb!==client||sbUser?.id!==uid)return PLAYLISTS;
+   const server=[];
+   for(const p of data||[]){
+    const embedded=p.playlist_tracks||[];
+    // Avoid accepting a capped embedded list as the complete playlist.
+    const tracks=embedded.length>=500?await plReadTracks(client,p.id):embedded.slice().sort((a,b)=>a.position-b.position).map(plRow);
+    if(sb!==client||sbUser?.id!==uid)return PLAYLISTS;
+    server.push({...p,cloudOwner:uid,src:p.import_key||cached.get(p.id)?.src||null,cover:p.cover_url||S.plCovers?.[p.id]||null,tracks});
+   }
+   const byId=new Map(server.map(p=>[p.id,p]));
+   for(const p of PLAYLISTS.slice()){
+    if(!isLocalPl(p))continue;
+    if(p.cloudDraft)byId.delete(p.cloudDraft);
+    try{
+     if(await plAdopt(p)){
+      const old=byId.get(p.id);
+      if(old)p.tracks=mergePlaylistTracks(old.tracks,p.tracks);
+      byId.set(p.id,p);
+     }
+    }catch(e){console.warn("push local playlist:",e.message||e)}
+    if(sb!==client||sbUser?.id!==uid)return PLAYLISTS;
+   }
+   // Drafts that have not been adopted remain on this device. A draft with
+   // another account's pending id is not written into the current account.
+   PLAYLISTS=[...byId.values(),...PLAYLISTS.filter(isLocalPl)];
+   save();if(S.view==="library")renderLib();
+  }catch(e){console.warn("playlists:",e.message||e)}
+  return PLAYLISTS;
+ })();
+ plLoading={uid,client,work};
+ try{return await work}finally{if(plLoading?.work===work)plLoading=null}
+}
+
 
 /* Server row -> the shape the player already understands, so a playlist track
    is playable without any special-casing downstream. */
@@ -8276,40 +8393,36 @@ const plPayload=tr=>({source:tr.s,source_track_id:String(tr.id),title:tr.t||"—
 async function newPlaylist(name){
  const n=(name||"").trim();if(!n)return;
  const pl={id:locPid(),name:n,cover:null,tracks:[]};
- PLAYLISTS.unshift(pl);save();renderLib();
- /* toast() assigns textContent, so escaping here would display the entities
-    literally: a playlist called "Rock & Roll" showed as "Rock &amp; Roll". */
- toast(t("pl.made").replace("{n}",n));
- if(sb&&sbUser){
+ PLAYLISTS.unshift(pl);save();renderLib();toast(t("pl.made").replace("{n}",n));
+ if(sb&&sbUser){try{await plAdopt(pl)}catch(e){playlistError(e)}}
+ return pl.id
+}
+function changePlaylist(pl,change){
+ const client=sb,uid=sbUser?.id;
+ return plRun(pl,async()=>{
+  if(!PLAYLISTS.includes(pl)||sb!==client||sbUser?.id!==uid)return false;
   try{
-   const {data,error}=await sb.rpc("create_playlist",{name:n,public_flag:false});
-   if(error)throw error;
-   /* Adopt the server id while the playlist is still empty, so every later
-      edit syncs against the real row. Offline, the loc- id is kept. */
-   if(data){if(plOpen===pl.id)plOpen=data;pl.id=data;save()}
-  }catch(e){console.warn("create playlist:",e.message||e)}
- }
- return pl.id}
-
+   await change(pl,client&&uid&&!isLocalPl(pl)?{client,uid,pid:pl.id}:null);
+   if(sb!==client||sbUser?.id!==uid)return false;
+   save();if(S.view==="library")renderLib();return true;
+  }catch(e){playlistError(e);return false}
+ });
+}
+async function plSendTracks(remote,tracks){
+ if(!remote)return;
+ const {error}=await remote.client.rpc("playlist_sync",{pid:remote.pid,tracks:tracks.map(plPayload),replace_all:true});
+ if(error)throw error;
+}
 async function addToPlaylist(pid,tr){
  const pl=PLAYLISTS.find(p=>p.id===pid);if(!pl)return;
- if(pl.tracks.some(x=>String(x.id)===String(tr.id)&&x.s===tr.s))
-  return toast(t("pl.dup"));
- /* Optimistic: the local list is the offline truth. A server-synced playlist
-    rolls the change back if the round trip fails, so the two never disagree. */
- pl.tracks.push(tr);save();
- if(S.view==="library"&&S.tab==="pl")renderLib();
- toast(t("pl.added").replace("{n}",pl.name));
- autoDownload(tr,pl.name);
- if(sb&&sbUser&&!isLocalPl(pl)){
-  try{
-   const {error}=await sb.rpc("playlist_sync",{pid,tracks:pl.tracks.map(plPayload),replace_all:true});
-   if(error)throw error;
-  }catch(e){
-   pl.tracks=pl.tracks.filter(x=>!(String(x.id)===String(tr.id)&&x.s===tr.s));
-   save();if(S.view==="library"&&S.tab==="pl")renderLib();
-   toast(String(e.message||e))}
- }}
+ if(await changePlaylist(pl,async(p,remote)=>{
+  const next=mergePlaylistTracks(p.tracks,[tr]);
+  if(next.length===p.tracks.length)throw new Error(t("pl.dup"));
+  if(next.length>PL_MAX_TRACKS)throw new Error(LANG==="ru"?"В плейлисте максимум 2000 треков":"A playlist can hold up to 2000 tracks");
+  await plSendTracks(remote,next);p.tracks=next;
+ })){toast(t("pl.added").replace("{n}",pl.name));autoDownload(tr,pl.name)}
+}
+
 
 /* Per-track equaliser presets.
    Stored as a map of "service:id" -> preset id, not as a copy of the curve:
@@ -8335,7 +8448,7 @@ function toggleDislike(tr){
   /* Hiding something also means unhearting it: keeping it in favourites would
      put it straight back into the wave seed. */
   if(tr.fav){tr.fav=false;queueFav(tr,false);
-   document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"]`).forEach(el=>el.setAttribute("aria-pressed","false"))}
+   document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"][data-svc="${cssEsc(tr.s)}"]`).forEach(el=>el.setAttribute("aria-pressed","false"))}
   queue=queue.filter(x=>!sameTrack(x,tr));
   HISTORY=HISTORY.filter(h=>!sameTrack(h.tr,tr))}
  save();
@@ -8671,27 +8784,24 @@ function pinPresetToTrack(tr,presetId){
 async function deletePlaylist(pid){
  const pl=PLAYLISTS.find(p=>p.id===pid);if(!pl)return;
  if(!await askConfirm(t("pl.del.ask").replace("{n}",pl.name),t("pl.del"),true,{icon:"delete",sub:t("dlg.pldel.s")}))return;
- PLAYLISTS=PLAYLISTS.filter(p=>p.id!==pid);plOpen=null;save();renderLib();toast(t("pl.deleted"));
- if(sb&&sbUser&&!isLocalPl(pl)){
-  try{
-   const {error}=await sb.from("playlists").delete().eq("id",pid).eq("owner_id",sbUser.id);
-   if(error)throw error;
-  }catch(e){console.warn("delete playlist:",e.message||e)}
- }}
-
+ if(await changePlaylist(pl,async(p,remote)=>{
+  const real=remote||(p.cloudDraft&&p.cloudOwner===sbUser?.id&&sb?{client:sb,uid:sbUser.id,pid:p.cloudDraft}:null);
+  if(real){
+   const {data,error}=await real.client.from("playlists").delete().eq("id",real.pid).eq("owner_id",real.uid).select("id");
+   if(error||!data?.length)throw error||new Error(LANG==="ru"?"Удаление не подтверждено сервером":"The server did not confirm deletion");
+  }
+  PLAYLISTS=PLAYLISTS.filter(x=>x!==p);if(plOpen===p.id)plOpen=null;
+ }))toast(t("pl.deleted"))
+}
 async function removeFromPlaylist(pid,tr){
  const pl=PLAYLISTS.find(p=>p.id===pid);if(!pl)return;
- const next=pl.tracks.filter(x=>!(String(x.id)===String(tr.id)&&x.s===tr.s));
- if(next.length===pl.tracks.length)return;
- pl.tracks=next;save();renderLib();
- if(sb&&sbUser&&!isLocalPl(pl)){
-  try{
-   const {error}=await sb.rpc("playlist_sync",{pid,tracks:next.map(plPayload),replace_all:true});
-   if(error)throw error;
-  }catch(e){
-   pl.tracks.push(tr);save();renderLib();
-   toast(String(e.message||e))}
- }}
+ return changePlaylist(pl,async(p,remote)=>{
+  const next=p.tracks.filter(x=>favKey(x)!==favKey(tr));
+  if(next.length===p.tracks.length)return;
+  await plSendTracks(remote,next);p.tracks=next;
+ })
+}
+
 
 /* Downloads go through Rust: the service URLs are signed and short-lived, and
    opening one in a browser window was never what the user meant. */
@@ -8820,15 +8930,30 @@ function offLive(tr){
  const st=offSt();
  for(const k of offKeys(tr))if(!st.dead.has(k)&&st.live.has(k))return st.live.get(k);
  return null}
-function offId(tr){return S.dlPlay===false||tr?._net?null:offLive(tr)}
+function offId(tr){
+ if(S.dlPlay===false||tr?._net)return null;
+ const st=offSt();
+ for(const k of offKeys(tr)){
+  if(st.dead.has(k)||!st.live.has(k))continue;
+  const e=offMap().get(k);
+  if(!e)continue;
+  // Unknown/low-quality files still work offline, but do not mask a higher
+  // quality stream. Only Yandex is currently offered as native lossless.
+  const want=S.quality==="lossless"&&tr.s==="ym"?2:S.quality==="high"||S.quality==="lossless"?1:0;
+  if(navigator.onLine!==false && (!Number.isInteger(e.quality)||e.quality<want||e.source!==tr.s))continue;
+  return st.live.get(k);
+ }
+ return null}
 function offTrackOf(tr){const {id,s,t:ti,a,al,d,art}=tr;return {id:String(id),s,t:ti,a,al,d:+d||0,art:art||null,mode:"local"}}
-async function offRemember(tr,path){
+async function offRemember(tr,path,quality,source){
  if(!TAURI||!path||!tr?.id||tr.s==="local"||tr.blob)return false;
  try{
   const got=await inv("local_offline",{paths:[String(path)]});
   const lt=Array.isArray(got)?got[0]:null;if(!lt?.id)return false;
   const k=trackKey(tr),now=Date.now(),st=offSt();
-  offMap().set(k,{k,p:String(path),at:now,seen:now,tr:offTrackOf(tr)});
+  const last=offMap().get(k);
+  if(st.live.has(k)&&Number.isInteger(last?.quality)&&last.quality>quality)return true;
+  offMap().set(k,{k,p:String(path),at:now,seen:now,tr:offTrackOf(tr),quality,source});
   st.live.set(k,lt.id);st.dead.delete(k);offSave();offPaint(tr);
   if(S.view==="library"&&S.tab==="loc")renderLib();
   return true
@@ -8923,77 +9048,124 @@ async function offFind(manual){
  if(manual)toast(n?t("off.found").replace("{n}",n):t("off.found0"),4200);
  if(n&&S.view==="library"&&S.tab==="loc")renderLib();
  return n}
-/* Spotify is metadata only: a download takes the sound from wherever playback
-   finds it, and is remembered under the Spotify track, which is what the
-   library shows. Asking the proxy for "sp" itself failed every time. */
+/* Resolve the audio source before opening the dialog. Spotify owns only the
+   catalogue entry here; users see the matched service instead of a fiction. */
 async function dlSource(tr){
  if(tr.s!=="sp")return {s:tr.s,id:String(tr.id)};
  const rec=await sprResolve(tr).catch(()=>null);
  return rec?.s&&rec.id?{s:rec.s,id:String(rec.id)}:null}
 
+function dlQualityChoices(src){
+ if(src?.s==="ym")return [0,1,2];
+ if(src?.s==="ytm")return [0,1];
+ if(src?.s==="sc")return [1];
+ return [];
+}
+function dlDefault(src,fx){
+ const choices=dlQualityChoices(src);
+ const wanted=S.quality==="lossless"?2:S.quality==="high"?1:0;
+ const quality=choices.includes(wanted)?wanted:choices.at(-1);
+ return {quality,output:fx?"mp3":"original",bitrate:fx?256:null};
+}
+function dlCopy(ru,en){return LANG==="ru"?ru:en}
+function dlQualityLabel(src,q){
+ if(src.s==="sc")return dlCopy("Предоставлено источником","As served by source");
+ if(q===2)return dlCopy("Lossless · нативный FLAC","Lossless · native FLAC");
+ if(q===0)return dlCopy("Экономия трафика","Data saver");
+ return dlCopy("Высокое · с потерями","High · lossy");
+}
+function dlAskFormat(tr,src,fx){
+ const d=document.getElementById("download-options");
+ if(!d||d.open)return Promise.resolve(null);
+ const title=d.querySelector("h2"),track=d.querySelector("[data-dl-track]");
+ const source=d.querySelector("[data-dl-source]"),q=d.querySelector("[name=source-quality]");
+ const format=d.querySelector("[name=file-format]"),rate=d.querySelector("[name=bitrate]");
+ const label=(k,s,en)=>{d.querySelector("[data-dl-"+k+"]").textContent=dlCopy(s,en)};
+ const defaults=dlDefault(src,fx);
+ title.textContent=fx?dlCopy("Экспорт с эффектами","Export with effects"):dlCopy("Скачать трек","Download track");
+ track.textContent=[tr.t,tr.a].filter(Boolean).join(" · ");
+ source.textContent=src.s===tr.s?svc(src.s).name:
+  svc(src.s).name+" · "+dlCopy("найденная версия","matched recording");
+ label("quality","Качество источника","Source quality");
+ label("format","Формат файла","File format");
+ label("bitrate","Битрейт MP3","MP3 bitrate");
+ label("cancel","Отмена","Cancel");
+ label("ok",fx?"Экспортировать":"Скачать",fx?"Export":"Download");
+ const fill=(el,options)=>el.replaceChildren(...options.map(([value,name])=>new Option(name,String(value))));
+ fill(q,dlQualityChoices(src).map(value=>[value,dlQualityLabel(src,value)]));
+ q.value=String(defaults.quality);
+ q.disabled=q.options.length===1;
+ fill(rate,[128,192,256,320].map(k=>[k,k+" kbps"]));
+ rate.value=String(defaults.bitrate||256);
+ function syncFormat(){
+  const prev=format.value||defaults.output;
+  const valid=[];
+  if(!fx)valid.push(["original",dlCopy("Оригинал · без перекодирования","Original · no conversion")]);
+  if(HAS_FFMPEG){
+   valid.push(["mp3","MP3"]);
+   if(+q.value===2)valid.push(["flac","FLAC"]);
+  }
+  fill(format,valid);
+  format.value=valid.some(([v])=>v===prev)?prev:valid[0]?.[0]||"";
+  syncRate();
+ }
+ function syncRate(){
+  rate.closest("label").hidden=format.value!=="mp3";
+  const notes=[];
+  if(+q.value===2)notes.push(dlCopy("Если источник не отдаст нативный FLAC, загрузка остановится.","The download stops if the source cannot supply native FLAC."));
+  if(format.value==="mp3")notes.push(dlCopy("Битрейт относится к экспортируемому MP3 и не улучшает исходный звук.","The bitrate applies to the exported MP3; it does not improve the source."));
+  if(!HAS_FFMPEG)notes.push(dlCopy("Для конвертации нужен FFmpeg. Оригинал скачивается без него.","Install FFmpeg to convert. Original files do not need it."));
+  d.querySelector("[data-dl-note]").textContent=notes.join(" ");
+ }
+ syncFormat();
+ q.onchange=syncFormat;
+ format.onchange=syncRate;
+ return new Promise(resolve=>{
+  d.returnValue="";
+  d.addEventListener("close",()=>resolve(d.returnValue==="save"?{
+   quality:+q.value,output:format.value,bitrate:format.value==="mp3"?+rate.value:null
+  }:null),{once:true});
+  d.showModal();
+ });
+}
+
 async function downloadTrack(tr,sub,dirOverride){
-  if(!TAURI)return toast(t("dl.desktop"));
-  if(tr.s==="local")return toast(t("dl.already"));
-  /* The proxy has to be up: Rust downloads through it, using its own port. */
-  if(!await ensureStreamPort())return toast(t("dl.noport"));
-
-  let dir=dirOverride||S.dlDir||null;
-  /* A batch (playlist download) resolves the folder once, upstream. Asking
-     per track meant a dialog for every song in the playlist. */
-  if(!dirOverride&&(S.dlAsk||!dir)){
-   dir=await pickDownloadDir();
-   if(!dir)return null}
- if(sub)dir=joinPath(dir,safeName(sub));
-
- toast(t("dl.start").replace("{n}",tr.t||""));
- try{
-  const src=await dlSource(tr);
-  if(!src){toast(t("dl.fail")+": "+t("dl.nosrc"),5200);return null}
-  const path=await inv("download_track",{
-   service:src.s,id:src.id,
-   name:`${tr.a||"—"} - ${tr.t||"track"}`,
-   folder:dir,hq:hqFlag()>=1,fmt:src.s==="ytm"?ytmFmt(src):"best"});
-  toast(t("dl.ok").replace("{n}",String(path).split(/[\\/]/).pop()),5200);
-  /* From now on this track plays from the file. */
-  offRemember(tr,path);
-  return path;
- }catch(e){toast(t("dl.fail")+": "+String(e.message||e),5200);return null}}
-
-/* Bakes the live sound into the file: the nine EQ bands and the playback rate.
-   The plain download saves what the service sent, which loses the whole point
-   of a "slowed" or "sped up" export — those live in the Web Audio graph, not in
-   the bytes. Needs ffmpeg, so the button is only offered when it is present. */
+ return dlRun(tr,sub,dirOverride,false);
+}
 async function downloadProcessed(tr,sub,dirOverride){
-  if(!TAURI)return toast(t("dl.desktop"));
-  if(tr.s==="local")return toast(t("dl.already"));
-  if(!HAS_FFMPEG)return toast(t("dl.fx.need"),5200);
-  if(!await ensureStreamPort())return toast(t("dl.noport"));
-
-  let dir=dirOverride||S.dlDir||null;
-  if(!dirOverride&&(S.dlAsk||!dir)){
-   dir=await pickDownloadDir();
-   if(!dir)return null}
- if(sub)dir=joinPath(dir,safeName(sub));
-
- /* S.rate is the playback speed. S.sp.speed is the orbit speed of the 3D
-    panner — a completely different control that happened to have a similar
-    name, and using it here exported the wrong tempo. */
- const rate=S.rate||1;
- const tag=rate>1.02?"speed up":rate<0.98?"slowed":"eq";
- toast(t("dl.fx.busy").replace("{n}",tr.t||""),4000);
+ return dlRun(tr,sub,dirOverride,true);
+}
+async function dlRun(tr,sub,dirOverride,fx){
+ if(!TAURI){toast(t("dl.desktop"));return null}
+ if(tr.s==="local"){toast(t("dl.already"));return null}
+ if(fx&&!HAS_FFMPEG){toast(t("dl.fx.need"),5200);return null}
  try{
   const src=await dlSource(tr);
-  if(!src){toast(t("dl.fail")+": "+t("dl.nosrc"),5200);return null}
-  const path=await inv("download_processed",{
-   service:src.s,id:src.id,
-   name:`${tr.a||"—"} - ${tr.t||"track"}`,
-   folder:dir,hq:hqFlag()>=1,
-   fmt:src.s==="ytm"?ytmFmt(src):"best",
-   gains:S.eq.map(Number),rate,preserve_pitch:false,suffix:tag});
+  if(!dlQualityChoices(src).length){
+   toast(t("dl.fail")+": "+dlCopy("Из этого источника нет доступного скачивания.","Downloads are not available from this source."),5200);return null}
+  const choice=dirOverride?dlDefault(src,fx):await dlAskFormat(tr,src,fx);
+  if(!choice)return null;
+  if(!await ensureStreamPort()){toast(t("dl.noport"));return null}
+  let dir=dirOverride||S.dlDir||null;
+  if(!dirOverride&&(S.dlAsk||!dir)){
+   dir=await pickDownloadDir();if(!dir)return null}
+  if(sub)dir=joinPath(dir,safeName(sub));
+  const rate=S.rate||1;
+  const extra=fx?{
+   gains:S.eq.map(Number),rate,preservePitch:false,
+   suffix:rate>1.02?"speed up":rate<0.98?"slowed":"eq"
+  }:{};
+  toast(t(fx?"dl.fx.busy":"dl.start").replace("{n}",tr.t||""));
+  const path=await inv(fx?"download_processed":"download_track",{
+   service:src.s,id:src.id,name:(tr.a||"—")+" - "+(tr.t||"track"),
+   folder:dir,fmt:src.s==="ytm"?ytmFmt(src,false):"best",...choice,...extra
+  });
   toast(t("dl.ok").replace("{n}",String(path).split(/[\\/]/).pop()),5200);
+  // A converted file or different audio source must not replace the live source.
+  if(!fx&&choice.output==="original"&&src.s===tr.s)await offRemember(tr,path,choice.quality,src.s);
   return path;
  }catch(e){
-  const msg=String(e.message||e);
+  const msg=String(e?.message||e);
   toast(msg==="ffmpeg-missing"?t("dl.fx.need"):t("dl.fail")+": "+msg,5200);
   return null}}
 
@@ -9026,7 +9198,7 @@ function pumpAutoDownload(){
   const item=DL_QUEUE.shift();
   dlActive++;
   const fn=(S.dlMode==="fx"&&HAS_FFMPEG?downloadProcessed:downloadTrack);
-  Promise.resolve(fn(item.tr,item.playlistName||null))
+  Promise.resolve(S.dlDir?fn(item.tr,item.playlistName||null,S.dlDir):null)
    .catch(e=>console.warn("autoDownload error:",e))
    .finally(()=>{
     dlActive--;
@@ -9230,11 +9402,15 @@ async function renamePlaylist(pid){
  const pl=PLAYLISTS.find(p=>p.id===pid);if(!pl)return;
  const n=await askText(t("dlg.rename.t"),pl.name,{icon:"edit",label:t("dlg.name"),confirm:t("dlg.save"),required:true});
  if(!n||n===pl.name)return;
- pl.name=n;
- if(sb&&sbUser&&!isLocalPl(pl)){
-  try{await sb.from("playlists").update({name:n}).eq("id",pid)}
-  catch(e){console.warn("rename:",e.message||e)}}
- save();renderLib();toast(t("plctx.renamed"))}
+ if(await changePlaylist(pl,async(p,remote)=>{
+  if(remote){
+   const {data,error}=await remote.client.from("playlists").update({name:n}).eq("id",remote.pid).eq("owner_id",remote.uid).select("id");
+   if(error||!data?.length)throw error||new Error(LANG==="ru"?"Переименование не подтверждено сервером":"The server did not confirm the rename");
+  }
+  p.name=n;
+ }))toast(t("plctx.renamed"))
+}
+
 
 addEventListener("contextmenu",e=>{
  /* Inside a text field the native menu is the expected one (cut/copy/paste),
@@ -9265,7 +9441,7 @@ addEventListener("click",e=>{
   tr.fav=!tr.fav;
   if(tr.fav)tr.favAt=Date.now();
   if(tr.fav&&!TRACKS.some(x=>String(x.id)===String(tr.id)&&x.s===tr.s))TRACKS.push(tr);
-  document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"]`).forEach(el=>el.setAttribute("aria-pressed",!!tr.fav));
+  document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"][data-svc="${cssEsc(tr.s)}"]`).forEach(el=>el.setAttribute("aria-pressed",!!tr.fav));
   queueFav(tr,tr.fav);if(tr.fav)autoDownload(tr,null);
   renderWaveHint();save();
   if(S.view==="library")renderLib()}
@@ -9699,7 +9875,7 @@ function renderProfile(savedVals={}){
     <h3 style="margin:0;display:flex;align-items:center;gap:8px"><span class="material-symbols-rounded" style="font-size:20px;color:var(--accent)">music_note</span><span>${LANG==="ru"?"Музыка в профиле":"Profile Music"}</span></h3>
     <span id="prof-track-act">${S.profileTrack?`<button class="btn sm ghost" id="prof-track-clear">${LANG==="ru"?"Открепить":"Unpin"}</button>`:""}</span>
    </div>
-   <p class="ph" style="margin:0 0 12px">${LANG==="ru"?"Закрепите трек, который будет отображаться в вашем профиле Quasar ID":"Pin a featured song displayed on your Quasar ID profile"}</p>
+   <p class="ph" style="margin:0 0 12px">${LANG==="ru"?"Закрепите трек, который будет отображаться в вашем профиле Meowave":"Pin a featured song displayed on your Meowave profile"}</p>
    <div id="prof-track-box">${profTrackHtml()}</div>
   </div>
   <div class="panel pane">
@@ -10860,7 +11036,10 @@ function rmWant(r){
  const base=+r.position||0;
  if(!r.playing)return Math.max(0,base);
  const at=Date.parse(r.updated_at);
- return Math.max(0,base+(Number.isFinite(at)?(rmNow()-at)/1000:0))}
+ return Math.max(0,base+(Number.isFinite(at)?(rmNow()-at)/1000*roomRate(r):0))}
+function roomRate(r){return Math.max(.5,Math.min(1.5,Number(r?.track?.rate)||1))}
+function activeRate(){
+ return RMX&&SOC.room&&rmFollowing()&&rmIs(S.current,SOC.room.track)?roomRate(SOC.room):Math.max(.5,Math.min(1.5,S.rate||1))}
 function rmFresh(r,ms=90000){const at=Date.parse(r?.updated_at);return Number.isFinite(at)&&rmNow()-at<ms}
 function rmCodeFmt(v){
  const s=String(v||"").toUpperCase();
@@ -10986,8 +11165,7 @@ async function joinRoomByCode(code){
  if(!rmCodeOk(c)){toast(t("rm.code.bad"));return false}
  const {data,error}=await sb.rpc("join_room",{code:c});
  if(error||!data){toast(t("room.nocode"));return false}
- await enterRoom(data);
- return true}
+ return enterRoom(data,true)}
 
 function roomTrackOf(tr){
   /* Room tracks use the same proxy/audio path as normal search results. */
@@ -11008,21 +11186,61 @@ async function measureRoomSkew(){
   return serverMs+(Date.now()-t0)/2-Date.now();
  }catch(e){return 0}}
 
-async function enterRoom(row){
- if(!row||!sb)return;
- if(SOC.room&&SOC.room.id!==row.id)rmStop();
- SOC.room=row;SOC.roomRole=null;
- Object.assign(RMX,{follow:true,host:false,memKey:"",qSig:"",pubAt:0,again:false,results:[]});
- if(sbUser){
+/* v19: only an authoritative response can end a membership. Network
+   failures keep the last good roster and the listener's playback state. */
+let roomSession=0,roomBeatTimer=0,roomBeatPending=null;
+function roomOffline(on){
+ if(on&&!RMX.pendingNetwork)toast(LANG==="ru"?"Комната: восстанавливаем связь…":"Room: reconnecting…");
+ RMX.pendingNetwork=on}
+function roomHeartbeat(){
+ if(!SOC.room||!sb||!sbUser)return Promise.resolve();
+ if(roomBeatPending)return roomBeatPending;
+ const id=SOC.room.id,uid=sbUser.id,session=roomSession;
+ const current=()=>session===roomSession&&SOC.room?.id===id&&sbUser?.id===uid;
+ let expiry;
+ const request=async()=>{
   try{
-   if(row.join_code){
-    await sb.rpc("join_room",{code:row.join_code});
-   }else if(row.id){
-    const res=await sb.rpc("join_room_by_id",{r:row.id});
-    if(res.error)await sb.from("room_members").upsert({room_id:row.id,user_id:sbUser.id,role:"listener"},{onConflict:"room_id,user_id",ignoreDuplicates:true});
-   }
-  }catch(e){console.warn("join room membership:",e)}
- }
+   const timeout=new Promise((_,reject)=>{expiry=setTimeout(()=>reject(new Error("timeout")),15000)});
+   const {data,error}=await Promise.race([sb.rpc("room_heartbeat",{r:id}),timeout]);
+   if(!current())return;
+   if(error){
+    if(error.code==="PGRST202"||error.code==="42883"){checkSchema();return}
+    throw error}
+   if(data?.active===false){
+    rmStop();toast(LANG==="ru"?"Участие в комнате завершено. Войдите снова.":"Room membership ended. Rejoin to listen.");
+    if(S.view==="rooms")renderRooms();
+    return}
+   if(data?.active!==true)throw new Error("Missing membership confirmation");
+   roomOffline(false);
+   if(data.owner_id)SOC.room.owner_id=data.owner_id;
+   if(data.role&&data.role!==SOC.roomRole){
+    SOC.roomRole=data.role;if(!rmDj())RMX.host=false;
+    if(S.view==="rooms")paintRoomShell()}
+  }catch{if(current())roomOffline(true)}
+  finally{clearTimeout(expiry)}};
+ const op=request().finally(()=>{if(roomBeatPending===op)roomBeatPending=null});
+ roomBeatPending=op;return op}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&SOC.room)void roomHeartbeat()});
+window.addEventListener("online",()=>{if(SOC.room)void roomHeartbeat()});
+async function enterRoom(row,joined=false){
+ if(!row||!sb||!sbUser)return false;
+ const uid=sbUser.id;
+ if(!joined){
+  try{
+   const {data,error}=row.join_code?await sb.rpc("join_room",{code:row.join_code}):await sb.rpc("join_room_by_id",{r:row.id});
+   if(error||!data)throw error||new Error(t("rm.gone"));
+   row=data;
+  }catch(e){toast(socialFail(e));return false}}
+ if(sbUser?.id!==uid)return false;
+ const old=SOC.room;
+ if(old)rmStop();
+ const session=++roomSession;
+ SOC.room=row;SOC.roomRole=null;
+ Object.assign(RMX,{follow:true,host:false,memKey:"",qSig:"",pubAt:0,again:false,results:[],pendingNetwork:false});
+ if(old&&old.id!==row.id)Promise.resolve(sb.rpc("leave_room",{r:old.id})).catch(()=>{});
+ roomBeatTimer=setInterval(()=>{void roomHeartbeat()},25000);
+ await roomHeartbeat();
+ if(session!==roomSession||SOC.room?.id!==row.id)return false;
  const [skew]=await Promise.all([measureRoomSkew(),refreshRoomState()]);
  SOC.roomSkew=skew;
  if(!SOC.room||SOC.room.id!==row.id)return;
@@ -11037,11 +11255,13 @@ async function enterRoom(row){
  if(rmClock()&&mine)roomPublish(true);else paintRoomPlayback();
  rmChannel(r);
  roomLoop();
- toast(t("rm.join.ok").replace("{n}",r.name||""))}
+ toast(t("rm.join.ok").replace("{n}",r.name||""));return true}
 
 /* Leaving, kicking and deletion all end here: every room timer, the socket
    and the follower state go; the music itself keeps playing. */
 function rmStop(){
+ ++roomSession;++RMX.seekGen;
+ clearInterval(roomBeatTimer);roomBeatTimer=0;roomBeatPending=null;
  ["room","mroom","rmprog"].forEach(socClear);
  clearTimeout(RMX.pubT);clearTimeout(RMX.searchT);clearTimeout(RMX.pingT);
  RMX.pubT=0;RMX.pubF=false;
@@ -11051,20 +11271,16 @@ function rmStop(){
     plays out and the room context ends there */
  if(rmInCtx())queue=[];
  Object.assign(RMX,{follow:true,host:false,memKey:"",qSig:"",lobbySig:"",results:[],again:false});
- rmView(false)}
+ rmView(false);
+ if(A.audio)applyRate()}
 async function roomLeave(){
- const r=SOC.room;if(!r)return;
- const me=sbUser?.id;
- rmStop();
- renderRooms();
- /* The RPC also sweeps the room away when the last member leaves; the plain
-    delete is the pre-11 fallback so leaving never gets stuck. */
+ const r=SOC.room,session=roomSession;if(!r||!sb)return;
  try{
   const {error}=await sb.rpc("leave_room",{r:r.id});
-  if(error&&me)await sb.from("room_members").delete().eq("room_id",r.id).eq("user_id",me);
- }catch(e){console.warn("leave room:",e?.message||e)}
- RMX.lobbySig="";renderRooms();
- toast(t("rm.left"))}
+  if(error)throw error;
+  if(session!==roomSession)return;
+  rmStop();renderRooms();toast(t("rm.left"))
+ }catch(e){if(session===roomSession)toast(socialFail(e))}}
 
 /* ── realtime ping (optional accelerator; polling stays the source of truth) ── */
 function rmChannel(r){
@@ -11117,7 +11333,7 @@ async function roomPublishNow(force){
  const stale=Date.now()-RMX.pubAt>20000;
  if(!force&&same&&(!playing||drift<1.2)&&!(playing&&stale))return;
  if(!cur&&!r.track)return;
- const tr=stripTrack(cur);if(tr&&me)tr.by=me;
+ const tr=stripTrack(cur);if(tr&&me){tr.by=me;tr.rate=Math.min(1.5,Math.max(.5,S.rate||1))}
  const patch={track:tr,position:Math.round(pos*100)/100,playing,updated_at:new Date(rmNow()).toISOString()};
  RMX.pubAt=Date.now();
  RMX.pubWait=sb.from("rooms").update(patch).eq("id",r.id).select().maybeSingle();
@@ -11240,7 +11456,7 @@ function stripTrack(tr){return tr&&tr.mode!=="empty"
    three seconds per listener. */
 let rmEmbed=true;
 async function refreshRoomState(){
- const room=SOC.room;if(!room||!sb)return;
+ const room=SOC.room,session=roomSession;if(!room||!sb)return;
  if(!sbUser){rmStop();return}
  try{
   let data=null,mem=[],queue_=[],reqs=[];
@@ -11265,13 +11481,14 @@ async function refreshRoomState(){
      sb.from("room_members").select("user_id,role").eq("room_id",data.id),
      sb.from("room_queue").select("*").eq("room_id",data.id).order("position"),
      sb.from("room_requests").select("*").eq("room_id",data.id).eq("status","pending").order("id",{ascending:false}).limit(20)]);
+    if(m.error||q.error||rq.error)throw m.error||q.error||rq.error;
     mem=m.data||[];queue_=q.data||[];reqs=rq.data||[]}
   }
-  if(SOC.room?.id!==room.id)return;
-  if(!data){rmStop();toast(t("rm.gone"));renderRooms();return}
+  if(session!==roomSession||SOC.room?.id!==room.id)return;
+  if(!data){if(SCHEMA.v>=19)return roomHeartbeat();rmStop();toast(t("rm.gone"));renderRooms();return}
   const me=sbUser?.id;
   const myRow=mem.find(m=>m.user_id===me);
-  if(!myRow&&data.owner_id!==me){rmStop();toast(t("rm.kicked.me"));renderRooms();return}
+  if(!myRow&&data.owner_id!==me){if(SCHEMA.v>=19)return roomHeartbeat();rmStop();toast(t("rm.kicked.me"));renderRooms();return}
   SOC.room=data;
   SOC.roomRole=myRow?.role||(data.owner_id===me?"owner":null);
   if(!rmDj())RMX.host=false;
@@ -11314,14 +11531,17 @@ async function refreshRoomState(){
 function rmSeekWhenReady(roomTr,pos){
  const gen=++RMX.seekGen;
  const au=A.audio;if(!au)return;
+ let timer;
  const goNow=()=>{
+  clearTimeout(timer);
+  au.removeEventListener("playing",goNow);
   if(gen!==RMX.seekGen||!SOC.room||!rmIs(S.current,roomTr))return;
   const r=SOC.room;
   if(pos==null&&(!r.playing||!rmFollowing()))return;
   const w=pos!=null?pos:rmWant(r);
   if(w>1&&Math.abs((au.currentTime||0)-w)>1){RMX.ownSeek=Date.now()+1500;seekSeconds(w)}};
  au.addEventListener("playing",goNow,{once:true});
- setTimeout(goNow,9000)}
+ timer=setTimeout(goNow,9000)}
 function rmFollowing(){return !!SOC.room&&!rmClock()&&(rmDj()||RMX.follow)}
 function paintRoomPlayback(){
  const r=SOC.room;if(!r)return;
@@ -11343,6 +11563,7 @@ function paintRoomPlayback(){
   if(r.playing)rmSeekWhenReady(r.track);
   paintRoomNow("load");return}
  const au=A.audio;
+ if(au&&Math.abs(au.playbackRate-roomRate(r))>.01)applyRate();
  if(r.playing){
   if(!S.playing){rmOwn(()=>toggle());rmSeekWhenReady(r.track)}
   /* played out locally while the room still runs it (a host that repeats) */
@@ -11389,10 +11610,10 @@ function rmWireRoom(box,r){
  box.querySelector("#leaveroom").onclick=()=>roomLeave();
  box.querySelector("#delroom").onclick=async()=>{
   if(!await askConfirm(t("room.delq"),t("room.del"),true,{icon:"delete"}))return;
-  const id=r.id;rmStop();
+  const id=r.id;
   const {error}=await sb.from("rooms").delete().eq("id",id);
-  if(error)toast(socialFail(error));else toast(t("room.deleted"));
-  renderRooms()};
+  if(error)return toast(socialFail(error));
+  if(SOC.room?.id===id){rmStop();toast(t("room.deleted"));renderRooms()}};
  box.querySelector("#copycode").onclick=()=>{
   navigator.clipboard?.writeText(r.join_code).then(()=>toast(t("room.copied"))).catch(()=>{})};
  box.querySelector("#rminvite").onclick=()=>{
@@ -11410,7 +11631,7 @@ function rmWireRoom(box,r){
   const v=q.value.trim();
   if(v.length<2){RMX.searchQ="";RMX.results=[];box.querySelector("#reqres").innerHTML="";return}
   RMX.searchT=setTimeout(()=>rmSearch(v),320)});
- q.addEventListener("keydown",e=>{if(e.key==="Escape"){q.value="";RMX.searchQ="";RMX.results=[];box.querySelector("#reqres").innerHTML=""}})}
+ q.addEventListener("keydown",e=>{if(e.key==="Escape"){clearTimeout(RMX.searchT);q.value="";RMX.searchQ="";RMX.results=[];box.querySelector("#reqres").innerHTML=""}})}
 async function rmAct(act,b){
  const room=SOC.room,id=b.dataset.id;
  if(act==="play"){
@@ -11431,11 +11652,21 @@ async function rmAct(act,b){
   return next(true)}
  if(act==="follow"){RMX.follow=true;RMX.host=false;paintRoomPlayback();return}
  if(act==="lead"){RMX.host=true;roomPublish(true);return}
- if(act==="kick"){
+ if(act==="kick"||act==="transfer"){
+  const transfer=act==="transfer";
+  const label=transfer?(LANG==="ru"?"Передать комнату":"Transfer ownership"):t("room.kick");
+  const name=SOC.roomMembers?.find(m=>m.user_id===id)?.profile?.username||"";
+  if(!await askConfirm(label+(name?" · "+name:"")+"?",label,true)||SOC.room?.id!==room.id)return;
   b.disabled=true;
-  const {error}=await sb.from("room_members").delete().eq("room_id",room.id).eq("user_id",id);
-  if(error){b.disabled=false;return toast(socialFail(error))}
-  toast(t("room.kicked"));await refreshRoomState();paintRoomShell();return}
+  try{
+   const {error}=await sb.rpc(transfer?"room_transfer":"room_kick",{r:room.id,recipient:id});
+   if(error)throw error;
+   if(SOC.room?.id!==room.id)return;
+   if(transfer){RMX.host=false;RMX.follow=true}
+   await refreshRoomState();paintRoomShell();rmPing();
+   toast(transfer?(LANG==="ru"?"Владелец изменён":"Ownership transferred"):t("room.kicked"))
+  }finally{b.disabled=false}
+  return}
  if(act==="dj"){
   b.disabled=true;
   const {error}=await sb.rpc("set_room_role",{room:room.id,member:id,new_role:b.dataset.v});
@@ -11527,7 +11758,7 @@ function paintRoomMembers(){
  const html=mem.map((m,i)=>{
   const name=rmName(m,me);
   const role=m.role==="owner"?`<span class="role">${esc(t("rm.host"))}</span>`:m.role==="dj"?`<span class="role">DJ</span>`:"";
-  const tools=owner&&m.user_id!==me?`<span class="tools"><button data-rm="dj" data-id="${esc(m.user_id)}" data-v="${m.role==="dj"?"listener":"dj"}" title="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj"))}" aria-label="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj"))}">${msym(m.role==="dj"?"headset_off":"headphones",14)}</button><button data-rm="kick" data-id="${esc(m.user_id)}" title="${esc(t("room.kick"))}" aria-label="${esc(t("room.kick"))}">${msym("close",14)}</button></span>`:"";
+  const tools=owner&&m.user_id!==me?`<span class="tools"><button data-rm="transfer" data-id="${esc(m.user_id)}" title="${LANG==="ru"?"Передать комнату":"Transfer ownership"}" aria-label="${LANG==="ru"?"Передать комнату":"Transfer ownership"}">${msym("swap_horiz",14)}</button><button data-rm="dj" data-id="${esc(m.user_id)}" data-v="${m.role==="dj"?"listener":"dj"}" title="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj"))}" aria-label="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj"))}">${msym(m.role==="dj"?"headset_off":"headphones",14)}</button><button data-rm="kick" data-id="${esc(m.user_id)}" title="${esc(t("room.kick"))}" aria-label="${esc(t("room.kick"))}">${msym("close",14)}</button></span>`:"";
   return `<span class="rmx-mchip" data-uid="${esc(m.user_id)}"${m.user_id===by?` data-live="1" title="${esc(t("rm.live"))}"`:""} style="--i:${Math.min(i,12)}">${avat(m.profile||{username:name,id:m.user_id},26)}<i>${esc(name.slice(0,18))}${m.user_id===me?` <small>(${esc(t("ms.you.n"))})</small>`:""}</i>${role}${tools}</span>`}).join("");
  if(el.dataset.sig!==html){el.dataset.sig=html;el.innerHTML=html}}
 function rmStageState(r){
@@ -12214,13 +12445,14 @@ function paintLyPanel(){
 const DC_L1={title:"{title}","artist-title":"{artist} — {title}"};
 function dcTemplate(){return S.discord.l1==="custom"?(S.discord.tmpl||"{title}"):(DC_L1[S.discord.l1]||"{title}")}
 function dcVars(tr){
+ const rate=activeRate();
  const now=Math.floor(S.pos),rem=Math.max(0,Math.floor(S.dur-S.pos));
  const mm=x=>Math.floor(x/60)+":"+String(x%60).padStart(2,"0");
  return {title:tr?.t||"",artist:tr?.a||"",album:tr?.al||"",
   service:tr?svc(tr.s).name:"",status:S.playing?t("np.playing"):t("np.paused"),
   elapsed:mm(now),remaining:mm(rem),
   /* Raw unix times for Discord's timestamps block. */
-  _start:Math.floor(Date.now()/1000-now),_end:Math.floor(Date.now()/1000+rem)};
+  _start:Math.floor(Date.now()/1000-now/rate),_end:Math.floor(Date.now()/1000+rem/rate)};
 }
 /* A public page for the "Listen" button: Discord only accepts https links,
    and a local file or a stream URL would be useless to a friend anyway. */
@@ -12259,7 +12491,7 @@ function dcPush(){
    not only on track start (Rust de-duplicates and rate-limits). */
 let dcLastPlaying=null;
 setInterval(()=>{if(S.playing!==dcLastPlaying){dcLastPlaying=S.playing;if(S.discord.on)dcPush()}},1200);
-document.addEventListener("seeked",e=>{if(e.target===A?.audio&&S.discord.on)dcPush()},true);
+/* Attached directly in wireAudio: NativeAudio is not a DOM child. */
 function dcSeg(id,val){document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(val))))}
 function paintDiscordPreview(){
  const prev=document.getElementById("dc-prev");if(!prev)return;
@@ -12540,7 +12772,7 @@ async function renderSpotify(){
  const available=TAURI?await inv("spotify_available").catch(()=>false):false;
  if(!SP.me&&available)SP.me=await inv("spotify_me").catch(()=>null);
  if(SP.me){
-  body.innerHTML=`<p class="ph" style="margin:0 0 10px">${esc(SP.me.display_name||SP.me.id)} · ${SP.me.product||"free"} <button class="btn sm" id="sp-out" style="margin-left:8px">${t("sp.logout")}</button> <button class="btn sm" id="sp-modal-imp" style="margin-left:6px">${t("import.btn")||"Импорт по ссылке"}</button></p>
+  body.innerHTML=`<p class="ph" style="margin:0 0 10px">${esc(SP.me.name||SP.me.id)} · ${SP.me.product||"free"} <button class="btn sm" id="sp-out" style="margin-left:8px">${t("sp.logout")}</button> <button class="btn sm" id="sp-modal-imp" style="margin-left:6px">${t("import.btn")||"Импорт по ссылке"}</button></p>
    <div id="splists"><p class="ph">${t("sp.loading")}</p></div>`;
   document.getElementById("sp-out").onclick=async()=>{
    await inv("spotify_logout").catch(()=>{});SP={me:null,lists:null};renderSpotify();renderAccounts()};
@@ -12566,7 +12798,7 @@ async function renderSpotify(){
   <div class="field fcol" style="margin:10px 0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:8px">
    <div>
     <label style="font-size:.85rem;font-weight:600">Spotify Client ID</label>
-    <small style="display:block;color:var(--mute);font-size:.72rem">${LANG==="ru"?"Получите в developer.spotify.com/dashboard (Redirect URI: http://localhost:8080/callback)":"Get from developer.spotify.com/dashboard (Redirect URI: http://localhost:8080/callback)"}</small>
+    <small style="display:block;color:var(--mute);font-size:.72rem">${LANG==="ru"?"Получите в developer.spotify.com/dashboard (Redirect URI: http://127.0.0.1:8080/callback)":"Get from developer.spotify.com/dashboard (Redirect URI: http://127.0.0.1:8080/callback)"}</small>
    </div>
    <div style="display:flex;gap:8px;width:100%;max-width:440px">
     <input id="sp-cid-inp" type="text" placeholder="SPOTIFY_CLIENT_ID" value="${esc(SP_CLIENT_ID||"")}" style="flex:1;padding:7px 12px;border-radius:8px;background:var(--surf);border:1px solid var(--line);font-size:.82rem" autocomplete="off">
@@ -12589,8 +12821,8 @@ async function renderSpotify(){
   let cur=(document.getElementById("sp-cid-inp")?.value||"").trim() || SP_CLIENT_ID;
   if(!cur){
    const entered=prompt(LANG==="ru"
-    ?"Введите Client ID Spotify (из developer.spotify.com/dashboard, Redirect URI: http://localhost:8080/callback):"
-    :"Enter Spotify Client ID (from developer.spotify.com/dashboard, Redirect URI: http://localhost:8080/callback):");
+    ?"Введите Client ID Spotify (из developer.spotify.com/dashboard, Redirect URI: http://127.0.0.1:8080/callback):"
+    :"Enter Spotify Client ID (from developer.spotify.com/dashboard, Redirect URI: http://127.0.0.1:8080/callback):");
    if(entered&&entered.trim()){
     await inv("spotify_set_client_id",{clientId:entered.trim()}).catch(()=>{});
     SP_CLIENT_ID=entered.trim();
@@ -12599,12 +12831,11 @@ async function renderSpotify(){
     return;
    }
   }else if(cur!==SP_CLIENT_ID){
-   await inv("spotify_set_client_id",{clientId:cur}).catch(()=>{});
+   try{await inv("spotify_set_client_id",{clientId:cur})}
+   catch(e){toast(accErr(e),5200);return}
    SP_CLIENT_ID=cur;
   }
-  toast(t("sp.browser"));
-  try{SP.me=await inv("spotify_login");renderSpotify();renderAccounts();await initServices()}
-  catch(e){toast(String(e.message||e),5200)}});
+  await spLoginFlow();renderSpotify()});
  icons();
 }
 
@@ -12615,25 +12846,26 @@ async function renderSpotify(){
    the rest are matched to YouTube Music by name, like the Spotify importer.
    Sequential matching stays: parallel searches trip YouTube's guest quota. */
 const SP_IMPORT_MAX=200;
-async function importRows(rows,svcId,name,asFavorites,src){
+let importTail=Promise.resolve();
+function importRows(rows,svcId,name,asFavorites,src){
+ const work=importTail.catch(()=>{}).then(()=>importRowsNow(rows,svcId,name,asFavorites,src));
+ importTail=work;return work;
+}
+async function importRowsNow(rows,svcId,name,asFavorites,src){
  if(!rows||!rows.length)return toast(t("sp.empty"));
  /* Rows that already carry a playable id need no search, so the cap that
     keeps YouTube's guest quota safe does not apply to them. */
  const direct=r=>!!(r&&((r.id&&(r.s==="ytm"||r.s==="sc"||r.s==="ym"||r.s==="dz"))||(r.i&&svcId&&svcId!=="sp")));
- const take=rows.slice(0,rows.every(direct)?5000:SP_IMPORT_MAX);
+ const native=r=>direct(r)||!!(r?.id&&(r.s==="sp"||svcId==="sp"));
+ const take=rows.slice(0,rows.every(native)?(asFavorites?5000:PL_MAX_TRACKS):SP_IMPORT_MAX);
  if(rows.length>take.length)toast(t("sp.capped").replace("{n}",take.length),6500);
  toast(t("sp.importing").replace("{n}",take.length),6000);
- let plId=null,pl=null;
- if(!asFavorites){
-  pl=src?PLAYLISTS.find(p=>p.src===src)||null:null;
-  if(pl)plId=pl.id;
-  else{
-   plId=await newPlaylist(name||"Import");
-   if(!plId)return;
-   pl=PLAYLISTS.find(p=>p.id===plId);
-   if(pl&&src)pl.src=src}}
- let ok=0;
+ const pl=asFavorites||!src?null:PLAYLISTS.find(p=>p.src===src&&(!p.cloudOwner||p.cloudOwner===sbUser?.id))||null;
+ const pending=[],have=new Set((pl?.tracks||[]).map(favKey));
+ let ok=0,limitHit=false;
+
  for(const r of take){
+  if(!r)continue;
   let hit=null;
   if(r.id&&(r.s==="ytm"||r.s==="sc"||r.s==="ym"||r.s==="dz")){
    hit={id:String(r.id),s:r.s,t:r.t,a:r.a||"—",al:r.al||"",d:r.d||0,art:r.art||null,mode:(r.s==="ym"||r.s==="local")?"local":"local"};
@@ -12660,38 +12892,71 @@ async function importRows(rows,svcId,name,asFavorites,src){
      .map(x=>({x,m:MWM.of(want,x)})).filter(o=>o.m!=null)
      .sort((p,q)=>(q.m+(SVC_PREF[q.x.s]||0))-(p.m+(SVC_PREF[p.x.s]||0)))[0]?.x||null;
    }
-   if(!hit){
-    hit={id:String(r.id||mkId()),s:svcId||"ytm",t:r.t||"—",a:r.a||"—",al:r.al||"",d:r.d||0,art:r.art||null,mode:"local"};
-    TRACKS.push(hit);
-   }
+   /* No exact playable match: report it as unmatched instead of creating a
+      fake provider ID that can never be resolved on playback. */
   }
   if(!hit)continue;
   if(asFavorites){
    if(!hit.fav){hit.fav=true;hit.favAt=Date.now();queueFav(hit,true);
     if(!TRACKS.some(x=>x.id===hit.id&&x.s===hit.s))TRACKS.push(hit);autoDownload(hit,null);ok++}}
-  else if(pl&&!pl.tracks.some(x=>String(x.id)===String(hit.id)&&x.s===hit.s)){
-   pl.tracks.push(hit);autoDownload(hit,pl.name);ok++}
-  if(!direct(r))await new Promise(res=>setTimeout(res,60));
-  else if(ok%50===49)await new Promise(res=>setTimeout(res,0))}
- if(!asFavorites&&pl&&ok>0&&sb&&sbUser&&!isLocalPl(pl)){
-  try{
-   const {error}=await sb.rpc("playlist_sync",{pid:plId,tracks:pl.tracks.map(plPayload),replace_all:true});
-   if(error)console.warn("playlist_sync:",error.message||error);
-  }catch(e){console.warn("playlist_sync:",e.message||e)}
+  else if(!have.has(favKey(hit))){
+   if(have.size>=PL_MAX_TRACKS){limitHit=true;break}
+   pending.push(hit);have.add(favKey(hit))}
+  if(!native(r))await new Promise(res=>setTimeout(res,60));
+  else if((ok+pending.length)%50===49)await new Promise(res=>setTimeout(res,0))}
+ let cloudPending=false;
+ if(!asFavorites&&pending.length){
+  if(pl&&!isLocalPl(pl)){
+   const success=await changePlaylist(pl,async(p,remote)=>{
+    const next=mergePlaylistTracks(p.tracks,pending);
+    if(next.length>PL_MAX_TRACKS)throw new Error(LANG==="ru"?"В плейлисте максимум 2000 треков":"A playlist can hold up to 2000 tracks");
+    if(remote&&src&&p.import_key===src){
+     const result=await remote.client.rpc("save_local_playlist",{client_key:locPid(),
+      name:p.name,cover:p.cover||null,tracks:pending.map(plPayload),import_key:src});
+     if(!result.error&&result.data===p.id){
+      ok=next.length-p.tracks.length;
+      try{p.tracks=await plReadTracks(remote.client,p.id)}
+      catch(e){p.tracks=next;console.warn("playlist refresh:",e.message||e)}
+      return;
+     }
+     if(result.error&&!["PGRST202","42883"].includes(result.error.code))throw result.error;
+     if(!result.error&&result.data!==p.id)throw new Error(LANG==="ru"?"Обновите список плейлистов перед повторным импортом":"Refresh your playlist list before re-importing");
+    }
+    await plSendTracks(remote,next);ok=next.length-p.tracks.length;p.tracks=next;
+   });
+   if(!success)return false;
+   pending.forEach(tr=>autoDownload(tr,pl.name));
+  }else{
+   const draft=pl||{id:locPid(),name:(name||"Import").trim().slice(0,120),cover:null,tracks:[],src:src||null};
+   const next=mergePlaylistTracks(draft.tracks,pending);
+   if(next.length>PL_MAX_TRACKS){playlistError(LANG==="ru"?"В плейлисте максимум 2000 треков":"A playlist can hold up to 2000 tracks");return false}
+   ok=next.length-draft.tracks.length;draft.tracks=next;
+   if(!pl)PLAYLISTS.unshift(draft);
+   if(sb&&sbUser){try{cloudPending=!await plAdopt(draft)}catch(e){cloudPending=true;console.warn("playlist import:",e.message||e)}}
+   if(!cloudPending)pending.forEach(tr=>autoDownload(tr,draft.name));
+  }
  }
+ if(limitHit)toast(t("sp.capped").replace("{n}",PL_MAX_TRACKS),6500);
+
  save();renderLib();renderWaveHint();
  /* Rows that came without a cover get one now (src/ts/covers.ts). */
  window.mwCovers?.repair?.();
- toast(t("sp.imported").replace("{ok}",ok).replace("{n}",take.length),5200)}
+ if(cloudPending){
+  toast(LANG==="ru"?"Копия сохранена локально. Облачный импорт не подтверждён.":"Saved locally. Cloud import was not confirmed.",6500);
+  return false
+ }
+ toast(t("sp.imported").replace("{ok}",ok).replace("{n}",take.length),5200);
+ return true
+}
 
 /* The Spotify importer now rides on the same core as the Yandex one. */
 async function importSpotifyPlaylist(pid,name){
  const rows=await inv("spotify_playlist_tracks",{pid}).catch(e=>{toast(String(e.message||e));return null});
  if(!rows||!rows.length)return toast(t("sp.empty"));
- await importRows(rows,null,name,false)}
+ await importRows(rows,null,name,false,"sp:"+pid)}
 
 let importedStagingTracks=[];
-let detectedImportSvc=null;
+let detectedImportSvc=null,importStageKey=null,importDeb=0;
 
 const IMPORT_SVC=[
  {id:"sp",name:"Spotify",re:/spotify\.com|^spotify:/i,cmd:"spotify_public_playlist_tracks"},
@@ -12700,6 +12965,28 @@ const IMPORT_SVC=[
  {id:"sc",name:"SoundCloud",re:/soundcloud\.com|on\.soundcloud\.com/i,cmd:"sc_playlist_tracks"},
  {id:"dz",name:"Deezer",re:/deezer\.com|deezer\.page\.link|link\.deezer\.com/i,cmd:"link_resolve"}];
 function importDetect(url){return IMPORT_SVC.find(s=>s.re.test(url))||null}
+function importSourceKey(id,raw){
+ const opaque=/^[A-Za-z0-9._~-]{1,120}$/;
+ const key=(value,kind="")=>opaque.test(value||"")?id+":"+kind+value:null;
+ const spotify=/^spotify:(playlist|album|track):([0-9A-Za-z]+)(?:\?.*)?$/i.exec(raw);
+ if(id==="sp"&&spotify)return key(spotify[2],spotify[1].toLowerCase()==="playlist"?"":spotify[1].toLowerCase()+":");
+ if(id==="ytm"&&/^(PL|OLAK5uy_|RD|VL)[A-Za-z0-9_-]{10,}$/.test(raw))return key(raw);
+ let u;try{u=new URL(raw)}catch{return null}
+ if(!/^https?:$/.test(u.protocol))return null;
+ const parts=u.pathname.split("/").filter(Boolean);
+ if(id==="ytm"){const list=u.searchParams.get("list");return list?key(list):key(u.searchParams.get("v")||(u.hostname==="youtu.be"?parts[0]:null),"track:")}
+ if(id==="sp"||id==="dz"){
+  const i=parts.findIndex(p=>["playlist","album","track"].includes(p));
+  return i>=0?key(parts[i+1],parts[i]==="playlist"?"":parts[i]+":"):null;
+ }
+ if(id==="ym"){
+  const user=parts.indexOf("users"),lists=parts.indexOf("playlists"),album=parts.indexOf("album");
+  if(user>=0&&lists>=0&&opaque.test(parts[user+1]||""))return key(parts[lists+1],parts[user+1]+":");
+  if(album>=0)return key(parts[album+1],"album:");
+ }
+ if(id==="sc"&&parts[1]==="sets"&&opaque.test(parts[0]||""))return key(parts[2],parts[0]+":");
+ return null;
+}
 function importEl(id){return document.getElementById(id)}
 function importSetState(st,err){
  const box=document.querySelector("#import-modal .importbox");if(box)box.dataset.state=st;
@@ -12716,8 +13003,8 @@ function openImportModal(){
  if(!modal)return;
  modal.hidden=false;
  modal.dataset.open="true";
- importedStagingTracks=[];
- detectedImportSvc=null;
+ invalidateImport();
+ const nm=importEl("import-name");if(nm){nm.value="";delete nm.dataset.touched}
  const inp=importEl("import-url");
  if(inp){inp.value="";setTimeout(()=>inp.focus(),30)}
  const det=importEl("import-detected");
@@ -12733,10 +13020,21 @@ function closeImportModal(){
  if(!modal)return;
  modal.hidden=true;
  modal.dataset.open="false";
+ invalidateImport();
 }
 
 let importReq=0;
+function invalidateImport(){
+ ++importReq;clearTimeout(importDeb);
+ importedStagingTracks=[];detectedImportSvc=null;importStageKey=null;
+ const det=importEl("import-detected");if(det)det.hidden=true;
+ const run=importEl("import-run-btn");if(run)run.disabled=true;
+}
+function importStillOpen(){return importEl("import-modal")?.dataset.open==="true"}
+
 async function fetchImportTracks(){
+ if(!importStillOpen())return;
+ invalidateImport();
  const inp=importEl("import-url");
  const url=inp?.value?.trim()||"";
  const det=importEl("import-detected"),badge=importEl("import-svc-badge"),meta=importEl("import-preview-meta"),runBtn=importEl("import-run-btn");
@@ -12748,10 +13046,11 @@ async function fetchImportTracks(){
  if(runBtn)runBtn.disabled=true;
  try{
   const tracks=svc.cmd==="link_resolve"?((await inv("link_resolve",{url}))?.tracks||[]):await inv(svc.cmd,{urlOrId:url});
-  if(req!==importReq)return;
+  if(req!==importReq||!importStillOpen()||inp.value.trim()!==url)return;
   if(!tracks||!tracks.length)throw new Error(LANG==="ru"?"В плейлисте не найдено треков (возможно, он приватный)":"No tracks found (the playlist may be private)");
   importedStagingTracks=tracks;
   detectedImportSvc=svc.id;
+  importStageKey=importSourceKey(svc.id,url);
   if(det){
    det.hidden=false;
    if(badge)badge.innerHTML=`${SVC_ICONS[svc.id]||""}<span>${esc(svc.name)}</span>`;
@@ -12765,7 +13064,7 @@ async function fetchImportTracks(){
   if(runBtn)runBtn.disabled=false;
   icons();
  }catch(e){
-  if(req!==importReq)return;
+  if(req!==importReq||!importStillOpen()||inp.value.trim()!==url)return;
   console.warn("fetchImportTracks error:",e);
   importSetState("error",String(e?.message||e));
   if(det)det.hidden=true;
@@ -12780,18 +13079,13 @@ function initImportModal(){
  importEl("import-modal")?.addEventListener("click",e=>{if(e.target.id==="import-modal")closeImportModal()});
  importEl("import-modal")?.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();closeImportModal()}});
  const inp=importEl("import-url");
- let deb=0;
  inp?.addEventListener("input",()=>{
-  importMarkSvc();
-  const det=importEl("import-detected");if(det)det.hidden=true;
-  importedStagingTracks=[];const rb=importEl("import-run-btn");if(rb)rb.disabled=true;
-  importSetState("idle");
-  clearTimeout(deb);
+  invalidateImport();importMarkSvc();importSetState("idle");
   /* A pasted, recognised link is checked straight away — no extra click. */
-  deb=setTimeout(()=>{const v=inp.value.trim();if(/^https?:\/\//i.test(v)&&importDetect(v))fetchImportTracks()},650);
+  importDeb=setTimeout(()=>{const v=inp.value.trim();if(/^https?:\/\//i.test(v)&&importDetect(v))fetchImportTracks()},650);
  });
  inp?.addEventListener("keydown",e=>{
-  if(e.key==="Enter"){e.preventDefault();clearTimeout(deb);fetchImportTracks()}
+  if(e.key==="Enter"){e.preventDefault();fetchImportTracks()}
  });
  importEl("import-paste")?.addEventListener("click",async()=>{
   try{const v=(await navigator.clipboard.readText()).trim();if(v&&inp){inp.value=v;inp.dispatchEvent(new Event("input"))}}catch{inp?.focus()}
@@ -12801,12 +13095,13 @@ function initImportModal(){
   if(!importedStagingTracks.length)return;
   const dest=document.querySelector('input[name="import-dest"]:checked')?.value||"pl";
   const asFav=dest==="fav";
+  const rows=importedStagingTracks,source=detectedImportSvc,sourceKey=importStageKey;
   closeImportModal();
   const names = {sp: "Spotify Import", ytm: "YouTube Music Import", ym: "Yandex Music Import", sc: "SoundCloud Import"};
   const nm=importEl("import-name");
-  const plTitle = (nm?.value||"").trim() || names[detectedImportSvc] || "Playlist Import";
+  const plTitle = (nm?.value||"").trim() || names[source] || "Playlist Import";
   if(nm)delete nm.dataset.touched;
-  importRows(importedStagingTracks,detectedImportSvc,plTitle,asFav);
+  importRows(rows,source,plTitle,asFav,sourceKey).catch(playlistError);
  });
 }
 

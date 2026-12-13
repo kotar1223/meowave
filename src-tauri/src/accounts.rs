@@ -1,27 +1,10 @@
-//! The user's own accounts on YouTube Music, SoundCloud and Deezer: liked
-//! tracks and playlists to bring into the library, and a personal shelf for
-//! the home sheet.
-//!
-//! Signing in happens on the service's own page, in a separate app window
-//! with a browser profile of its own and no access to the app's IPC. Rust
-//! polls that window's cookie jar; once the session cookie is there and the
-//! service confirms whose it is, only that credential is kept (in the
-//! keychain, see tokens.rs) and the window closes. Playback never depends on
-//! it: all three services stream without an account, so a session that
-//! expires costs the import and the personal shelves, nothing else.
-//!
-//! Round 6: the sign-in opens in the user's own browser first
-//! (`acc_login_browser`, see browser.rs); the app window is the fallback for
-//! a machine without a Chromium-family browser. Where a service refuses both
-//! (Google sometimes declines embedded browsers) the same credential can be
-//! pasted by hand, see `acc_paste`.
+//! Legacy account library adapters. New sign-ins never inspect browser sessions.
 
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
 
 use crate::api::{client, Track, BROWSER_UA};
 use crate::feeds::{Card, Shelf};
@@ -31,55 +14,16 @@ struct Spec {
     /// Keychain entry, see tokens.rs.
     key: &'static str,
     login: &'static str,
-    /// The page whose cookies carry the session.
-    jar: &'static str,
-    /// Google declines a sign-in from what it takes for an embedded browser;
-    /// a desktop Firefox identity gets the regular page.
-    ua: Option<&'static str>,
 }
 
 const SPECS: &[Spec] = &[
-    Spec {
-        id: "ytm",
-        key: "ytm_cookie",
-        login: "https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F",
-        jar: "https://music.youtube.com/",
-        ua: Some("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0"),
-    },
-    Spec {
-        id: "sc",
-        key: "sc_oauth",
-        login: "https://soundcloud.com/signin",
-        jar: "https://soundcloud.com/",
-        ua: None,
-    },
-    Spec {
-        id: "dz",
-        key: "dz_arl",
-        login: "https://www.deezer.com/login",
-        jar: "https://www.deezer.com/",
-        ua: None,
-    },
+    Spec { id: "ytm", key: "ytm_cookie", login: "https://music.youtube.com/" },
+    Spec { id: "sc", key: "sc_oauth", login: "https://soundcloud.com/signin" },
+    Spec { id: "dz", key: "dz_arl", login: "https://www.deezer.com/login" },
 ];
 
 /// Id of the "liked tracks" pseudo-playlist, the same for every service.
 pub const LIKED: &str = "me:liked";
-
-/// The cookies a signed YouTube request needs. The rest of the jar (consent,
-/// preferences, tracking) is not kept.
-const YTM_KEEP: &[&str] = &[
-    "SID",
-    "HSID",
-    "SSID",
-    "APISID",
-    "SAPISID",
-    "__Secure-1PSID",
-    "__Secure-3PSID",
-    "__Secure-1PAPISID",
-    "__Secure-3PAPISID",
-    "__Secure-1PSIDTS",
-    "__Secure-3PSIDTS",
-];
 
 fn spec(id: &str) -> Result<&'static Spec, String> {
     SPECS
@@ -109,57 +53,6 @@ pub fn credential(service: &str) -> Option<String> {
 fn need(service: &str) -> Result<String, String> {
     spec(service)?;
     credential(service).ok_or_else(|| format!("{}: not signed in", name_of(service)))
-}
-
-/// The credential out of cookie pairs: a window's jar or a pasted header.
-fn extract(service: &str, pairs: &[(String, String)]) -> Option<String> {
-    let get = |n: &str| {
-        pairs
-            .iter()
-            .find(|(k, v)| k == n && !v.is_empty())
-            .map(|(_, v)| v.clone())
-    };
-    match service {
-        "ytm" => {
-            get("SAPISID").or_else(|| get("__Secure-3PAPISID"))?;
-            // Without the session id itself a signed request is a guest one.
-            get("SID").or_else(|| get("__Secure-3PSID"))?;
-            let kept: Vec<String> = YTM_KEEP
-                .iter()
-                .filter_map(|n| get(n).map(|v| format!("{n}={v}")))
-                .collect();
-            Some(kept.join("; "))
-        }
-        "sc" => get("oauth_token"),
-        "dz" => get("arl"),
-        _ => None,
-    }
-}
-
-/// What a user pastes: a whole `Cookie:` header, `name=value`, or for
-/// SoundCloud and Deezer the bare value.
-fn parse_paste(service: &str, raw: &str) -> Result<String, String> {
-    let raw = raw.trim().trim_matches('"').trim();
-    let raw = raw
-        .strip_prefix("Cookie:")
-        .or_else(|| raw.strip_prefix("cookie:"))
-        .unwrap_or(raw)
-        .trim();
-    let pairs: Vec<(String, String)> = raw
-        .split(';')
-        .filter_map(|p| p.trim().split_once('='))
-        .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
-        .collect();
-    if let Some(c) = extract(service, &pairs) {
-        return Ok(c);
-    }
-    if matches!(service, "sc" | "dz") && !raw.contains('=') {
-        let v = raw.strip_prefix("OAuth ").unwrap_or(raw).trim();
-        if v.len() >= 16 && !v.contains(char::is_whitespace) {
-            return Ok(v.to_string());
-        }
-    }
-    Err(format!("paste: no {} session in the text", name_of(service)))
 }
 
 /* ─────────────────────────── state ─────────────────────────── */
@@ -233,236 +126,26 @@ pub async fn acc_status(service: String) -> Result<AccState, String> {
 
 /* ─────────────────────────── sign-in ─────────────────────────── */
 
+/// Open an official provider page. This is not an account connection: without
+/// an approved OAuth client the page cannot grant Meowave access.
 #[tauri::command]
-pub async fn acc_login(app: AppHandle, service: String) -> Result<(), String> {
-    let sp = spec(&service)?;
-    let label = format!("acc-{}", sp.id);
-    if let Some(w) = app.get_webview_window(&label) {
-        // Desktop only: a mobile webview window has no minimised state
-        // (this line alone broke the iOS build).
-        #[cfg(desktop)]
-        let _ = w.unminimize();
-        let _ = w.set_focus();
-        return Ok(());
-    }
-    let url: tauri::Url = sp.login.parse().map_err(|e| format!("bad sign-in address: {e}"))?;
-    let mut b = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::External(url))
-        .title(format!("{} · Meowave", name_of(sp.id)))
-        .inner_size(500.0, 740.0)
-        .min_inner_size(380.0, 520.0);
-    // Placement and focus are desktop window calls; Tauri has no
-    // `center()` / `focused()` on mobile, where the window is full screen.
-    #[cfg(desktop)]
-    {
-        b = b.center().focused(true);
-    }
-    // A profile of its own per service: the app's storage is not shared
-    // with a third-party page, and signing out can drop the whole session.
-    if let Ok(root) = crate::paths::root() {
-        b = b.data_directory(root.join("accounts").join(sp.id));
-    }
-    if let Some(ua) = sp.ua {
-        b = b.user_agent(ua);
-    }
-    b.build().map_err(|e| format!("could not open the sign-in window: {e}"))?;
-    tauri::async_runtime::spawn(watch(app, sp, label));
-    Ok(())
-}
-
-/// Polls the sign-in window until its jar holds a session the service
-/// confirms, then keeps the credential and closes the window.
-async fn watch(app: AppHandle, sp: &'static Spec, label: String) {
-    let Ok(jar) = sp.jar.parse::<tauri::Url>() else { return };
-    let mut jar_errors = 0;
-    let mut tried = String::new();
-    // Ten minutes: enough for a password manager, a code by SMS, a captcha.
-    for n in 0..400u32 {
-        tokio::time::sleep(Duration::from_millis(1500)).await;
-        let Some(win) = app.get_webview_window(&label) else {
-            let _ = app.emit("acc-changed", json!({ "service": sp.id, "ok": false, "closed": true }));
-            return;
-        };
-        let (w, j) = (win.clone(), jar.clone());
-        // The cookie call waits on the UI thread; it must not run on it.
-        let cookies = match tauri::async_runtime::spawn_blocking(move || w.cookies_for_url(j)).await {
-            Ok(Ok(c)) => c,
-            _ => {
-                jar_errors += 1;
-                if jar_errors > 6 {
-                    let _ = app.emit("acc-changed", json!({ "service": sp.id, "ok": false, "error": "cookies" }));
-                    return;
-                }
-                continue;
-            }
-        };
-        let pairs: Vec<(String, String)> = cookies
-            .iter()
-            .map(|c| (c.name().to_string(), c.value().to_string()))
-            .collect();
-        let Some(cred) = extract(sp.id, &pairs) else { continue };
-        // A refused session is asked about again only now and then: the
-        // page may still be finishing the sign-in.
-        if cred == tried && n % 6 != 0 {
-            continue;
-        }
-        match profile(sp.id, &cred).await {
-            Ok((user, avatar)) => {
-                if let Err(e) = crate::tokens::set_service_token(sp.key.into(), cred) {
-                    let _ = app.emit("acc-changed", json!({ "service": sp.id, "ok": false, "error": e }));
-                    return;
-                }
-                remember(AccState { service: sp.id.into(), connected: true, user: Some(user.clone()), avatar, error: None });
-                let _ = app.emit("acc-changed", json!({ "service": sp.id, "ok": true, "user": user }));
-                let _ = win.close();
-                if let Some(main) = app.get_webview_window("main") {
-                    let _ = main.set_focus();
-                }
-                return;
-            }
-            Err(_) => tried = cred,
-        }
-    }
-    if let Some(w) = app.get_webview_window(&label) {
-        let _ = w.close();
-    }
-    let _ = app.emit("acc-changed", json!({ "service": sp.id, "ok": false, "error": "timeout" }));
-}
-
-/* ─────────────────── sign-in in the user's browser ─────────────────── */
-
-/// Services whose browser sign-in is under way.
-static IN_BROWSER: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
-
-fn browser_dir(id: &str) -> Result<std::path::PathBuf, String> {
-    Ok(crate::paths::root()?.join("accounts").join(format!("{id}-browser")))
-}
-
-/// Round 6: the sign-in page opens in the user's own browser (a Chromium:
-/// the default one, else Chrome or Edge — see browser.rs) instead of an app
-/// window. Answers the browser's name, or an empty string when that sign-in
-/// is already open. Fails with "no-browser" when there is no Chromium on the
-/// machine, so the frontend falls back to `acc_login`.
-#[tauri::command]
-pub async fn acc_login_browser(app: AppHandle, service: String) -> Result<String, String> {
-    let sp = spec(&service)?;
-    if IN_BROWSER.lock().map(|g| g.contains(&sp.id)).unwrap_or(false) {
-        return Ok(String::new());
-    }
-    let b = crate::browser::find().ok_or("no-browser")?;
-    let dir = browser_dir(sp.id)?;
-    let name = b.name.to_string();
-    let session = tauri::async_runtime::spawn_blocking(move || crate::browser::launch(&b, &dir, sp.login))
-        .await
-        .map_err(|e| e.to_string())??;
-    if let Ok(mut g) = IN_BROWSER.lock() {
-        g.push(sp.id);
-    }
-    std::thread::spawn(move || watch_browser(app, sp, session));
-    Ok(name)
-}
-
-/// Reads the browser's cookie jar until the service confirms a session,
-/// keeps the credential and closes the browser; gives up when the user
-/// closes it or after ten minutes.
-fn watch_browser(app: AppHandle, sp: &'static Spec, mut s: crate::browser::Session) {
-    let host = sp
-        .jar
-        .parse::<tauri::Url>()
-        .ok()
-        .and_then(|u| u.host_str().map(str::to_string))
-        .unwrap_or_default();
-    let t0 = Instant::now();
-    let (mut tried, mut n, mut empty) = (String::new(), 0u32, 0u32);
-    let outcome = loop {
-        std::thread::sleep(Duration::from_millis(1500));
-        n += 1;
-        if t0.elapsed() > Duration::from_secs(600) {
-            break json!({ "service": sp.id, "ok": false, "error": "timeout" });
-        }
-        // Every window closed (or the browser itself): the user gave up.
-        match s.has_pages() {
-            Ok(true) => empty = 0,
-            Ok(false) if empty < 1 => {
-                empty += 1;
-                continue;
-            }
-            _ => break json!({ "service": sp.id, "ok": false, "closed": true }),
-        }
-        let Ok(jar) = s.cookies() else {
-            break json!({ "service": sp.id, "ok": false, "closed": true });
-        };
-        let pairs: Vec<(String, String)> = jar
-            .into_iter()
-            .filter(|(_, _, d)| crate::browser::domain_matches(d, &host))
-            .map(|(k, v, _)| (k, v))
-            .collect();
-        let Some(cred) = extract(sp.id, &pairs) else { continue };
-        // A refused session is asked about again only now and then: the
-        // page may still be finishing the sign-in.
-        if cred == tried && n % 6 != 0 {
-            continue;
-        }
-        match tauri::async_runtime::block_on(profile(sp.id, &cred)) {
-            Ok((user, avatar)) => {
-                if let Err(e) = crate::tokens::set_service_token(sp.key.into(), cred) {
-                    break json!({ "service": sp.id, "ok": false, "error": e });
-                }
-                remember(AccState { service: sp.id.into(), connected: true, user: Some(user.clone()), avatar, error: None });
-                break json!({ "service": sp.id, "ok": true, "user": user });
-            }
-            Err(_) => tried = cred,
-        }
+pub async fn acc_login_browser(app: tauri::AppHandle, service: String) -> Result<(), String> {
+    let url = if service == "ym" {
+        "https://music.yandex.ru/"
+    } else {
+        spec(&service)?.login
     };
-    s.close();
-    if let Ok(mut g) = IN_BROWSER.lock() {
-        g.retain(|x| *x != sp.id);
-    }
-    let ok = outcome.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
-    let _ = app.emit("acc-changed", outcome);
-    if ok {
-        if let Some(main) = app.get_webview_window("main") {
-            let _ = main.set_focus();
-        }
-    }
+    crate::browser::open_system(&app, url)
 }
 
 #[tauri::command]
-pub async fn acc_paste(service: String, value: String) -> Result<AccState, String> {
-    let sp = spec(&service)?;
-    let cred = parse_paste(sp.id, &value)?;
-    let (user, avatar) = profile(sp.id, &cred).await?;
-    crate::tokens::set_service_token(sp.key.into(), cred)?;
-    let st = AccState { service, connected: true, user: Some(user), avatar, error: None };
-    remember(st.clone());
-    Ok(st)
-}
-
-#[tauri::command]
-pub async fn acc_logout(app: AppHandle, service: String) -> Result<(), String> {
+pub async fn acc_logout(service: String) -> Result<(), String> {
     let sp = spec(&service)?;
     crate::tokens::delete_service_token(sp.key.into())?;
     forget(sp.id);
     if sp.id == "dz" {
         if let Ok(mut g) = DZ.lock() {
             *g = None;
-        }
-    }
-    if let Some(w) = app.get_webview_window(&format!("acc-{}", sp.id)) {
-        let _ = w.close();
-    }
-    // The sign-in profile still remembers the site's session; dropping it
-    // lets the next sign-in pick another account. Best effort: the browser
-    // process can hold its files a moment after the window closes.
-    if let Ok(root) = crate::paths::root() {
-        for dir in [root.join("accounts").join(sp.id), root.join("accounts").join(format!("{}-browser", sp.id))] {
-            tauri::async_runtime::spawn(async move {
-                for _ in 0..6 {
-                    if !dir.exists() || std::fs::remove_dir_all(&dir).is_ok() {
-                        break;
-                    }
-                    tokio::time::sleep(Duration::from_secs(2)).await;
-                }
-            });
         }
     }
     Ok(())
@@ -942,36 +625,6 @@ async fn dz_playlist(arl: &str, id: &str) -> Result<Vec<Track>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn pairs(s: &str) -> Vec<(String, String)> {
-        s.split(';')
-            .filter_map(|p| p.trim().split_once('='))
-            .map(|(k, v)| (k.to_string(), v.to_string()))
-            .collect()
-    }
-
-    #[test]
-    fn ytm_keeps_only_the_session() {
-        let jar = pairs("PREF=f6=40; SID=s1; HSID=h; SSID=x; APISID=a; SAPISID=sp; VISITOR_INFO1_LIVE=v; __Secure-3PSID=t3");
-        let c = extract("ytm", &jar).unwrap();
-        assert_eq!(c, "SID=s1; HSID=h; SSID=x; APISID=a; SAPISID=sp; __Secure-3PSID=t3");
-        // A guest jar (consent and visitor cookies only) is not a session.
-        assert!(extract("ytm", &pairs("PREF=1; VISITOR_INFO1_LIVE=v; YSC=y")).is_none());
-        assert!(extract("ytm", &pairs("SAPISID=sp; PREF=1")).is_none());
-    }
-
-    #[test]
-    fn pasted_values() {
-        let c = parse_paste("ytm", "Cookie: YSC=1; SID=abc; SAPISID=zzz").unwrap();
-        assert_eq!(c, "SID=abc; SAPISID=zzz");
-        assert!(parse_paste("ytm", "hello").is_err());
-        assert_eq!(parse_paste("sc", "OAuth 2-290000-123456789-AbCdEfGhIjKl").unwrap(), "2-290000-123456789-AbCdEfGhIjKl");
-        assert_eq!(parse_paste("sc", "sc_anonymous_id=1; oauth_token=2-1-2-abc").unwrap(), "2-1-2-abc");
-        assert_eq!(parse_paste("dz", "  \"0123456789abcdef0123\"  ").unwrap(), "0123456789abcdef0123");
-        assert_eq!(parse_paste("dz", "arl=feedbeef; sid=1").unwrap(), "feedbeef");
-        assert!(parse_paste("dz", "short").is_err());
-        assert!(parse_paste("dz", "two words here and more").is_err());
-    }
 
     #[test]
     fn counts_and_rows() {

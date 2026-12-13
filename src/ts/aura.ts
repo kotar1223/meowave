@@ -121,7 +121,9 @@ export function initAura(): void {
   const anchor = document.getElementById("fieldgl") || document.getElementById("field");
   if (anchor) anchor.after(cv);
   else document.body.prepend(cv);
-  const g = cv.getContext("2d", { alpha: true })!;
+  /* Only aura mode draws this canvas. The default particle wave and the
+     static background should not allocate a second 2D backing surface. */
+  let ctx: CanvasRenderingContext2D | null = null;
   let W = 0, H = 0;
   function size(): void {
     const w = Math.max(96, Math.ceil(innerWidth / 8)), h = Math.max(54, Math.ceil(innerHeight / 8));
@@ -143,6 +145,9 @@ export function initAura(): void {
   }
 
   function paint(dt: number, lvl: number): void {
+    if (!M.on) return;
+    const g = ctx ??= cv.getContext("2d", { alpha: true });
+    if (!g) return;
     if (!W) size();
     const t0 = performance.now();
     if (t0 - palT > 500 || !tgt) { palT = t0; target(); }
@@ -177,7 +182,7 @@ export function initAura(): void {
   /* called by app.js's frame() at the background's update rate; dt=0 is the
      one static frame for reduced motion */
   M.frame = (dt, lvl) => paint(dt, lvl || 0);
-  M.resize = () => { size(); if (typeof BOOT === "object" && BOOT.reduce) paint(0, 0); };
+  M.resize = () => { if (!M.on) return; size(); if (typeof BOOT === "object" && BOOT.reduce) paint(0, 0); };
 
   function apply(first: boolean): void {
     const de = document.documentElement;
@@ -196,6 +201,7 @@ export function initAura(): void {
       }
     } catch { /* app.js without the field (tests): nothing to switch */ }
     if (M.on) { size(); paint(0, 0); }
+    else if (W || H) { cv.width = cv.height = 1; W = H = 0; }
     document.querySelectorAll(".bg-wave-only").forEach((f) => f.classList.toggle("bg-na", !want));
   }
   M.set = (v) => { if (!isMode(v) || v === M.bg) return; M.bg = v; wr(LSM, v); apply(false); };

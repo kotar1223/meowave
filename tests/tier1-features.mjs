@@ -1036,11 +1036,12 @@ export function buildTier1Suite() {
     assert.equal(fmt("ab3k"), "MEOW-AB3K");
     assert.equal(fmt("Заходи: MEOW-XY7Q !"), "MEOW-XY7Q");
     assert.equal(fmt("me"), "ME");
-    const want = new Function("SOC", "Date", fnSrc(r, "rmWant").replace("function rmWant", "return function").replace(/rmNow\(\)/g, "(Date.now()+(SOC.roomSkew||0))"));
+    const want = new Function("SOC", "Date", fnSrc(r, "roomRate") + "; " + fnSrc(r, "rmWant").replace("function rmWant", "return function").replace(/rmNow\(\)/g, "(Date.now()+(SOC.roomSkew||0))"));
     const fakeDate = { now: () => Date.parse("2025-01-01T00:00:10Z"), parse: Date.parse };
     const w = want({ roomSkew: 0 }, fakeDate);
     assert.equal(Math.round(w({ position: 5, playing: true, updated_at: "2025-01-01T00:00:00Z" })), 15);
     assert.equal(w({ position: 5, playing: false, updated_at: "2025-01-01T00:00:00Z" }), 5);
+    assert.equal(w({ position: 5, playing: true, track: { rate: 1.5 }, updated_at: "2025-01-01T00:00:00Z" }), 20);
   });
   suite.test("F29-05: [Accessibility] Reduced motion stills the room cards, rows and the on-air pulse", () => {
     const blocks = extractMediaBlocks(css, /prefers-reduced-motion:\s*reduce/).map(b => b.content).join("\n");
@@ -1101,15 +1102,16 @@ export function buildTier1Suite() {
     const iOff = su.indexOf("offId(tr)"), iSvc = su.indexOf("/stream/${encodeURIComponent(tr.s)}");
     assert.ok(iOff > 0 && iSvc > iOff, "the file must be checked before the service URL");
     assert.match(su, /\/stream\/local\/\$\{encodeURIComponent\(off\)\}/);
-    assert.match(fnSrc(js, "offId"), /S\.dlPlay===false\|\|tr\?\._net\?null:offLive\(tr\)/);
+    assert.match(fnSrc(js, "offId"), /if\(S\.dlPlay===false\|\|tr\?\._net\)return null/);
+    assert.match(fnSrc(js, "offId"), /e\.quality<want/);
     assert.match(fnSrc(js, "load"), /if\(tr\.s==="sp"&&!offId\(tr\)\)\{sprPlay/);
     assert.match(readSrc("src/ts/m3.ts"), /_resolvedSvc:h\.s,_net:true\}/, "an explicit source pick bypasses the file");
   });
   suite.test("F31-02: [Happy Path] A plain download is remembered; Spotify downloads take the resolved source", () => {
-    const dl = fnSrc(js, "downloadTrack");
+    const dl = fnSrc(js, "dlRun");
     assert.match(dl, /const src=await dlSource\(tr\)/);
     assert.match(dl, /service:src\.s,id:src\.id/);
-    assert.match(dl, /offRemember\(tr,path\)/);
+    assert.match(dl, /!fx&&choice\.output==="original"&&src\.s===tr\.s\)await offRemember\(tr,path,choice\.quality,src\.s\)/);
     assert.doesNotMatch(fnSrc(js, "downloadProcessed"), /offRemember/, "a processed file is a different sound");
     assert.match(fnSrc(js, "dlSource"), /sprResolve\(tr\)/);
   });
@@ -1154,11 +1156,14 @@ export function buildTier1Suite() {
     assert.ok(domHasElement(html, "#crop-ok"), "#crop-ok button");
   });
 
-  suite.test("F32-02: [Happy Path] uploadImage immediately persists avatar dataUrl locally and repaints", () => {
-    assert.match(js, /S\[sProp\]=dataUrl;/);
-    assert.match(js, /save\(\);/);
-    assert.match(js, /renderProfile\(\);/);
-    assert.match(js, /fillProfileSettings\(\);/);
+  suite.test("F32-02: Avatar preview for guests, confirmation required for cloud uploads", () => {
+    const upload = fnSrc(js, "uploadImage");
+    assert.ok(upload.includes("current()&&publish(local)"));
+    assert.ok(upload.includes("S[kind]=url;"));
+    assert.ok(upload.includes("save();renderProfile();fillProfileSettings()"));
+    const ack = upload.indexOf("if(updated.error)");
+    assert.ok(ack >= 0 && upload.indexOf("publish(url)") > ack);
+    assert.ok(upload.includes("meowave_storage_health"));
   });
 
   suite.test("F32-03: [Edge Case] Avatar error recovery includes data-direct fallback and placeholder", () => {

@@ -5583,7 +5583,15 @@ html[data-theme="light"]{
 #v-chats{overflow:hidden;padding-bottom:var(--sp-2);scrollbar-gutter:auto}
 .msgr{height:100%;min-height:0;display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:var(--sp-2)}
 .msgr[data-auth="false"]{display:block}
-.msgr-auth{max-width:560px;margin:8vh auto 0}
+.msgr-auth{max-width:880px;margin:clamp(12px,4vh,40px) auto 0;container-type:inline-size}
+.msgr-auth :is(.authx-main,.authx-f,.authx-form){min-width:0}
+.msgr-auth .authx-form{grid-template-columns:minmax(0,1fr)}
+.msgr-auth .authx-row{flex-wrap:wrap}
+@container(max-width:680px){
+  .msgr-auth .authx{grid-template-columns:minmax(0,1fr)}
+  .msgr-auth .authx-side{display:none}
+}
+html:has(#fp[data-open="true"]) body .toasts{top:calc(var(--tb,0px) + 60px + env(safe-area-inset-top,0px));bottom:auto;max-height:30vh;overflow:hidden}
 .msgr-side,.msgr-main{min-height:0;min-width:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--m-pane);
   -webkit-backdrop-filter:blur(var(--blur)) saturate(1.05);backdrop-filter:blur(var(--blur)) saturate(1.05);overflow:hidden}
 .msgr-side{display:flex;flex-direction:column}

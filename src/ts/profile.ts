@@ -200,20 +200,27 @@ function dropFile(s: BannerSpec | null | undefined): void {
 }
 
 /* ─────────── applying ─────────── */
-async function setBannerUrl(u: string | null): Promise<void> {
+async function setBannerUrl(u: string | null): Promise<boolean> {
+  const me = signedUser();
+  if (me) {
+    try {
+      const { error } = await sb!.from("profiles").upsert({ id: me.id, banner_url: u || null });
+      if (error) throw error;
+      if (signedUser()?.id !== me.id) return false;
+    } catch {
+      toast(LANG === "ru" ? "Не удалось сохранить баннер. Попробуйте ещё раз." : "Banner was not saved. Try again.");
+      return false;
+    }
+  }
   S.banner = u || "";
   if (typeof sbProfile !== "undefined" && sbProfile) sbProfile = { ...sbProfile, banner_url: u || null };
   save();
-  const me = signedUser();
-  if (me) {
-    const { error } = await sb!.from("profiles").upsert({ id: me.id, banner_url: u || null });
-    if (error) console.warn("banner:", error.message || error);
-  }
+  return true;
 }
 async function apply(spec: unknown): Promise<void> {
   const s = clean(spec);
-  if (s && s.k === "img") { setStyle(null); await setBannerUrl(s.u); }
-  else { setStyle(s); await setBannerUrl(null); }
+  if (!await setBannerUrl(s?.k === "img" ? s.u : null)) return;
+  setStyle(s?.k === "img" ? null : s);
   if (s) galAdd(s);
   try { pushPrefs(); } catch { /* as profile2.js: the banner is applied either way */ }
   try { renderProfile(); } catch { /* the profile screen may not be built yet */ }

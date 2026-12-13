@@ -180,6 +180,9 @@ Object.assign(I18N.ru,{
  "ms.reply":"Ответить","ms.copy":"Копировать текст","ms.edit":"Изменить","ms.del":"Удалить",
  "ms.del.q":"Удалить сообщение?","ms.del.s":"Оно исчезнет у вас и у собеседника.","ms.copied":"Скопировано",
  "ms.editing":"Редактирование","ms.replyto":"В ответ {name}","ms.edited":"изм.","ms.sent":"Отправлено",
+ "ms.edit.lock":"Не удалось снова зашифровать сообщение. Правка не отправлена.",
+ "ms.media.lock":"Для пересылки полного файла нужно сквозное шифрование у всех получателей.",
+ "ms.fwd.media":"Не удалось подготовить копию оригинала. Файл не переслан.",
  "ms.read":"Прочитано","ms.sending":"Отправляется…","ms.failed":"Не отправлено","ms.retry":"Повторить",
  "ms.e2e":"Сквозное шифрование","ms.e2e.on":"Сквозное шифрование: прочитать сообщения можете только вы и собеседник.",
  "ms.e2e.off":"{name} пока не обновил(а) Meowave — сообщения уходят без сквозного шифрования.",
@@ -209,6 +212,9 @@ Object.assign(I18N.en,{
  "ms.yesterday":"Yesterday","ms.unread":"Unread messages","ms.reply":"Reply","ms.copy":"Copy text",
  "ms.edit":"Edit","ms.del":"Delete","ms.del.q":"Delete message?","ms.del.s":"It disappears for both of you.",
  "ms.copied":"Copied","ms.editing":"Editing","ms.replyto":"Reply to {name}","ms.edited":"edited",
+ "ms.edit.lock":"Could not encrypt this edit again. The edit was not sent.",
+ "ms.media.lock":"Full-size attachments require end-to-end encryption for every recipient.",
+ "ms.fwd.media":"Could not prepare a copy of the original. The file was not forwarded.",
  "ms.sent":"Sent","ms.read":"Read","ms.sending":"Sending…","ms.failed":"Not sent","ms.retry":"Retry",
  "ms.e2e":"End-to-end encrypted","ms.e2e.on":"End-to-end encrypted: only you and the other person can read these messages.",
  "ms.e2e.off":"{name} hasn't updated Meowave yet — messages go out without end-to-end encryption.",
@@ -498,17 +504,23 @@ async function msSend(c:MwConv,payload:MsPayload,replyTo:number|null|undefined){
   if(!/e2e_devices|relation|schema cache|PGRST20[25]|42P01/i.test(String((e as Error)?.message||e)))throw e;
   MS.schema=false}
  c.sealed=!!fields;msBanner(c);
+ if(payload.media&&!fields)throw new Error(t("ms.media.lock"));
  const row:Record<string,unknown>={...base,...(fields||msPlainFields(payload))};
  if(replyTo&&MS.schema!==false)row.reply_to=replyTo;
  let r=await sb!.from("messages").insert(row).select().single();
  if(r.error&&msNoCol(r.error)){
   MS.schema=false;c.sealed=false;msBanner(c);
+  if(payload.media)throw new Error(t("ms.media.lock"));
   r=await sb!.from("messages").insert({...base,...msPlainFields(payload)}).select().single()}
  return r}
 async function msEditSend(c:MwConv,row:MsRow,payload:MsPayload){
  let fields:Record<string,unknown>|null=null;
- if(row.ciphertext){try{fields=await msSeal(msUids(c),payload,row)}catch(e){throw e}}
- if(!fields)fields={...msPlainFields(payload),...(row.ciphertext?{ciphertext:null,e2e:null}:{})};
+ if(row.ciphertext||payload.media){
+  try{fields=await msSeal(msUids(c),payload,row)}
+  catch(e){console.warn("Could not encrypt chat edit:",e)}
+  if(!fields)throw new Error(t("ms.edit.lock"));
+ }
+ if(!fields)fields=msPlainFields(payload);
  const r=await sb!.from("messages").update(fields).eq("id",row.id).select().single();
  if(r.error&&/PGRST116|0 rows|multiple \(or no\)/i.test(String(r.error.message)))r.error={message:t("ms.e2e.nosql")};
  return r}
@@ -588,6 +600,7 @@ async function renderMessenger(){
  try{await Promise.all([msLoadThreads(),msLoadFriends()]);msPaintList()}
  catch(e){const l=document.getElementById("msgr-list");if(l)l.innerHTML=socErrBox(socialFail(e))}}
 function msReset(){
+ window.MWChat?.releaseMedia();
  MS.uid=msMe();MS.open=null;MS.conv=null;MS.threads=[];MS.last.clear();MS.seen.clear();MS.primed=false;
  MS.peers.clear();MS.friends=null;MS.cache.clear();MS.unread=0;MS.schema=null;msRecount()}
 let msTickN=0;
@@ -662,6 +675,7 @@ function msConvHtml(c:MwConv){
 async function msOpenConv(peer:string){
  const main=document.getElementById("msgr-main"),root=document.getElementById("msgr");
  if(!main||!root)return;
+ window.MWChat?.releaseMedia(main);
  const c=MS.conv=msConvNew("dm",peer);
  await msEnsurePeers([peer]);
  if(MS.conv!==c)return;
@@ -939,30 +953,38 @@ function msCtx(c:MwConv,mode:string|null,row?:MsRow){
 function msSendState(c:MwConv){
  const inp=c.root?.querySelector<HTMLTextAreaElement>(".minp"),b=c.root?.querySelector<HTMLButtonElement>(".msend");
  if(inp&&b)b.disabled=!inp.value.trim()&&!c.edit}
-async function msPost(c:MwConv,payload:MsPayload,replyTo:number|null|undefined){
+async function msPost(c:MwConv,payload:MsPayload,replyTo:number|null|undefined):Promise<boolean>{
  const tmp:MsRow={id:"p"+(++MS.pend),sender:msMe(),recipient:c.peer,room_id:c.room,sent_at:new Date().toISOString(),
   reply_to:replyTo||null,_p:payload,_pending:true};
  c.pending.push(tmp);
  msPaintLog(c,{stick:true});
+ let r;
  try{
-  const r=await msSend(c,payload,replyTo);
-  if(r.error)throw r.error;
-  c.pending=c.pending.filter(x=>x!==tmp);
+  r=await msSend(c,payload,replyTo);
+  if(r.error||!r.data)throw r.error||new Error(t("ms.failed"));
+ }catch(e){
+  tmp._pending=false;tmp._failed=msErr(e);
+  toast(tmp._failed);
+  msPaintLog(c,{stick:true});
+  return false
+ }
+ c.pending=c.pending.filter(x=>x!==tmp);
+ try{
   window.MWChat?.sent();
   msMerge(c,[r.data]);
   /* The sealed payload is known here; no need to decrypt our own message. */
-  if(r.data)c.pay.set(r.data.id,{...msClean(payload),sealed:!!r.data.ciphertext,_k:`|${r.data.ciphertext?Object.keys(r.data.e2e?.k||{}).length:0}`});
+  c.pay.set(r.data.id,{...msClean(payload),sealed:!!r.data.ciphertext,_k:`|${r.data.ciphertext?Object.keys(r.data.e2e?.k||{}).length:0}`});
   if(c.kind==="dm"){
-   MS.last.set(c.peer!,r.data!);
+   MS.last.set(c.peer!,r.data);
    const th=MS.threads.find(x=>x.peer===c.peer);
-   const p={...msClean(payload),sealed:!!r.data?.ciphertext};
-   if(th){th.last_id=r.data!.id;th.p=p}else MS.threads.unshift({peer:c.peer!,last_id:r.data!.id,unread:0,p});
+   const p={...msClean(payload),sealed:!!r.data.ciphertext};
+   if(th){th.last_id=r.data.id;th.p=p}else MS.threads.unshift({peer:c.peer!,last_id:r.data.id,unread:0,p});
    MS.threads.sort((a,b)=>b.last_id-a.last_id);
-   msPaintList()}}
- catch(e){
-  tmp._pending=false;tmp._failed=msErr(e);
-  toast(tmp._failed)}
- msPaintLog(c,{stick:true})}
+   msPaintList()
+  }
+  msPaintLog(c,{stick:true});
+ }catch(e){console.warn("Chat sent; display refresh failed:",e)}
+ return true}
 async function msSubmit(c:MwConv):Promise<void|MwToastHandle|null>{
  const inp=c.root?.querySelector<HTMLTextAreaElement>(".minp");if(!inp)return;
  const text=inp.value.replace(/^\s*\n+|\s+$/g,"");
@@ -971,9 +993,16 @@ async function msSubmit(c:MwConv):Promise<void|MwToastHandle|null>{
   if(!text.trim()&&p.type==="text")return;
   if(text===(p.text||"")){msCtx(c,null);inp.value="";msGrow(inp);return}
   const next={...msClean(p),text};
-  msCtx(c,null);inp.value="";msGrow(inp);
-  const r=await msEditSend(c,row,next);
-  if(r.error)return toast(msErr(r.error));
+  if(c.sending)return;
+  c.sending=true;
+  const draft=inp.value;
+  let r;
+  try{
+   r=await msEditSend(c,row,next);
+   if(r.error||!r.data)throw r.error||new Error(t("ms.failed"));
+  }catch(e){return toast(msErr(e))}
+  finally{c.sending=false}
+  if(c.edit?.row===row&&inp.value===draft){msCtx(c,null);inp.value="";msGrow(inp)}
   msMerge(c,[r.data]);
   if(r.data)c.pay.set(r.data.id,{...msClean(next),sealed:!!r.data.ciphertext,_k:`${r.data.edited_at||""}|${r.data.ciphertext?Object.keys(r.data.e2e?.k||{}).length:0}`});
   msPaintLog(c);
@@ -1032,7 +1061,13 @@ async function msAct(c:MwConv,row:MsRow,act:string):Promise<void|MwToastHandle|n
  if(act==="fav")return X?.favTrack(roomTrackOf(p.track));
  if(act==="fwd"&&X){
   const peer=await X.pickChat(t("ms.fwd.t"));if(!peer)return;
-  if(await X.postTo(peer,msClean(p)))toast(t("ms.fwd.done").replace("{name}",msName(MS.peers.get(peer))),2600,{icon:"forward"});
+  if(p.type==="locked"||p.type==="broken")return toast(t("ms.fwd.media"));
+  const payload=msClean(p);
+  if(p.media){
+   try{payload.media=await X.copyMedia(p.media)}
+   catch(e){console.warn("Could not copy forwarded attachment:",e);return toast(t("ms.fwd.media"))}
+  }
+  if(await X.postTo(peer,payload))toast(t("ms.fwd.done").replace("{name}",msName(MS.peers.get(peer))),2600,{icon:"forward"});
   return}
  if(act==="save"&&X){
   let url=p.image||"";

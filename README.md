@@ -14,7 +14,9 @@
 
 ## Overview
 
-Meowave brings SoundCloud, Yandex Music, YouTube Music, Spotify, Apple Music catalogs, and local files into a single unified queue and search engine. Unlike resource-heavy Electron players, Meowave is powered by Rust and Tauri 2, consuming under 15 MB of RAM in background playback while offering an audiophile-grade DSP chain, real-time synchronized karaoke lyrics, and an adaptive Material You interface.
+Meowave brings SoundCloud, Yandex Music, YouTube Music, Spotify, Apple Music catalogs, and local files into a single unified queue and search engine. Meowave is powered by Rust and Tauri 2, with a DSP chain, synchronized lyrics, and an adaptive Material You interface.
+
+The 35 MiB background memory target is **not a measured guarantee**. The Linux app process alone is not the whole player: include the WebKit subprocesses, report summed proportional set size (PSS), note the desktop, build, playback state and theme, and compare the same workload. See [the Linux sampler notes](docs/MEMORY.md) and run `python3 scripts/memory-linux.py --help`.
 
 ```
 +-------------------------------------------------------------------------------+
@@ -260,7 +262,7 @@ Meowave implements Google's **Material Design 3 (Material You) Expressive** spec
 ### Social Layer & Listening Rooms
 - **Synchronized Listening Rooms:** Real-time host-synchronized playback with shared queues, guest request voting, and room chat.
 - **End-to-End Encrypted Messenger:** Direct messaging with P-256 ECDH key exchange and AES-GCM payload encryption. Supports quoted replies, track sharing, images, and delivery receipts.
-- **Quasar ID Profiles:** Customizable profile with bio, pinned track, and up to three displayable achievement badges.
+- **Meowave Profiles:** Customizable profile with bio, pinned track, and up to three displayable achievement badges.
 
 ---
 
@@ -268,12 +270,15 @@ Meowave implements Google's **Material Design 3 (Material You) Expressive** spec
 
 | Service | Audio Playback | Search & Catalog | Authentication | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **SoundCloud** | Supported | Supported | Anonymous / OAuth | Direct streaming through local proxy |
-| **Yandex Music** | Supported | Supported | OAuth Sign-in / Token | High-quality HQ audio streams |
+| **SoundCloud** | Supported | Supported | Guest; new account connection unavailable | Direct streaming through local proxy |
+| **Yandex Music** | Existing connection only | Existing connection only | New account connection unavailable | Existing connections can be disconnected in Settings |
 | **Local Files** | Supported | Supported | None | FLAC, MP3, WAV, AAC, OGG from local drive |
 | **Spotify** | Matched Stream | Supported | Anonymous / PKCE OAuth | Matched against lossless/clean providers |
 | **Apple Music** | Matched Stream | Supported | None | Public iTunes & RSS catalog search |
-| **YouTube Music** | Supported | Supported | InnerTube Guest | Full track catalog resolution |
+| **YouTube Music** | Supported | Supported | Guest; new account connection unavailable | Public catalog |
+| **VK Music** | Unavailable | Unavailable | Not configured | VK ID does not grant music API access |
+
+See [provider account setup](docs/PROVIDERS.md) for official Spotify OAuth and current account-connection limitations.
 
 *Note on Spotify and Apple Music:* Audio streams from Spotify and Apple Music are protected by DRM and cannot be played directly by third-party desktop players. Meowave matches track metadata against clean audio providers to play the exact recording seamlessly.
 

@@ -64,6 +64,7 @@ alter table public.badge_codes enable row level security;
 -- pgcrypto provides digest(). It has to exist *before* hash_code() is created,
 -- and hash_code needs `extensions` on its search_path — otherwise a fresh
 -- database fails with "function digest(...) does not exist".
+create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
 create or replace function public.hash_code(raw text)

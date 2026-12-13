@@ -27,7 +27,7 @@ const entry = readFileSync(join(here, "schema.sql"), "utf8");
 
 // Bumped whenever a migration is added or changed in a way the client relies
 // on. The app compares it with public.meowave_schema_version() after sign-in.
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 // Order comes from schema.sql itself, so this cannot drift out of sync.
 const files = [...entry.matchAll(/^\\ir\s+(\S+)/gm)].map((m) => m[1]);
@@ -136,7 +136,7 @@ for (const [, body] of bodies) {
   for (const m of body.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z0-9_]+)\s*\(/gi)) fnNames.add(m[1].toLowerCase());
   for (const m of body.matchAll(/create\s+(?:or\s+replace\s+)?view\s+public\.([a-z0-9_]+)/gi)) viewNames.add(m[1].toLowerCase());
 }
-fnNames.add("meowave_schema_version");
+fnNames.delete("meowave_schema_version"); // Preserve the last successful version on partial application.
 const arr = (set) => `array[${[...set].sort().map((x) => `'${x}'`).join(", ")}]::text[]`;
 const preflight = [
   `do $preflight$`,
@@ -209,15 +209,22 @@ for (const [f, body] of bodies) {
   }
 }
 
-const versionFn = `create or replace function public.meowave_schema_version()
-returns int language sql immutable as $v$ select ${SCHEMA_VERSION} $v$`;
+// Keep the previous marker when any prerequisite failed. In a clean partial
+// install the RPC is absent, rather than advertising a release that isn't ready.
+const versionFn = `do $schema_version$
+begin
+  if exists (select 1 from pg_temp.mw_report) then return; end if;
+  execute $ddl$ create or replace function public.meowave_schema_version()
+    returns int language sql immutable as $v$ select ${SCHEMA_VERSION} $v$ $ddl$;
+  grant execute on function public.meowave_schema_version() to anon, authenticated;
+end
+$schema_version$`;
 count++;
 out.push(
   "-- ======================================================",
-  "-- schema version (the app checks it after sign-in)",
+  "-- schema version (updated only after a successful application)",
   "-- ======================================================",
   guarded(versionFn, "version", 1),
-  guarded("grant execute on function public.meowave_schema_version() to anon, authenticated", "version", 2),
   "",
   "-- ======================================================",
   "-- result",

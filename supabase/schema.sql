@@ -1,9 +1,10 @@
 -- Meowave: full database schema, one file.
 --
--- This is a concatenation of migrations/*.sql in order, kept as a single entry
+-- This is a psql manifest of migrations/*.sql in order, kept as a single entry
 -- point so a fresh database can be brought up with one command:
 --
---   psql "$DB_URL" -f supabase/schema.sql
+--   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/FULL_SCHEMA.sql
+-- Use FULL_SCHEMA.sql for Supabase SQL Editor and to publish the version RPC.
 --
 -- Everything is idempotent (create if not exists / create or replace / drop
 -- policy if exists), so running it against an existing database is safe and is
@@ -18,6 +19,7 @@
 -- from the art the app ships. It also mints promo codes without ever committing
 -- the plaintext.
 
+\set ON_ERROR_STOP on
 \echo '== 01_core: profiles, playlists, favorites =='
 \ir migrations/01_core.sql
 
@@ -69,6 +71,12 @@
 \echo '== 17_chat_media: full-size pictures and GIFs in chats, encrypted on the device =='
 \ir migrations/17_chat_media.sql
 
+\echo '== 18_room_presence: heartbeat, room cleanup, owner handoff and Storage diagnostics =='
+\ir migrations/18_room_presence.sql
+
+\echo '== 19_playlist_import: atomic save and stable source identities =='
+\ir migrations/19_playlist_import.sql
+
 \echo ''
-\echo 'Schema applied. Next:'
+\echo 'Included files finished. Use FULL_SCHEMA.sql to verify and publish the version marker.'
 \echo '  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node supabase/seed_badges.mjs'

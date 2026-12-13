@@ -33,7 +33,9 @@
      the local defaults render first, the CDN never blocks boot. -->
 <link rel="stylesheet" data-fonts-async media="print" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Comfortaa:wght@600;700&family=Fira+Code:wght@500;600&family=Geist:wght@500;600;700&family=Manrope:wght@500;700;800&family=Montserrat:wght@500;700;800&family=Outfit:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@500;700;800&family=Roboto:wght@400;500;700&family=Rubik:wght@500;700&family=Russo+One&family=Space+Grotesk:wght@500;700&family=Syne:wght@600;700;800&family=Unbounded:wght@500;700;800&subset=cyrillic,cyrillic-ext,latin&display=swap">
 <link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./download.css">
 <link rel="stylesheet" href="./mobile/mobile.css">
+<link rel="stylesheet" href="./polish.css">
 </head>
 <body>
 
@@ -1198,5 +1200,24 @@
 <script src="./app.js" defer></script>
 <script src="./mobile/mobile.js" defer></script>
 <script src="./ready.js" defer></script>
+<dialog id="download-options" aria-labelledby="download-options-title">
+  <form method="dialog">
+    <header>
+      <h2 id="download-options-title">Скачать трек</h2>
+      <p data-dl-track></p>
+      <p class="download-source" data-dl-source></p>
+    </header>
+    <div class="download-fields">
+      <label><span data-dl-quality>Качество источника</span><select name="source-quality"></select></label>
+      <label><span data-dl-format>Формат файла</span><select name="file-format"></select></label>
+      <label hidden><span data-dl-bitrate>Битрейт MP3</span><select name="bitrate"></select></label>
+    </div>
+    <p class="download-note" data-dl-note aria-live="polite"></p>
+    <footer>
+      <button class="btn" type="submit" value="cancel" data-dl-cancel>Отмена</button>
+      <button class="primary" type="submit" value="save" data-dl-ok>Скачать</button>
+    </footer>
+  </form>
+</dialog>
 </body>
 </html>

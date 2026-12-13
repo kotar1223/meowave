@@ -46,17 +46,21 @@ const call = <T = unknown>(cmd: string, args?: Record<string, unknown>): Promise
    queue adds well under a millisecond. */
 let queue: Promise<unknown> = Promise.resolve();
 const send = (cmd: string, args?: Record<string, unknown>): Promise<unknown> => {
-  const p = queue.then(() => call(cmd, args));
-  /* A call that never answers must not hold up everything after it. */
-  queue = Promise.race([p, new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+  const p = queue.then(() => new Promise<unknown>((resolve,reject) => {
+    const timer = setTimeout(() => reject(new Error("Native audio command timed out: " + cmd)), 1500);
+    Promise.resolve().then(() => call(cmd,args)).then(resolve,reject).finally(() => clearTimeout(timer));
+  }));
+  queue = p.catch(() => {});
   return p;
 };
 const now = () => performance.now();
 
 /* Track generations (echoed back by the engine) and the order of play / pause
    / open: IPC calls may overtake one another, the engine drops stale ones. */
-let SEQ = 0;
-let OP = 0;
+// The Rust engine survives a webview reload. Keep IDs newer after reload.
+const epoch = Math.floor(performance.timeOrigin * 1000);
+let SEQ = epoch;
+let OP = epoch;
 
 class Ranges {
   private readonly _e: number;
@@ -91,6 +95,11 @@ export class NativeAudio extends EventTarget {
   _ended = false;
   _seeking = false;
   _seekT = 0;
+  _seekSeq = 0;
+  _seekFallback = 0;
+  _seekTimer: ReturnType<typeof setTimeout> | null = null;
+  _transportSeq = 0;
+  _openTask: Promise<unknown> | null = null;
   _rs = 0;
   _ns = 0;
   _err: MediaErrorLike | null = null;
@@ -152,6 +161,8 @@ export class NativeAudio extends EventTarget {
 
   load(): void {
     this._dirty = false;
+    this._cancelSeek(); this._transportSeq++;
+    this._openTask = null;
     const g = (this._gen = ++SEQ);
     this._cur = this._src;
     const at = Math.max(0, +this.startAt || 0);
@@ -161,19 +172,22 @@ export class NativeAudio extends EventTarget {
     this.codec = ""; this.sr = 0;
     if (!this._cur) {
       this._rs = 0; this._ns = 0; this._opening = 0;
-      send("audio_stop").catch(() => {});
+      send("audio_stop", { gen: g, op: ++OP }).catch(() => {});
       this._fire("emptied");
       return;
     }
     this._rs = 0; this._ns = 2; this._opening = g; this._openAt = at;
     /* The open waits for the end of this task: a play() right after load()
        rides along in it instead of racing it. */
-    queueMicrotask(() => {
-      if (this._gen !== g || this._opening !== g) return;
-      this._opening = 0;
-      send("audio_open", { url: this._cur, gen: g, at: this._openAt, play: !this._paused, op: ++OP })
-        .catch((e) => this._failed(g, "network", String(e)));
+    this._openTask = new Promise((resolve,reject) => {
+      queueMicrotask(() => {
+        if (this._gen !== g || this._opening !== g) { resolve(null); return; }
+        this._opening = 0;
+        send("audio_open", { url: this._cur, gen: g, at: this._openAt, play: !this._paused, op: ++OP })
+          .then(resolve,reject);
+      });
     });
+    this._openTask.catch((e) => this._failed(g, "network", String(e)));
     this._fire("loadstart");
   }
 
@@ -185,18 +199,27 @@ export class NativeAudio extends EventTarget {
       return Promise.reject(e);
     }
     if (this._ended) { this._ended = false; this._seek(0); }
-    const was = this._paused;
+    const was = this._paused, gen = this._gen, transport = ++this._transportSeq;
     this._paused = false;
-    if (!this._opening) send("audio_play", { fade: this.fadeIn || 0.012, op: ++OP }).catch(() => {});
+    const p = this._opening ? this._openTask! : send("audio_play", { fade: this.fadeIn || 0.012, op: ++OP });
     this.fadeIn = 0.012;
     if (was) { this._at = now(); this._fire("play"); }
-    return Promise.resolve();
+    return p.then(() => {}, (e) => {
+      if (gen === this._gen && transport === this._transportSeq && !this._paused) {
+        this._paused = true;
+        this._fire("pause");
+      }
+      throw e;
+    });
   }
 
   pause(): void {
     if (this._paused) return;
     this._pos = this.currentTime; this._at = now(); this._paused = true;
-    if (!this._opening) send("audio_pause", { fade: 0.012, op: ++OP }).catch(() => {});
+    const gen = this._gen, transport = ++this._transportSeq;
+    if (!this._opening) send("audio_pause", { fade: 0.012, op: ++OP }).catch((e) => {
+      if (transport === this._transportSeq) this._failed(gen,"network",String(e));
+    });
     this._fire("pause");
   }
 
@@ -221,21 +244,41 @@ export class NativeAudio extends EventTarget {
   set currentTime(v: number) { this._seek(+v || 0); }
   fastSeek(v: number): void { this._seek(+v || 0); }
 
+  _cancelSeek(): void {
+    if (this._seekTimer !== null) clearTimeout(this._seekTimer);
+    this._seekTimer = null;
+    this._seeking = false;
+  }
+
   _seek(t: number): void {
-    if (!this._cur) return;
+    if (!this._cur || !Number.isFinite(t)) return;
     t = Math.max(0, t);
     if (Number.isFinite(this._dur)) t = Math.min(t, Math.max(0, this._dur - 0.05));
+    if (!this._seeking) this._seekFallback = this.currentTime;
+    this._cancelSeek();
+    const gen = this._gen, seq = ++this._seekSeq;
+    const current = () => this._gen === gen && this._seekSeq === seq && this._seeking;
+    const fail = (why: unknown) => {
+      if (!current()) return;
+      this._cancelSeek();
+      this._pos = this._seekFallback;
+      this._at = now();
+      this._fire("seekerror", { message: String(why) });
+      this._fire("timeupdate");
+    };
     this._ended = false; this._seeking = true; this._seekT = t; this._pos = t; this._at = now();
     this._fire("seeking");
     if (this._opening) {
-      /* Not opened yet: it opens right there. */
       this._openAt = t;
-      queueMicrotask(() => {
-        if (this._seeking && this._seekT === t) { this._seeking = false; this._fire("seeked"); }
-      });
+      this._openTask!.then(() => {
+        if (!current()) return;
+        this._cancelSeek(); this._fire("seeked"); this._fire("timeupdate");
+      }, fail);
       return;
     }
-    send("audio_seek", { gen: this._gen, t }).catch(() => {});
+    send("audio_seek", { gen, t }).then(() => {
+      if (current()) this._seekTimer = setTimeout(() => fail("Native audio seek was not confirmed"), 12000);
+    }, fail);
   }
 
   get playbackRate(): number { return this._rate; }
@@ -259,6 +302,8 @@ export class NativeAudio extends EventTarget {
 
   _failed(g: number, kind: string, msg?: string): void {
     if (g !== this._gen) return;
+    this._cancelSeek();
+    this._paused = true;
     if (kind === "unsupported") { this._ns = 3; this._fire("unsupported", { msg }); return; }
     this._err = { code: kind === "decode" ? 3 : 2, message: String(msg || kind), kind };
     this._ns = 3;
@@ -280,7 +325,10 @@ export class NativeAudio extends EventTarget {
         if (Number.isFinite(m.u)) this.underruns = m.u!;
         if (m.g !== this._gen) return;
         this._buf = +(m.b ?? 0) || 0;
-        if (!this._seeking && m.st !== "end" && Number.isFinite(m.p)) { this._pos = m.p!; this._at = now(); }
+        if (m.st !== "end" && Number.isFinite(m.p)) {
+          if (this._seeking) this._seekFallback = m.p!;
+          else { this._pos = m.p!; this._at = now(); }
+        }
         this._st = m.st;
         if (Number.isFinite(m.d) && m.d! > 0 && Math.abs(m.d! - (this._dur || 0)) > 0.01) {
           this._dur = m.d!;
@@ -313,13 +361,14 @@ export class NativeAudio extends EventTarget {
       case "seeked":
         if (m.g !== this._gen) return;
         if (!this._seeking || Math.abs((+(m.t ?? 0) || 0) - this._seekT) > 0.01) return;
-        this._seeking = false; this._pos = +(m.t ?? 0) || 0; this._at = now();
+        this._cancelSeek(); this._pos = +(m.t ?? 0) || 0; this._at = now();
         this._fire("seeked");
         this._fire("timeupdate");
         return;
       case "ended": {
         if (m.g !== this._gen) return;
         const was = !this._paused;
+        this._cancelSeek();
         this._ended = true; this._paused = true; this._st = "end";
         if (Number.isFinite(this._dur)) this._pos = this._dur;
         this._fire("timeupdate");

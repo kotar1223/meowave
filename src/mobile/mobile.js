@@ -13,8 +13,8 @@
 (function(){
  const de=document.documentElement;
  if(!de.hasAttribute("data-mobile"))return;
- const ru=(de.lang||"ru").startsWith("ru");
- const T={player:ru?"Плеер":"Player",lyrics:ru?"Текст":"Lyrics",queue:ru?"Очередь":"Queue"};
+ const russian=()=> (de.lang||"ru").startsWith("ru");
+ const labels=()=>({player:russian()?"Плеер":"Player",lyrics:russian()?"Текст":"Lyrics",queue:russian()?"Очередь":"Queue"});
  const haptic=()=>{try{navigator.vibrate?.(8)}catch{}};
 
  /* ── full-screen player tabs ── */
@@ -39,7 +39,7 @@
   const bar=document.createElement("nav");
   bar.id="mfp-tabs";bar.className="mfp-tabs";bar.setAttribute("role","tablist");
   bar.innerHTML=["player","lyrics","queue"].map(p=>
-   `<button type="button" role="tab" data-pane="${p}">${T[p]}</button>`).join("")+"<i aria-hidden=\"true\"></i>";
+   `<button type="button" role="tab" data-pane="${p}">${labels()[p]}</button>`).join("")+"<i aria-hidden=\"true\"></i>";
   bar.addEventListener("click",e=>{const b=e.target.closest("button[data-pane]");if(b)setPane(b.dataset.pane)});
   x.appendChild(bar);
   /* layout changes come from app.js too (tapping the cover, keyboard) */
@@ -108,7 +108,10 @@
  if(hero&&!hero.querySelector(".m-hero-art")){
   const art=document.createElement("div");
   art.className="m-hero-art";art.setAttribute("role","button");art.tabIndex=0;
-  art.setAttribute("aria-label",ru?"Открыть плеер":"Open player");
+  art.addEventListener("keydown",e=>{
+   if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();if(!e.repeat)art.click()}
+  });
+  art.setAttribute("aria-label",russian()?"Открыть плеер":"Open player");
   hero.prepend(art);
   let last=null;
   const paint=()=>{
@@ -128,6 +131,11 @@
   setTimeout(paint,0)}
 
  /* the player is (re)built by renderFP(): add the tabs whenever it appears */
+ new MutationObserver(()=>{
+  const words=labels();
+  de.querySelectorAll("#mfp-tabs [data-pane]").forEach(b=>b.textContent=words[b.dataset.pane]);
+  de.querySelector(".m-hero-art")?.setAttribute("aria-label",russian()?"Открыть плеер":"Open player");
+ }).observe(de,{attributes:true,attributeFilter:["lang"]});
  const fpcEl=document.getElementById("fpc");
  if(fpcEl){new MutationObserver(ensureTabs).observe(fpcEl,{childList:true});ensureTabs()}
 })();

@@ -1,0 +1,11 @@
+{
+  "name": "meowave-supabase-tests",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  },
+  "scripts": {
+    "test": "node lifecycle.mjs"
+  }
+}
