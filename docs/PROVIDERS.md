@@ -1,12 +1,19 @@
 # Connecting music accounts / Подключение музыкальных аккаунтов
 
-## Spotify (desktop)
+## Spotify (desktop and Android)
 
 1. Create **your own** application in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with Web API access. Follow its current account, development-mode and allowed-user requirements.
 2. In your app settings register the redirect URI **http://127.0.0.1:8080/callback**. Use **127.0.0.1**, not **localhost**. Spotify's [loopback/PKCE rules](https://developer.spotify.com/documentation/web-api/concepts/redirect_uri) govern substitutions if port 8080 is in use.
 3. In Meowave, open **Settings → Accounts → Spotify → Client ID** and enter the dashboard's **Client ID** (a public identifier, not the Client Secret). Select **Sign in**.
 4. Sign in on Spotify's own page in the system browser and approve the requested library permissions. Choose/switch the account and browser profile using the browser's own controls. An existing browser session may be reused by Spotify; Meowave does not enumerate profiles, sign out of websites, or transfer cookies.
 5. The local callback finishes the [Authorization Code with PKCE flow](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow). Meowave exchanges the code for officially issued tokens itself and stores them outside the repository. Disconnecting in Meowave deletes its local tokens, not the browser session. To remove the app's grant as well, use Spotify's account settings.
+
+### On a phone
+
+- In the Android app, enter the same registered Client ID under **Settings → Accounts**. Open the authorization page in the phone's system browser. The callback address points to **this device**; do not copy it to a computer or another phone.
+- After Spotify returns to the Meowave confirmation page in the browser, switch back to the app (Android Back or the recent-apps switcher). The browser only confirms permission, not that the app finished connecting. Meowave displays the final result and can resume checking after the app is backgrounded.
+- Keep Meowave open in the recent-apps list until the sign-in completes. If Android kills or force-stops the app during the flow, or five minutes pass without a callback, start sign-in again from the app. No browser profile or web session is copied.
+- On a Spotify error page, check the selected account is allowed by your developer app and verify the registered loopback URI. If the browser says it cannot reach localhost, reopen Meowave and start a fresh attempt. Private account import is separate from the public Spotify catalog switch.
 
 Spotify account access in Meowave is for library metadata, not DRM playback or download.
 

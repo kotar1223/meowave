@@ -197,11 +197,14 @@
           </div>
         </div>
         <section class="hsheet" id="hsheet" data-open="false" aria-label="Подборки">
-          <div class="hs-grip" id="hs-grip" role="button" tabindex="0" aria-expanded="false">
-            <i class="hs-bar" aria-hidden="true"></i>
-            <span class="hs-title"><span class="material-symbols-rounded" style="font-size:18px">auto_awesome_motion</span><span data-i18n="hs.t">Подборки</span></span>
+          <div class="hs-grip" id="hs-grip">
+            <button type="button" class="hs-toggle" id="hs-toggle" aria-expanded="false" aria-controls="hs-body" aria-describedby="hs-scroll-hint">
+              <i class="hs-bar" aria-hidden="true"></i>
+              <span class="hs-title"><span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px">auto_awesome_motion</span><span data-i18n="hs.t">Подборки</span></span>
+              <span class="hs-hint" id="hs-scroll-hint">Пролистните</span>
+              <span class="hs-chev material-symbols-rounded" aria-hidden="true">expand_less</span>
+            </button>
             <div class="hs-tabs" id="hs-tabs" role="tablist"></div>
-            <span class="hs-chev" aria-hidden="true"><span class="material-symbols-rounded">expand_less</span></span>
           </div>
           <div class="hs-body" id="hs-body"></div>
         </section>
@@ -500,8 +503,8 @@
               <input type="range" id="ly-gap" min="4" max="40" value="14">
             </div>
             <div class="field">
-              <div><label data-i18n="fp.set.font">Шрифт текста песен</label></div>
-              <select class="fpset-select" id="ly-font-select" style="max-width:220px">
+              <div><label id="choice-label-ly-font-select" data-i18n="fp.set.font">Шрифт текста песен</label></div>
+              <select class="fpset-select" id="ly-font-select" data-choice="choice-label-ly-font-select" data-choice-font>
                 <option value="">Golos Text (по умолчанию)</option>
                 <option value="Inter Tight">Inter Tight</option>
                 <option value="Roboto">Roboto</option>
@@ -523,8 +526,8 @@
             </select>
             </div>
             <div class="field">
-              <div><label data-i18n="set.font.ui">Шрифт интерфейса (UI Font)</label></div>
-              <select class="fpset-select" id="ui-font-select" style="max-width:220px">
+              <div><label id="choice-label-ui-font-select" data-i18n="set.font.ui">Шрифт интерфейса (UI Font)</label></div>
+              <select class="fpset-select" id="ui-font-select" data-choice="choice-label-ui-font-select" data-choice-font>
                 <option value="">Golos Text (Кириллица M3)</option>
                 <option value="Roboto">Roboto (Material 3)</option>
                 <option value="Montserrat">Montserrat</option>
@@ -923,8 +926,8 @@
         <h4 data-i18n="fps.g.text">Текст и шрифт</h4>
         <div class="fpset-card">
           <div class="fpset-row">
-            <div class="fpset-label"><b data-i18n="fps.font">Шрифт плеера</b><small data-i18n="fps.font_sub">Название, артист и текст песни</small></div>
-            <select class="fpset-select" id="fp-font-select">
+            <div class="fpset-label"><b id="choice-label-fp-font-select" data-i18n="fps.font">Шрифт плеера</b><small data-i18n="fps.font_sub">Название, артист и текст песни</small></div>
+            <select class="fpset-select" id="fp-font-select" data-choice="choice-label-fp-font-select" data-choice-font>
               <option value="">Golos Text (по умолчанию)</option>
               <option value="Inter Tight">Inter Tight</option>
               <option value="Roboto">Roboto</option>
@@ -1197,6 +1200,7 @@
   </div>
 </div>
 
+<script src="./choice.js" defer></script>
 <script src="./app.js" defer></script>
 <script src="./mobile/mobile.js" defer></script>
 <script src="./ready.js" defer></script>
@@ -1208,9 +1212,9 @@
       <p class="download-source" data-dl-source></p>
     </header>
     <div class="download-fields">
-      <label><span data-dl-quality>Качество источника</span><select name="source-quality"></select></label>
-      <label><span data-dl-format>Формат файла</span><select name="file-format"></select></label>
-      <label hidden><span data-dl-bitrate>Битрейт MP3</span><select name="bitrate"></select></label>
+      <div class="download-field"><span data-dl-quality id="choice-label-download-quality">Качество источника</span><select name="source-quality" data-choice="choice-label-download-quality"></select></div>
+      <div class="download-field"><span data-dl-format id="choice-label-download-format">Формат файла</span><select name="file-format" data-choice="choice-label-download-format"></select></div>
+      <div class="download-field" hidden><span data-dl-bitrate id="choice-label-download-bitrate">Битрейт MP3</span><select name="bitrate" data-choice="choice-label-download-bitrate"></select></div>
     </div>
     <p class="download-note" data-dl-note aria-live="polite"></p>
     <footer>
@@ -1218,6 +1222,15 @@
       <button class="primary" type="submit" value="save" data-dl-ok>Скачать</button>
     </footer>
   </form>
+</dialog>
+<dialog id="choice-sheet" aria-labelledby="choice-sheet-title">
+  <div class="choice-sheet-inner">
+    <header class="choice-sheet-header">
+      <h2 id="choice-sheet-title"></h2>
+      <button class="choice-sheet-close" type="button" data-choice-close aria-label="Закрыть">×</button>
+    </header>
+    <div class="choice-list" role="listbox" aria-labelledby="choice-sheet-title"></div>
+  </div>
 </dialog>
 </body>
 </html>

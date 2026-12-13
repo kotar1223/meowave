@@ -1,25 +1,22 @@
 name: Android Build
 
-# Builds Meowave for Android (Tauri 2 mobile, arm64 — every phone from the
-# last ~8 years) and produces a signed, installable Meowave.apk.
-#
-# Signing: with the repository secrets ANDROID_KEYSTORE_B64 (the .jks,
-# base64) and ANDROID_KEYSTORE_PASSWORD the APK is signed with that one key,
-# so each new build installs over the previous one. Without them it is
-# signed with a throwaway key made for this run: it installs, but the next
-# build needs the old one uninstalled first.
+# The working branch always gets a separate app id and an ephemeral test
+# certificate. It never uses the production signer or publishes a release.
+# On main, distribution requires a stable keystore; unsigned output is never
+# uploaded. A preview is not an in-place update for a different certificate.
 
 on:
   workflow_dispatch:
     inputs:
       distributable:
-        description: Require the persistent release signing key
+        description: Require main and a persistent release signing key
         required: false
         default: false
         type: boolean
   push:
     branches:
       - main
+      - astra/meowave-fixes
     paths:
       - 'src/**'
       - 'src-tauri/**'
@@ -42,13 +39,14 @@ jobs:
     name: Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
           cache: npm
@@ -60,79 +58,115 @@ jobs:
           java-version: 17
 
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c
         with:
           targets: aarch64-linux-android
 
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
           workspaces: src-tauri
 
-      # The runner image ships the Android SDK and NDK; Tauri finds the NDK
-      # through NDK_HOME.
       - name: Point Tauri at the NDK
         run: |
-          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
-          echo "SDK: $ANDROID_HOME  NDK: $ANDROID_NDK_LATEST_HOME"
+          set -euo pipefail
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [[ -z "$ndk" || ! -d "$ndk" ]]; then
+            ndk="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          fi
+          test -f "$ndk/source.properties"
+          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "SDK: $ANDROID_HOME  NDK: $ndk"
 
-      - name: Install NPM dependencies
-        run: npm ci
+      - name: Install dependencies and check the frontend
+        run: |
+          npm ci
+          npm run check:js
+          npm run web:build
+          test -s dist/index.html
 
-      # tauri.conf.json bundles an ffmpeg sidecar for desktop; Android does not
-      # use it, but the bundler wants a file per target triple.
-      - name: Create mobile externalBin placeholder
+      - name: Choose an isolated preview or a signed distribution
+        env:
+          DISTRIBUTABLE: ${{ inputs.distributable || false }}
+          HAS_RELEASE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$HAS_RELEASE_KEY" == true ]]; then
+            echo "APP_ID=app.meowave.desktop" >> "$GITHUB_ENV"
+            echo "APK_NAME=Meowave" >> "$GITHUB_ENV"
+            echo "ARTIFACT=Meowave-Android-APK" >> "$GITHUB_ENV"
+          else
+            if [[ "$DISTRIBUTABLE" == true ]]; then
+              echo "::error::Distribution needs main and a configured persistent keystore."
+              exit 1
+            fi
+            node scripts/android-configure.mjs preview
+            echo "APP_ID=app.meowave.preview" >> "$GITHUB_ENV"
+            echo "APK_NAME=Meowave-Preview-arm64" >> "$GITHUB_ENV"
+            echo "ARTIFACT=Meowave-Android-test-ephemeral-key" >> "$GITHUB_ENV"
+          fi
+
+      - name: Initialize and configure the Android release
         run: |
           mkdir -p src-tauri/ffmpeg
           touch src-tauri/ffmpeg/ffmpeg-aarch64-linux-android
           chmod +x src-tauri/ffmpeg/ffmpeg-aarch64-linux-android
-
-      - name: Initialize Tauri Android project
-        run: npx tauri android init --ci
+          npx tauri android init --ci
+          node scripts/android-configure.mjs release
 
       - name: Build release APK (arm64)
         run: npx tauri android build --apk --target aarch64 --ci
 
-      - name: Align and sign
-        id: sign
+      - name: Align, sign, verify and record APK identity
         env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          DISTRIBUTABLE: ${{ inputs.distributable || false }}
+          KS_B64: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          KS_PW: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
           set -euo pipefail
-          UNSIGNED=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release-unsigned.apk' | head -n 1)
-          if [ -z "$UNSIGNED" ]; then
-            echo "No unsigned release APK found:"; find src-tauri/gen/android/app/build/outputs -name '*.apk' || true; exit 1
-          fi
-          echo "Unsigned APK: $UNSIGNED"
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
-          if [ -n "${KS_B64:-}" ] && [ -n "${KS_PW:-}" ]; then
-            # secrets piped in from PowerShell end with a CRLF: drop it
-            KS_PW=$(printf %s "$KS_PW" | tr -d '\r\n'); export KS_PW
-            printf %s "$KS_B64" | tr -d '\r\n ' | base64 -d > /tmp/release.jks
-            echo "Signing with the repository keystore"
-            echo "artifact=Meowave-Android-APK" >> "$GITHUB_OUTPUT"
+          umask 077
+          unsigned="$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*release-unsigned.apk' -print -quit)"
+          test -s "$unsigned"
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          work="$(mktemp -d "$RUNNER_TEMP/meowave-apk.XXXXXX")"
+          trap 'rm -f "$work/release.jks" "$work/aligned.apk"; rmdir "$work" || true' EXIT
+          key="$work/release.jks"
+          if [[ "$APP_ID" == app.meowave.desktop ]]; then
+            test -n "$KS_B64" && test -n "$KS_PW" || exit 1
+            KS_PW="$(printf %s "$KS_PW" | tr -d '\r\n')"; export KS_PW
+            printf %s "$KS_B64" | tr -d '\r\n ' | base64 -d > "$key"
           else
-            if [ "$DISTRIBUTABLE" = "true" ]; then
-              echo "::error::Distributable artifacts require ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD."
-              exit 1
-            fi
-            echo "artifact=Meowave-Android-test-ephemeral-key" >> "$GITHUB_OUTPUT"
-            KS_PW=$(openssl rand -hex 16); export KS_PW
-            keytool -genkeypair -keystore /tmp/release.jks -storetype PKCS12 -alias meowave -keyalg RSA -keysize 2048 \
-              -validity 10000 -storepass "$KS_PW" -keypass "$KS_PW" -dname "CN=Meowave CI" >/dev/null
-            echo "::warning::No ANDROID_KEYSTORE_* secrets: signed with a throwaway key; uninstall the old APK before installing this one."
+            KS_PW="$(openssl rand -hex 16)"; export KS_PW
+            keytool -genkeypair -keystore "$key" -storetype PKCS12 -alias meowave -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass:env KS_PW -keypass:env KS_PW -dname "CN=Meowave Preview" >/dev/null
+            echo "::warning::Preview: separate app id, temporary signing key. Different signers cannot update one another. Keep the existing app and back up data."
           fi
-          "$BT/zipalign" -p -f 4 "$UNSIGNED" /tmp/aligned.apk
-          "$BT/apksigner" sign --ks /tmp/release.jks --ks-pass env:KS_PW --key-pass env:KS_PW --out Meowave.apk /tmp/aligned.apk
-          "$BT/apksigner" verify --print-certs Meowave.apk | head -n 3
-          rm -f /tmp/release.jks
-          ls -lh Meowave.apk
+          mkdir -p delivery
+          apk="delivery/$APK_NAME.apk"
+          "$bt/zipalign" -P 16 -f 4 "$unsigned" "$work/aligned.apk"
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:KS_PW --key-pass env:KS_PW --out "$apk" "$work/aligned.apk"
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" | tee delivery/signature.txt
+          "$bt/aapt" dump badging "$apk" > "$work/manifest.txt"
+          grep -F "package: name='$APP_ID'" "$work/manifest.txt"
+          grep -E '^application-label:|^native-code:|^sdkVersion:|^targetSdkVersion:' "$work/manifest.txt" | tee delivery/manifest.txt
+          grep -F "native-code: 'arm64-v8a'" delivery/manifest.txt
+          if [[ "$APP_ID" == app.meowave.preview ]]; then
+            grep -F "application-label:'Meowave Preview'" delivery/manifest.txt
+          fi
+          rm -f "$work/manifest.txt"
+          echo "package=$APP_ID" >> delivery/manifest.txt
+          echo "commit=$GITHUB_SHA" >> delivery/manifest.txt
+          (cd delivery && sha256sum "$APK_NAME.apk" | tee SHA256SUMS)
+          ls -lh "$apk"
 
-      - name: Upload APK Artifact
+      - name: Upload verified APK and checksums
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.sign.outputs.artifact }}
-          path: Meowave.apk
+          name: ${{ env.ARTIFACT }}
+          path: |
+            delivery/*.apk
+            delivery/SHA256SUMS
+            delivery/signature.txt
+            delivery/manifest.txt
           if-no-files-found: error
+          compression-level: 0

@@ -269,7 +269,10 @@ function flowActive(){
 function flowLoop(now:number):void{
  FLOW.raf=0;
  if(!flowActive())return;
- if(FLOW.last&&now-FLOW.last<24){FLOW.raf=requestAnimationFrame(flowLoop);return}
+ // Linux composites a scaled, blurred canvas over the entire player.
+ // Keep the subtle drift near 24 fps and leave the mini background alone.
+ const interval=!FLOW_HOST&&document.documentElement.dataset.os==="linux"?40:24;
+ if(FLOW.last&&now-FLOW.last<interval){FLOW.raf=requestAnimationFrame(flowLoop);return}
  const dt=FLOW.last?Math.min(.08,(now-FLOW.last)/1000):0;
  FLOW.last=now;
  flowDraw(RM?0:dt);

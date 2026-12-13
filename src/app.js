@@ -1985,7 +1985,13 @@ function frame(now){
    little ahead of what reaches the speakers, and a line that appears exactly
    on the beat reads as late. */
 const LY_LEAD=.18;
+let fpxKaraokeAt=0;
 function syncKaraokeFrame(curPos){
+ const full=fpLyVisible(),legacy=document.getElementById("lyr");
+ if(!full&&!legacy)return;
+ const now=performance.now();
+ if(full&&fpLinux()&&now-fpxKaraokeAt<32)return;
+ fpxKaraokeAt=now;
  const L=lyricsFor(S.current);
  if(!L?.lines?.length||!L.synced)return;
  const offset=typeof getLyricOffset==="function"?getLyricOffset(S.current):0;
@@ -1999,7 +2005,7 @@ function syncKaraokeFrame(curPos){
  /* Line changes are decided on the frame clock. timeupdate fires about four
     times a second, so a line used to switch up to a quarter-second late —
     the "lyrics are out of sync" report even with correct timestamps. */
- if(idx!==lyLast&&((fp.dataset.open==="true"&&S.fpMode==="lyric")||document.getElementById("lyr")))syncLyrics();
+ if(idx!==lyLast)syncLyrics();
  if(S.lyKaraoke==="line"||S.lyKaraoke==="off")return;
  if(idx<0||idx>=L.lines.length)return;
  const curLine=L.lines[idx];
@@ -2009,7 +2015,7 @@ function syncKaraokeFrame(curPos){
  const elapsed=Math.max(0,effPos-start);
  const pct=Math.min(100,Math.max(0,(elapsed/Math.max(0.2,dur))*100));
  const pctStr=`${pct.toFixed(1)}%`;
- const boxes=[document.getElementById("fplyr"),document.getElementById("lyr")].filter(Boolean);
+ const boxes=[full?document.getElementById("fplyr"):null,legacy].filter(Boolean);
  for(const box of boxes){
   const curEl=box.querySelector(`p[data-i="${idx}"]`);
   if(curEl)curEl.style.setProperty("--karaoke-pct",pctStr);
@@ -2149,7 +2155,11 @@ const ACC_RUST=["ytm","sc","dz"];
 const ACC_BRAND={ytm:"#ff2d55",sc:"#ff6a1a",dz:"#a238ff",ym:"#ffcc00",sp:"#1ed760"};
 const ACC={};
 const accSt=id=>ACC[id]||(ACC[id]={st:null,open:false,lists:null,busy:"",done:null});
-const accOn=id=>ACC_RUST.includes(id)?!!accSt(id).st?.connected:!!svc(id).conn;
+let SP={me:null,lists:null};
+let SP_CLIENT_ID="";
+const SPLogin={timer:0, request:null, starting:false, watching:false};
+/* A usable catalog is not proof of an OAuth session. */
+const accOn=id=>id==="sp"?!!SP.me:ACC_RUST.includes(id)?!!accSt(id).st?.connected:!!svc(id).conn;
 const accErr=e=>String(e?.message||e||"");
 function accUser(id){
  if(ACC_RUST.includes(id))return accSt(id).st?.user||"";
@@ -2248,16 +2258,56 @@ async function spClientId(){
  if(!v||!v.trim())return "";
  await inv("spotify_set_client_id",{clientId:v.trim()});
  SP_CLIENT_ID=v.trim();return SP_CLIENT_ID}
+function spCheckLogin(){
+ if(!TAURI||SPLogin.starting||document.hidden)return;
+ if(SPLogin.request)return SPLogin.request;
+ clearTimeout(SPLogin.timer);
+ SPLogin.request=inv("spotify_login_status").then(async result=>{
+  const a=accSt("sp");
+  if(result?.status==="pending"){
+   SPLogin.watching=true;
+   if(a.busy!=="login"){a.busy="login";renderAccounts()}
+   return
+  }
+  const watched=SPLogin.watching;SPLogin.watching=false;a.busy="";
+  if(result?.status==="connected"&&result.account){
+   const changed=SP.me?.id!==result.account.id;
+   SP.me=result.account;
+   if(changed||watched){
+    a.lists=null;a.done=null;await initServices();
+    if(watched)toast(accountWords("Spotify подключён","Spotify connected"),2800,{icon:"check_circle"});
+   }
+  }else if(watched){
+   toast(result?.message||accountWords("Вход не завершён. Откройте настройки Spotify и попробуйте ещё раз.","Sign-in did not finish. Open Spotify settings and try again."),6500);
+  }
+  if(watched){renderAccounts();renderSrv();icons()}
+ }).catch(e=>{
+  // A reloading Android webview can briefly lose the bridge; poll again.
+  if(SPLogin.watching)console.debug("Spotify login status:",accErr(e));
+ }).finally(()=>{
+  SPLogin.request=null;
+  if(SPLogin.watching&&!document.hidden)SPLogin.timer=setTimeout(spCheckLogin,700)
+ });
+ return SPLogin.request
+}
 async function spLoginFlow(){
  if(!TAURI)return toast(t("acc.desk"));
- const a=accSt("sp");if(a.busy)return;
- a.busy="login";renderAccounts();
+ const a=accSt("sp");if(a.busy||SPLogin.starting)return;
+ a.busy="login";SPLogin.starting=true;renderAccounts();
  try{
   if(!await spClientId())return;
-  toast(t("sp.browser"));
-  SP.me=await inv("spotify_login");await initServices();
- }catch(e){toast(accErr(e),5200)}
- finally{a.busy="";renderAccounts();renderSrv();icons()}}
+  await inv("spotify_login");
+  SPLogin.watching=true;
+  toast(accountWords("Завершите вход в браузере на этом устройстве, затем вернитесь в Meowave.","Finish sign-in in the browser on this device, then return to Meowave."),6500);
+ }catch(e){toast(accErr(e),6500)}
+ finally{
+  SPLogin.starting=false;
+  if(!SPLogin.watching){a.busy="";renderAccounts()}
+  spCheckLogin()
+ }}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)spCheckLogin()});
+window.addEventListener("focus",()=>spCheckLogin());
+window.addEventListener("pageshow",()=>spCheckLogin());
 async function accLogin(id){
  if(id==="sp")return spLoginFlow();
  if(!TAURI)return toast(t("acc.desk"));
@@ -2281,6 +2331,7 @@ async function accRefresh(id){
  try{accSt(id).st=await inv("acc_status",{service:id})}catch(_){}
  renderAccounts()}
 function accRefreshAll(){
+ spCheckLogin();
  ACC_RUST.forEach(accRefresh);
  if(TAURI&&svc("sp").conn&&!SP.me)inv("spotify_me").then(m=>{if(m){SP.me=m;renderAccounts()}}).catch(()=>{})}
 document.addEventListener("click",e=>{
@@ -3410,7 +3461,18 @@ function initComfortUI(){
      play and pause point by point.
    - Everything inside uses the player font (Settings -> font), not only the
      lyrics. */
-const FPX={key:null,lySig:"",art:null,morphT:-1,morphRaf:0,titleKey:""};
+const FPX={key:null,lySig:"",art:null,morphT:-1,morphRaf:0,titleKey:"",lyScroll:null,qScroll:null};
+const fpLinux=()=>document.documentElement.dataset.os==="linux";
+const fpLyVisible=()=>fp.dataset.open==="true"&&S.fpMode==="lyric"&&S.x.fpPane!=="queue";
+function fpxRememberPane(x=document.querySelector("#fpc .fpx")){
+ if(x?.dataset.layout!=="lyrics")return;
+ if(x.dataset.pane==="queue"){
+  const list=x.querySelector(".fpq-list");
+  if(list)FPX.qScroll={key:PLAYCTX.key,top:list.scrollTop};
+ }else if(FPX.key===trackKey(S.current)){
+  const lyrics=x.querySelector("#fplyr");
+  if(lyrics&&lyrics.dataset.empty==="false")FPX.lyScroll={key:FPX.key,top:lyrics.scrollTop};
+ }}
 const fpxI=(n,sz)=>`<span class="material-symbols-rounded" aria-hidden="true"${sz?` style="font-size:${sz}px"`:""}>${n}</span>`;
 /* Both glyphs are two quads; the play triangle is split down the middle (the
    halves overlap a little so no seam shows while anti-aliased). */
@@ -3606,7 +3668,7 @@ function fpxIsland(){
    changes, so a pause, a seek or a favourite does not reset it. */
 function fpxLySig(tr){
  const L=lyricsFor(tr);
- return trackKey(tr)+"|"+lyricRevision+"|"+(L?`${L.state}|${L.source||""}|${L.synced?1:0}|${L.lines?.length||0}|${L.lines?.[0]?.text||""}`:"none")}
+ return trackKey(tr)+"|"+LANG+"|"+lyricRevision+"|"+(L?`${L.state}|${L.source||""}|${L.synced?1:0}|${L.lines?.length||0}|${L.lines?.[0]?.text||""}`:"none")}
 
 function fpxLayout(animate){
  const x=document.querySelector("#fpc .fpx");if(!x)return;
@@ -3617,7 +3679,11 @@ function fpxLayout(animate){
  const changed=x.dataset.layout!==layout;
  if(!changed&&x.dataset.pane===pane)return false;
  const panel=x.querySelector(".fpx-panel");
- const before=animate&&changed&&!RM?{cover:window.MWFX?.cover.rect(),panel:panel?.getBoundingClientRect()}:null;
+ // Capture scroll before display:none; some webviews return zero afterwards.
+ if(fp.dataset.open==="true")fpxRememberPane(x);
+ // WebKitGTK can repaint the blurred background for both the cover spring
+ // and the panel FLIP. On Linux use a single short opacity reveal instead.
+ const before=animate&&changed&&!RM&&!fpLinux()?{cover:window.MWFX?.cover.rect(),panel:panel?.getBoundingClientRect()}:null;
  x.dataset.layout=layout;x.dataset.pane=pane;
  if(before){
   if(before.cover)window.MWFX?.cover.flyFrom(before.cover,{k:200,c:21});
@@ -3630,9 +3696,25 @@ function fpxLayout(animate){
 
 function fpxSide(force){
  const x=document.querySelector("#fpc .fpx");if(!x||x.dataset.layout!=="lyrics")return;
- if(x.dataset.pane==="queue"){renderFPBody();return}
+ if(x.dataset.pane==="queue"){
+  renderFPBody();
+  if(force&&FPX.qScroll?.key===PLAYCTX.key){
+   const list=x.querySelector(".fpq-list");if(list)list.scrollTop=FPX.qScroll.top;
+  }
+  return
+ }
  const sig=fpxLySig(S.current);
- if(force||sig!==FPX.lySig){FPX.lySig=sig;renderLyricSheet()}}
+ const changed=sig!==FPX.lySig;
+ if(changed){FPX.lySig=sig;renderLyricSheet()}
+ if(force){
+  const el=x.querySelector("#fplyr");
+  const keep=FPX.lyScroll?.key===FPX.key?FPX.lyScroll.top:null;
+  if(keep!==null&&el){
+   el.scrollTop=keep;
+   // A manual reading position wins briefly, just like wheel scrolling.
+   lyUserScroll=performance.now();
+  }
+ }}
 
 function renderFP(){
  const tr=S.current;
@@ -3666,8 +3748,8 @@ function renderFP(){
  fpxMorph(S.playing,built||!fpOpen);
  fpc.dataset.playing=S.playing?"true":"false";
  fpc.dataset.zoom=S.fpZoom||"normal";
- if(swapped)FPX.lySig="";
- fpxSide(layoutChanged&&S.x.fpPane!=="queue"&&!FPX.lySig);
+ if(swapped){FPX.lySig="";FPX.lyScroll=null}
+ fpxSide(layoutChanged);
  fpxIsland();
  updateSpButtons();
  applyLyVars();
@@ -3751,14 +3833,23 @@ function renderFPBody(){
  const x=document.querySelector("#fpc .fpx");
  if(!x||x.dataset.layout!=="lyrics"||x.dataset.pane!=="queue")return;
  const cur=S.current,ru=LANG==="ru";
- const keep=el.querySelector(".fpq-list")?.scrollTop||0;
- const head=`<div class="fpq-head"><div><b>${esc(t("queue"))}</b><small>${esc(t("q.from"))}: ${esc(ctxName(PLAYCTX.key))}</small></div>${queue.length?`<button class="fpx-chip" id="qclr">${fpxI("clear_all",16)}${esc(t("q.clear"))}</button>`:""}</div>`;
+ const currentScroll=el.querySelector(".fpq-list")?.scrollTop;
+ const keep=FPX.qScroll?.key===PLAYCTX.key?currentScroll||FPX.qScroll.top:currentScroll||0;
+ // An unchanged queue needs no row remount (and no repeat animations or
+ // loss of keyboard focus). Include everything that the view renders.
+ const list=queue.slice(0,300);
+ const fields=q=>q?[q.id,q.s,q.t,q.a,q.art,q.l1,q.l2,q.d,q.mode]:null;
+ const context=ctxName(PLAYCTX.key);
+ const sig=JSON.stringify([LANG,PLAYCTX.key,context,fields(cur),list.map(fields)]);
+ if(el._queueSignature===sig)return;
+ el._queueSignature=sig;
+ const head=`<div class="fpq-head"><div><b>${esc(t("queue"))}</b><small>${esc(t("q.from"))}: ${esc(context)}</small></div>${list.length?`<button class="fpx-chip" id="qclr">${fpxI("clear_all",16)}${esc(t("q.clear"))}</button>`:""}</div>`;
  const now=cur&&cur.mode!=="empty"?`<div class="fpq-now"><div class="fpq-art" ${coverStyle(cur.art,cur.l1,cur.l2)}></div><span class="fpq-tx"><small>${esc(t("now"))}</small><b>${esc(cur.t||"")}</b><em>${esc(cur.a||"")}</em></span><span class="fpq-eq" aria-hidden="true"><i></i><i></i><i></i></span></div>`:"";
- const rows=queue.slice(0,300).map((q,i)=>`<div class="q fpq-row" data-track="${esc(q.id)}" data-svc="${esc(q.s)}" style="--i:${Math.min(i,14)}">
+ const rows=list.map((q,i)=>`<div class="q fpq-row" data-track="${esc(q.id)}" data-svc="${esc(q.s)}" style="--i:${Math.min(i,14)}">
   <div class="fpq-art" ${coverStyle(q.art,q.l1,q.l2)}></div><span class="fpq-tx"><b>${esc(q.t||"")}</b><em>${esc(q.a||"")}</em></span>
   <i class="fpq-d">${q.d?fmt(q.d):""}</i>
   <button class="qrm" data-qrm="${esc(q.id)}" data-qsvc="${esc(q.s)}" aria-label="${esc(t("q.rm"))}" title="${esc(t("q.rm"))}">${fpxI("close",16)}</button></div>`).join("");
- el.innerHTML=head+now+(queue.length?`<div class="qlist fpq-list" data-listctx="queue">${rows}</div>`
+ el.innerHTML=head+now+(list.length?`<div class="qlist fpq-list" data-listctx="queue">${rows}</div>`
   :`<div class="fpq-empty">${fpxI("queue_music",28)}<p>${esc(t("q.none"))}</p></div>`);
  const l=el.querySelector(".fpq-list");if(l&&keep)l.scrollTop=keep;
  document.getElementById("qclr")?.addEventListener("click",()=>{queue=[];renderFPBody();toast(ru?"Очередь очищена":"Queue cleared")})}
@@ -4201,8 +4292,8 @@ function lyricsDurCheck(){
 let lyLast=-1;
 function syncLyrics(force){
  const L=lyricsFor(S.current);
- const isFpLyric=fp.dataset.open==="true"&&S.fpMode==="lyric";
- const box=isFpLyric?document.getElementById("fplyr"):(document.getElementById("lyr")||document.getElementById("fplyr"));
+ const isFpLyric=fpLyVisible();
+ const box=document.getElementById(isFpLyric?"fplyr":"lyr");
  if(!L?.lines?.length||!box)return;
  if(!L.synced){if(force)lyLast=-1;return}
 
@@ -4262,7 +4353,7 @@ function syncLyrics(force){
   const want=sc.scrollTop+delta-(sc.clientHeight*0.42)+(cur.offsetHeight/2);
   const to=Math.max(0,Math.min(want,sc.scrollHeight-sc.clientHeight));
   if(Math.abs(sc.scrollTop-to)>2){
-   sc.scrollTo({top:to,behavior:force?"auto":"smooth"});
+   sc.scrollTo({top:to,behavior:force||matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   }
  }
 }
@@ -6011,7 +6102,7 @@ function syncFPSettingsUI(){
  fpSwPaint("fp-drift-sw",X.shrink!==false);
  fpSwPaint("fp-wobble-sw",!!X.beat);
  fpSwPaint("fp-idle-sw",X.idle!==false);
- for(const id of ["fp-font-select","ly-font-select"]){const s=document.getElementById(id);if(s)s.value=S.ly.font||""}
+ for(const id of ["fp-font-select","ly-font-select"]){const s=document.getElementById(id);if(s){s.value=S.ly.font||"";window.MWChoice?.sync(s)}}
  fpWallUI();
  clipState(CLIP.state)}
 let saveT=0;
@@ -7299,7 +7390,7 @@ async function pickLocal(){
   fileInp.click();
  };
 
- if(!TAURI){
+ if(!TAURI||isAndroidNative()){
   useHtmlPicker();
   return;
  }
@@ -8805,10 +8896,18 @@ async function removeFromPlaylist(pid,tr){
 
 /* Downloads go through Rust: the service URLs are signed and short-lived, and
    opening one in a browser window was never what the user meant. */
+/* Android file pickers return content://, which Rust std::fs cannot open. */
+function isAndroidNative(){return TAURI&&document.documentElement.dataset.os==="android"}
 /* Download settings. */
 function renderDlSettings(){
  const d=document.getElementById("dl-dir");
- if(d)d.textContent=S.dlDir||t("dl.dir.none");
+ if(d)d.textContent=isAndroidNative()?dlCopy("Загрузки приложения","App downloads"):S.dlDir||t("dl.dir.none");
+ if(isAndroidNative()){
+  const info=document.querySelector('[data-i18n="dl.s"]');
+  if(info)info.textContent=dlCopy("Оригиналы хранятся в приложении и удаляются вместе с ним.","Original files stay in the app and are removed if you uninstall it.");
+  const loc=document.querySelector('[data-i18n="loc.s"]');
+  if(loc)loc.textContent=dlCopy("Выбранные на телефоне файлы доступны до закрытия приложения.","Files picked on your phone are available until you close the app.");
+ }
  [["dl-ask","dlAsk"],["dl-autofav","dlAutoFav"],["dl-autopl","dlAutoPl"],["dl-play","dlPlay"]].forEach(([id,key])=>{
   const el=document.getElementById(id);
   if(el)el.setAttribute("aria-pressed",!!S[key])});
@@ -8827,7 +8926,10 @@ function renderDlSettings(){
 let HAS_FFMPEG=null;
 async function checkFfmpeg(){
  if(!TAURI)return;
- try{HAS_FFMPEG=await inv("has_ffmpeg")}catch(e){HAS_FFMPEG=false}
+ if(isAndroidNative()){
+  S.dlDir="";S.dlAsk=false;HAS_FFMPEG=false;
+  await pickDownloadDir();
+ }else try{HAS_FFMPEG=await inv("has_ffmpeg")}catch(e){HAS_FFMPEG=false}
  renderDlSettings()}
 
 document.getElementById("dl-pick")?.addEventListener("click",pickDownloadDir);
@@ -8870,6 +8972,13 @@ document.getElementById("mem-btn")?.addEventListener("click",async()=>{
    setting with an explicit "ask every time" option. */
 async function pickDownloadDir(){
  if(!TAURI)return null;
+ if(isAndroidNative()){
+  try{
+   const dir=await inv("private_download_dir");
+   if(!dir)return null;
+   S.dlDir=dir;S.dlAsk=false;renderDlSettings();return dir;
+  }catch(_){toast(dlCopy("Хранилище приложения недоступно","App storage is unavailable"));return null}
+ }
  const dlg=dlgApi();
  if(!dlg?.open){toast(t("loc.nodlg"));return null}
  try{
@@ -9110,11 +9219,13 @@ function dlAskFormat(tr,src,fx){
   syncRate();
  }
  function syncRate(){
-  rate.closest("label").hidden=format.value!=="mp3";
+  rate.closest(".download-field").hidden=format.value!=="mp3";
+  for(const select of [q,format,rate])window.MWChoice?.sync(select);
   const notes=[];
   if(+q.value===2)notes.push(dlCopy("Если источник не отдаст нативный FLAC, загрузка остановится.","The download stops if the source cannot supply native FLAC."));
   if(format.value==="mp3")notes.push(dlCopy("Битрейт относится к экспортируемому MP3 и не улучшает исходный звук.","The bitrate applies to the exported MP3; it does not improve the source."));
-  if(!HAS_FFMPEG)notes.push(dlCopy("Для конвертации нужен FFmpeg. Оригинал скачивается без него.","Install FFmpeg to convert. Original files do not need it."));
+  if(isAndroidNative())notes.push(dlCopy("Оригинал сохранится в приложении: Фонотека → Файлы. Перекодирование на телефоне недоступно.","Saved in this app under Library → Files. Conversion isn't available on this phone."));
+  else if(!HAS_FFMPEG)notes.push(dlCopy("Для конвертации нужен FFmpeg. Оригинал скачивается без него.","Install FFmpeg to convert. Original files do not need it."));
   d.querySelector("[data-dl-note]").textContent=notes.join(" ");
  }
  syncFormat();
@@ -12279,7 +12390,8 @@ function initSearchReveal(){
   "Нервы — Батареи",
   "Miyagi & Эндшпиль — I Got Love"
  ];
- const phrasesNow=()=>LANG==="en"?PHRASES_EN:PHRASES_RU;
+ const compactSearch=document.documentElement.hasAttribute("data-mobile");
+ const phrasesNow=()=>compactSearch?[LANG==="en"?"Search music":"Поиск музыки"]:LANG==="en"?PHRASES_EN:PHRASES_RU;
 
  let phraseIdx=0;
  let progress=0; // 0.0 to 1.0
@@ -12315,7 +12427,7 @@ function initSearchReveal(){
  }
 
  function startFlowAnimation(){
-  if(rafId || BOOT.reduce) return;
+  if(rafId || BOOT.reduce || compactSearch) return;
   lastTime=performance.now();
   rafId=requestAnimationFrame(frame);
  }
@@ -12373,6 +12485,7 @@ function initSearchReveal(){
  q.addEventListener("blur",()=>{if(!q.value)setVis(true)});
  q.addEventListener("input",()=>{
   if(clearBtn)clearBtn.classList.toggle("visible",q.value.length>0);
+  setVis(!q.value&&document.activeElement!==q);
  });
  if(clearBtn){
   clearBtn.addEventListener("click",()=>{
@@ -12388,7 +12501,8 @@ function initSearchReveal(){
   else startFlowAnimation();
  });
 
- if(BOOT.reduce){
+ if(compactSearch)new MutationObserver(stopFlowAnimation).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+ if(BOOT.reduce||compactSearch){
   stopFlowAnimation();
  } else {
   setFlowContent(phrasesNow()[0], 0);
@@ -12420,7 +12534,7 @@ function paintLyPanel(){
  cov.value=S.ly.cov;on("ly-cov-v").textContent=S.ly.cov+"px";
  gap.value=S.ly.gap;on("ly-gap-v").textContent=S.ly.gap+"px";
  const fsel=on("ly-font-select");
- if(fsel)fsel.value=S.ly.font||"";
+ if(fsel){fsel.value=S.ly.font||"";window.MWChoice?.sync(fsel)}
 }
 ["ly-size","ly-weight","ly-glow","ly-cov","ly-gap"].forEach(id=>{
  const el=document.getElementById(id);if(!el)return;
@@ -12760,8 +12874,6 @@ Promise.race([
    and the webview has no Widevine, so tracks are imported by name and matched
    to a playable source. */
 
-let SP={me:null,lists:null};
-let SP_CLIENT_ID="";
 async function renderSpotify(){
  const panel=document.getElementById("sppanel"),body=document.getElementById("spbody");
  if(!panel)return;
@@ -13110,7 +13222,7 @@ function initUIFont(){
  const stored=localStorage.getItem("meowave_ui_font")||"";
  if(stored){
   document.documentElement.style.setProperty("--app-font", stored);
-  if(sel)sel.value=stored.replace(/^'([^']+)',.*$/, "$1");
+  if(sel){sel.value=stored.replace(/^'([^']+)',.*$/, "$1");window.MWChoice?.sync(sel)}
  }
  if(sel){
   sel.addEventListener("change",()=>{

@@ -360,6 +360,15 @@ fn protect_system_dir(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Android's document picker returns content URIs, not ordinary paths.
+/// Keep offline files in the application's own files directory instead.
+#[tauri::command]
+pub fn private_download_dir() -> Result<String, String> {
+    let dir = crate::paths::root()?.join("Downloads");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot prepare download folder: {e}"))?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
 /// Quality and the output encoding are independent. In particular, producing
 /// FLAC bytes from an MP3 is not a lossless *source*.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -653,13 +662,16 @@ fn ffmpeg_bin() -> Option<std::path::PathBuf> {
 
 fn ffmpeg_executable(path: &std::path::Path) -> bool {
     let Ok(meta) = path.metadata() else { return false };
-    if !meta.is_file() || meta.len() == 0 { return false; }
+    let available = meta.is_file() && meta.len() > 0;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        if meta.permissions().mode() & 0o111 == 0 { return false; }
+        available && meta.permissions().mode() & 0o111 != 0
     }
-    true
+    #[cfg(not(unix))]
+    {
+        available
+    }
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -827,6 +839,18 @@ mod tests {
         assert_eq!(download_extension("audio/aac"), Some("aac"));
         assert_eq!(download_extension("audio/mp4; codecs=mp4a.40.2"), Some("m4a"));
         assert_eq!(download_extension("text/html"), None);
+    }
+
+    #[test]
+    fn empty_ffmpeg_placeholder_is_not_an_encoder() {
+        let path = std::env::temp_dir().join(format!(
+            "meowave-empty-ffmpeg-{}-{}",
+            std::process::id(), rand::random::<u64>()
+        ));
+        let placeholder = std::fs::File::create_new(&path).unwrap();
+        drop(placeholder);
+        assert!(!ffmpeg_executable(&path));
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

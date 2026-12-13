@@ -4736,6 +4736,16 @@ html[data-lite] #fplyr.lyr-big{-webkit-mask-image:none;mask-image:none}
 .hsheet[data-drag="1"]{transition:none}
 .hs-grip{position:relative;flex:none;display:flex;align-items:center;gap:12px;height:var(--hs-peek);padding:4px 10px 0 20px;
   cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:28px 28px 0 0}
+.hs-grip{touch-action:auto}
+.hs-toggle{display:flex;align-items:center;gap:8px;align-self:stretch;min-width:0;cursor:grab;
+ color:var(--text);touch-action:pan-x pinch-zoom;border-radius:20px;white-space:nowrap}
+.hs-toggle:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
+.hs-hint{color:var(--mute);font-size:.77rem;font-weight:450}
+.hsheet[data-open="true"] .hs-hint{display:none}
+@media (max-width:680px){.hsheet[data-open="false"] .hs-tabs{visibility:hidden;pointer-events:none}}
+#v-home{touch-action:pan-x pinch-zoom}
+html[data-hs="open"] #v-home{touch-action:auto}
+@media (max-width:380px){.hs-toggle{gap:4px}.hs-hint{font-size:.67rem}}
 .hs-grip::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--text);opacity:0;pointer-events:none;transition:opacity .2s var(--e)}
 .hsheet:not([data-open="true"]) .hs-grip:hover::after{opacity:.04}
 .hsheet[data-drag="1"] .hs-grip{cursor:grabbing}
@@ -6508,3 +6518,33 @@ html[data-theme="dark"][data-coverbg="on"]:not([data-wall]) .main{--text:#fff;--
 html[data-coverbg="on"]:not([data-wall]) .main .panel.pane{background:rgb(255 255 255/.06);border-color:rgb(255 255 255/.08);
   -webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-theme="light"][data-coverbg="on"]:not([data-wall]) .main .panel.pane{background:rgb(255 255 255/.5);border-color:rgb(255 255 255/.7)}
+
+/* WebKitGTK: a single, short pane fade on Linux. Avoid an independent layer
+   per queue row, a mask over growing scroll content and animated blur. */
+html[data-os="linux"] .fp .fpx[data-layout="lyrics"] .fpx-side,
+html[data-os="linux"] .fp .fpx[data-layout="lyrics"][data-pane="lyrics"] #fplyr,
+html[data-os="linux"] .fp #fpq,
+html[data-os="linux"] .fp .fpq-row { animation:none; }
+html[data-os="linux"] .fp .fpx[data-layout="lyrics"][data-pane="lyrics"] #fplyr,
+html[data-os="linux"] .fp .fpx[data-layout="lyrics"][data-pane="queue"] #fpq {
+  animation:fpLinuxPane .14s ease-out both;
+}
+@keyframes fpLinuxPane { from {opacity:.72} to {opacity:1} }
+html[data-os="linux"] .fp :is(#fplyr.lyr-big,.fpq-list) {
+  mask-image:none;
+  -webkit-mask-image:none;
+}
+html[data-os="linux"] .fp #fplyr p,
+html[data-os="linux"] .fp #fplyr p[data-near] {
+  filter:none;
+  transition:none;
+}
+html[data-os="linux"] .fp #fplyr p[data-on="true"] { transform:none; }
+html[data-os="linux"] .fp .fpq-row {
+  content-visibility:auto;
+  contain-intrinsic-block-size:46px;
+}
+html[data-os="linux"] .fp .fp-grain { display:none; }
+@media(prefers-reduced-motion:reduce) {
+  html[data-os="linux"] .fp :is(#fplyr,#fpq) { animation:none!important; }
+}

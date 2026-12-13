@@ -13,6 +13,9 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "dist").resolve()
+screens = Path(os.environ["MEOWAVE_CHOICE_SCREENSHOTS"]) if "MEOWAVE_CHOICE_SCREENSHOTS" in os.environ else None
+if screens:
+    screens.mkdir(parents=True, exist_ok=True)
 
 
 def serve(route):
@@ -35,7 +38,7 @@ with sync_playwright() as pw:
         executable_path=chrome, headless=True,
         args=["--disable-gpu", "--mute-audio", "--disable-background-networking"],
     )
-    for size in [(1366, 840), (390, 844)]:
+    for size in [(1366, 840), (390, 844), (320, 570)]:
         ctx = browser.new_context(viewport=dict(zip(("width", "height"), size)), service_workers="block")
         ctx.route("**/*", serve)
         p = ctx.new_page()
@@ -75,6 +78,27 @@ with sync_playwright() as pw:
         fmt = dialog.locator("[name=file-format]")
         rate = dialog.locator("[name=bitrate]")
         submit = dialog.locator("[data-dl-ok]")
+        picker = p.locator("#choice-sheet")
+
+        def trigger(key):
+            return p.locator(f'[data-choice-trigger="{key}"]')
+
+        def open_choice(key, keyboard=False):
+            opener = trigger(key)
+            if keyboard:
+                opener.press("ArrowDown")
+            else:
+                opener.click()
+            picker.wait_for(state="visible")
+            assert opener.get_attribute("aria-expanded") == "true"
+            fit = picker.evaluate("(d)=>{const r=d.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight+.1}")
+            assert fit
+
+        def choose(key, label):
+            open_choice(key)
+            picker.get_by_role("option", name=label, exact=True).click()
+            picker.wait_for(state="hidden")
+            assert p.evaluate("document.activeElement.dataset.choiceTrigger") == key
 
         def open_track(var, action="dl"):
             p.evaluate("(name)=>openDownload(window[name])", var)
@@ -84,7 +108,7 @@ with sync_playwright() as pw:
         open_track("ymTrack")
         assert q.input_value() == "2"
         assert fmt.input_value() == "original"
-        assert not rate.is_visible()
+        assert not trigger("bitrate").is_visible()
         assert "FLAC" in dialog.locator("[data-dl-note]").inner_text()
         submit.click()
         p.wait_for_function("downloadCalls.length === 1 && offId(ymTrack) === 'local-fixture-file'")
@@ -98,8 +122,15 @@ with sync_playwright() as pw:
         assert q.input_value() == "1"
         assert q.locator("option[value='2']").count() == 0
         assert fmt.locator("option[value=flac]").count() == 0
-        fmt.select_option("mp3")
-        rate.select_option("320")
+        open_choice("file-format", keyboard=True)
+        assert p.evaluate("document.activeElement.getAttribute('aria-selected')") == "true"
+        if screens:
+            p.screenshot(path=screens / f"download-{size[0]}.png", animations="disabled")
+        p.keyboard.press("End")
+        p.keyboard.press("Enter")
+        picker.wait_for(state="hidden")
+        assert fmt.input_value() == "mp3"
+        choose("bitrate", "320 kbps")
         submit.click()
         p.wait_for_function("downloadCalls.length === 2")
         cmd, args = p.evaluate("downloadCalls[1]")
@@ -108,13 +139,20 @@ with sync_playwright() as pw:
 
         open_track("ymTrack", "dlfx")
         assert fmt.locator("option[value=original]").count() == 0
-        fmt.select_option("flac")
-        assert not rate.is_visible()
+        choose("file-format", "FLAC")
+        assert not trigger("bitrate").is_visible()
+        open_choice("file-format", keyboard=True)
+        p.keyboard.press("Home")
+        p.keyboard.press("Escape")
+        picker.wait_for(state="hidden")
+        assert dialog.is_visible()
+        assert fmt.input_value() == "flac"
+        assert p.evaluate("document.activeElement.dataset.choiceTrigger") == "file-format"
         dialog.press("Escape")
         dialog.wait_for(state="hidden")
         assert p.evaluate("downloadCalls.length") == 2
         open_track("ymTrack", "dlfx")
-        fmt.select_option("flac")
+        choose("file-format", "FLAC")
         submit.click()
         p.wait_for_function("downloadCalls.length === 3")
         cmd, args = p.evaluate("downloadCalls[2]")
@@ -127,6 +165,22 @@ with sync_playwright() as pw:
         assert fmt.input_value() == "original"
         dialog.locator("[data-dl-cancel]").click()
 
-        print(json.dumps({"viewport": size, "download_cases": "passed"}))
+        p.evaluate("()=>openSettings('look')")
+        if screens:
+            open_choice("ly-font-select")
+            p.screenshot(path=screens / f"font-{size[0]}.png", animations="disabled")
+            p.keyboard.press("Escape")
+            picker.wait_for(state="hidden")
+        choose("ly-font-select", "Manrope")
+        assert p.evaluate("S.ly.font") == "Manrope"
+        assert "Manrope" in trigger("fp-font-select").text_content()
+        choose("ui-font-select", "JetBrains Mono")
+        assert "JetBrains Mono" in p.evaluate("localStorage.meowave_ui_font")
+        p.evaluate("()=>{closeSettings(true);openFP();fpSettings(true)}")
+        choose("fp-font-select", "Roboto")
+        assert p.evaluate("S.ly.font") == "Roboto"
+        assert "Roboto" in trigger("ly-font-select").text_content()
+        assert p.locator("#fp-settings-popover").is_visible()
+        print(json.dumps({"viewport": size, "download_and_font_cases": "passed"}))
         ctx.close()
     browser.close()

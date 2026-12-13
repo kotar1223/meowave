@@ -194,3 +194,114 @@ html[data-mobile][data-orient="port"] .hero #wv-tune>span:last-child{display:non
 html[data-mobile] .hs-title>span:last-child{display:inline}
 html[data-mobile] .hsheet .hs-tabs{display:none}
 html[data-mobile] .hsheet[data-open="true"] .hs-tabs{display:flex}
+
+/* Compact density on portrait phones. Tighten the gaps and artwork before
+   shrinking text or tap areas. Keep the existing collection drawer intact. */
+html[data-mobile][data-orient="port"] .main{padding:6px 6px 0;min-width:0}
+html[data-mobile][data-orient="port"] .main>.top{gap:6px;padding-bottom:5px}
+html[data-mobile][data-orient="port"] .main>.top>.search,
+html[data-mobile][data-orient="port"] #srv-dd-btn{height:44px;min-height:44px}
+html[data-mobile][data-orient="port"] #srv-dd-btn{width:44px}
+html[data-mobile][data-orient="port"] #search-clear{width:44px;height:44px}
+html[data-mobile][data-orient="port"] .main .view .vh{min-height:36px;padding:4px 2px 8px;gap:8px}
+html[data-mobile][data-orient="port"] .main .view .vh h2{font-size:1.26rem}
+html[data-mobile][data-orient="port"] .rail{height:calc(50px + var(--m-sb));min-height:0;padding:0 0 var(--m-sb)}
+html[data-mobile][data-orient="port"] .rail .rail-group{gap:0}
+html[data-mobile][data-orient="port"] .rail .navbtn{min-height:48px;min-width:44px;gap:1px}
+html[data-mobile][data-orient="port"] .rail .navbtn .nav-icon-box{width:min(44px,100%);height:26px}
+html[data-mobile][data-orient="port"] .rail .navbtn .material-symbols-rounded{font-size:21px!important}
+html[data-mobile][data-orient="port"] .rail .navbtn span[data-i18n]{font-size:.64rem;line-height:1.05}
+html[data-mobile][data-orient="port"] .rail .rail-group-extra .navbtn span[data-i18n]{
+  white-space:normal;overflow-wrap:anywhere;display:block;text-align:center;padding:0 1px}
+html[data-mobile][data-orient="port"] .bar{padding:4px 6px 1px}
+html[data-mobile][data-orient="port"] .barmain{padding-top:2px;gap:4px}
+html[data-mobile][data-orient="port"] .barmain .ctrls{gap:1px}
+html[data-mobile][data-orient="port"] .barmain .play{width:44px!important;height:44px!important}
+html[data-mobile][data-orient="port"] .np .art{width:36px;height:36px}
+html[data-mobile][data-orient="port"] .np{min-width:0;gap:7px}
+html[data-mobile][data-orient="port"] .np .meta b,
+html[data-mobile][data-orient="port"] .row .meta b{font-size:.89rem}
+html[data-mobile][data-orient="port"] .np .meta span,
+html[data-mobile][data-orient="port"] .row .meta span{font-size:.77rem}
+html[data-mobile][data-orient="port"] .main .view .row{min-height:50px;gap:6px;padding:2px 3px}
+html[data-mobile][data-orient="port"] .row .art{width:34px;height:34px}
+html[data-mobile][data-orient="port"] .row :is(.heart,.rem){width:44px;height:44px;flex-shrink:0}
+html[data-mobile][data-orient="port"] .s-scope>button{min-height:44px}
+html[data-mobile][data-orient="port"] #libtabs{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:0;margin:0 0 8px;overflow:visible}
+html[data-mobile][data-orient="port"] #libtabs button{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  min-width:0;min-height:48px;gap:2px;padding:2px 1px 5px;
+  font-size:clamp(.61rem,2.52vw,.73rem);line-height:1.12;white-space:normal;text-align:center;overflow-wrap:anywhere}
+html[data-mobile][data-orient="port"] #libtabs button .material-symbols-rounded{font-size:17px}
+html[data-mobile][data-orient="port"] #libbody :is(.btn,.m3b,.primary){min-height:44px}
+html[data-mobile][data-orient="port"] .m-hero-art{
+  flex:0 0 auto;width:min(59vw,33dvh,230px);min-height:0;max-height:none;
+  margin:4px auto 10px;border-radius:20px}
+html[data-mobile][data-orient="port"] .m-hero-art[data-empty="true"]::after{font-size:42px}
+html[data-mobile][data-orient="port"] .hero h1{font-size:clamp(1.34rem,6.45vw,1.8rem);flex-shrink:0}
+html[data-mobile][data-orient="port"] .hero p{font-size:.86rem;flex-shrink:0}
+html[data-mobile][data-orient="port"] .hero .row2{gap:7px;margin-top:10px;flex-shrink:0}
+html[data-mobile][data-orient="port"] .hero .hero-go{
+  height:auto;min-height:44px;min-width:0;padding:6px 9px;font-size:.92rem;line-height:1.18}
+html[data-mobile][data-orient="port"] .hero .hero-go>span:last-child{white-space:normal}
+html[data-mobile][data-orient="port"] .hero :is(#wv-tune,#hero-skip){width:44px;height:44px;min-height:44px}
+
+html[data-mobile][data-orient="port"] #fpc .fpx[data-layout="stage"]{
+  --cov:min(68vw,290px,max(94px,calc(100dvh - var(--m-st) - var(--m-sb) - 332px)))}
+html[data-mobile][data-orient="port"] .fpx[data-layout="stage"] .fpx-body{gap:clamp(8px,2dvh,18px)}
+html[data-mobile][data-orient="port"] .fpx-body{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px))}
+html[data-mobile][data-orient="port"] .fpx-title{font-size:1.18rem}
+html[data-mobile][data-orient="port"] .fpx-panel{gap:8px}
+html[data-mobile][data-orient="port"] .fpx :is(.fpx-tb,.fpx-like,.fpx-more){width:44px;height:44px}
+html[data-mobile][data-orient="port"] .fpx-play{width:56px;height:56px}
+html[data-mobile][data-orient="port"] .fpx-play svg{width:25px;height:25px}
+html[data-mobile][data-orient="port"] #fpc[data-playing="true"] .fpx-play{border-radius:18px}
+html[data-mobile][data-orient="port"] .fpx[data-layout="lyrics"] .fpx-transport{transform:none;margin-top:0}
+html[data-mobile][data-orient="port"] #fplyr p{font-size:clamp(19px,6.1vw,28px)}
+html[data-mobile][data-orient="port"] .mfp-tabs{height:50px;padding:3px;left:12px;right:12px;bottom:max(8px,var(--m-sb))}
+html[data-mobile][data-orient="port"] .mfp-tabs button{min-height:44px}
+html[data-mobile][data-orient="port"] .mfp-tabs>i{top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3)}
+
+html[data-mobile][data-orient="port"] #setov .setov-side{padding:max(4px,var(--m-st)) 6px 3px;gap:3px}
+html[data-mobile][data-orient="port"] #setov .setov-search{height:44px}
+html[data-mobile][data-orient="port"] #setov #settabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:0;overflow:visible}
+html[data-mobile][data-orient="port"] #setov #settabs button{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+  width:100%;min-width:0;min-height:44px;padding:2px 1px;
+  font-size:clamp(.59rem,2.4vw,.73rem);line-height:1.12;text-align:center;white-space:normal;overflow-wrap:anywhere}
+html[data-mobile][data-orient="port"] #setov #settabs button .material-symbols-rounded{font-size:17px}
+html[data-mobile][data-orient="port"] #setov .setov-head{margin:0;padding:0 8px 0 12px;min-height:44px}
+html[data-mobile][data-orient="port"] #setov .setov-head button{width:44px;height:44px}
+html[data-mobile][data-orient="port"] #setov .setov-body{padding:2px 8px calc(12px + var(--m-sb));overflow-wrap:anywhere}
+html[data-mobile][data-orient="port"] #setov .setov-body>.stab>.panel{padding:10px}
+html[data-mobile][data-orient="port"] #setov :is(.acc-act,.acc-foot){flex-wrap:wrap}
+html[data-mobile][data-orient="port"] #setov .acc-act{padding-inline-start:0}
+html[data-mobile][data-orient="port"] #setov :is(.acc-act,.acc-foot) .btn{min-height:44px}
+html[data-mobile][data-orient="port"] #setov .acc-meta small>span{white-space:normal;overflow:visible;text-overflow:clip}
+html[data-mobile][data-orient="port"] #setov .setov-body .seg{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+html[data-mobile][data-orient="port"] #setov .setov-body .field{gap:7px;padding-block:9px}
+html[data-mobile][data-orient="port"] #setov .field:has(> :is(.sw,input[type="range"]))>div:first-child{flex:1 1 124px}
+html[data-mobile][data-orient="port"] #setov .field>input[type="range"]{flex:0 1 min(36%,130px);min-width:84px;min-height:36px}
+html[data-mobile][data-orient="port"] #setov .field>.sw{position:relative}
+html[data-mobile][data-orient="port"] #setov .field>.sw::before{content:"";position:absolute;inset:-9px 0}
+html[data-mobile][data-orient="port"] :is(.rail button,#libtabs button,.mfp-tabs button):focus-visible{
+  outline:2px solid currentColor;outline-offset:-2px}
+
+html[data-mobile][data-orient="port"] #ob{padding:max(8px,var(--m-st)) 8px max(8px,var(--m-sb))}
+html[data-mobile][data-orient="port"] #ob .ob-shell{
+  max-height:calc(100dvh - max(8px,var(--m-st)) - max(8px,var(--m-sb)));
+  padding:10px 10px 8px}
+html[data-mobile][data-orient="port"] #ob .obstep[data-on="true"]{
+  max-height:calc(100dvh - var(--m-st) - var(--m-sb) - 143px);padding-top:7px}
+html[data-mobile][data-orient="port"] #ob .obstep .lead{margin-block-end:10px}
+html[data-mobile][data-orient="port"] #ob .ob-hero{width:84px;height:84px}
+html[data-mobile][data-orient="port"] #ob .ob-orbit.o3{inset:26px}
+html[data-mobile][data-orient="port"] #ob .obnav :is(.ghost,.primary,.ob-in){min-height:44px;padding-inline:8px}
+html[data-mobile][data-orient="port"] #ob .ob-navr{min-width:0;gap:4px}
+html[data-mobile][data-orient="port"] #ob #obnext{white-space:normal;line-height:1.2}
+html[data-mobile][data-orient="port"] #ob .ob-in{min-height:44px}
+/* Native Android has an app-scoped download destination. The desktop
+   folder picker and FFmpeg controls do not operate on a content URI. */
+html[data-shell="tauri"][data-os="android"] :is(#dl-pick,#loc-addf,#dl-ff),
+html[data-shell="tauri"][data-os="android"] .field:has(> :is(#dl-ask,#dl-mode,#locfolder)){display:none}

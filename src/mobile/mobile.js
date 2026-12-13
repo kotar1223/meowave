@@ -72,7 +72,7 @@
   swipe(fp,{
    allow:e=>{
     if(e.target.closest("input,.track,#mfp-tabs,.fpset,#fp-settings-popover"))return false;
-    const sc=e.target.closest("#fplyr,#fpq");
+    const sc=e.target.closest("#fplyr,.fpq-list,#fpq");
     return !sc||sc.scrollTop<=0},
    onMove:(axis,dx,dy)=>{
     if(axis!=="y"||dy<=0||!fpc)return;

@@ -18,12 +18,13 @@ source scripts/setup-android-env.sh
 # Dependencies as package-lock.json says (Vite builds dist/, which the APK
 # embeds; tauri runs that build itself as beforeBuildCommand).
 node scripts/web.mjs deps
+node scripts/android-configure.mjs release
 tauri android build --apk "$@"
 
 out=src-tauri/gen/android/app/build/outputs/apk/universal/release
 unsigned="$out/app-universal-release-unsigned.apk"
 signed="$out/app-universal-release-signed.apk"
-[ -f "$unsigned" ] || { echo "No unsigned release APK at $unsigned — nothing to sign."; exit 0; }
+[ -f "$unsigned" ] || { echo "No unsigned release APK at $unsigned — nothing to sign." >&2; exit 1; }
 
 ks="${MEOWAVE_KEYSTORE:-src-tauri/gen/android/keystore.jks}"
 # scripts/android-rekey.sh keeps the password next to the keystore (git-ignored)
@@ -45,4 +46,5 @@ apksigner sign --ks "$ks" \
   --ks-pass env:MEOWAVE_KEYSTORE_PASSWORD \
   --key-pass env:MEOWAVE_KEY_PASSWORD \
   --out "$signed" "$unsigned"
-echo "Signed: $signed"
+apksigner verify --verbose --print-certs "$signed"
+echo "Signed and verified: $signed"

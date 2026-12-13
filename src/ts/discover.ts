@@ -63,10 +63,8 @@ interface DcYmBatch { session?: string | null; batch?: string | null; tracks?: M
 interface DcTune { open: boolean; layer: { close(): void } | null; back: HTMLElement | null; t: number }
 /** feeds_home of one service: when it came, or the request on its way */
 interface DcCache { at: number; shelves: MwShelf[]; job?: Promise<MwShelf[]> }
-/** A pull of the collections sheet by its grip. */
-interface DcDrag { y0: number; t0: number; base: number; max: number; y: number; moved: boolean; id: number }
 /** The collections sheet. */
-interface DcSheet { svc: string; cache: Map<string, DcCache>; open: boolean; drag: DcDrag | null; wheel: number }
+interface DcSheet { svc: string; cache: Map<string, DcCache>; open: boolean; }
 /** A shelf's tracks, for its play button and its track cards. */
 interface DcShelfRec { title: string; s: string; tracks: MwTrack[] }
 /** feeds_open: a collection page */
@@ -567,7 +565,7 @@ function waveReset(){
  if(waveLive())waveRetune()}
 
 /* ═════════════════════ collections sheet ═════════════════════ */
-const HS:DcSheet={svc:"",cache:new Map(),open:false,drag:null,wheel:0};
+const HS:DcSheet={svc:"",cache:new Map(),open:false};
 const CARDS=new Map<string,{c:MwCard;shelf:string|null}>(),SHELVES=new Map<string,DcShelfRec>();let CARD_N=0,SHELF_N=0;
 const KIND_IC:Record<string,string|undefined>={track:"music_note",album:"album",playlist:"queue_music",radio:"radio",chart:"leaderboard",browse:"explore",artist:"person"};
 const KIND_N:{ru:Record<string,string>;en:Record<string,string>;[lang:string]:Record<string,string>|undefined}={ru:{album:"Альбом",playlist:"Плейлист",radio:"Радио",chart:"Чарт",browse:"Подборка",artist:"Артист",track:"Трек"},
@@ -659,9 +657,12 @@ function playShelf(k:string){
  setTrack(sh.tracks[0]!,true,false,key)}
 function hsSet(open:boolean){
  const sh=$("hsheet");if(!sh)return;
- HS.open=!!open;HS.wheel=0;
+ HS.open=!!open;
+ const toggleEl=$("hs-toggle"),body=$("hs-body");
+ if(!HS.open&&body?.contains(document.activeElement))toggleEl?.focus({preventScroll:true});
+ if(body)body.inert=!HS.open;
  sh.dataset.open=String(HS.open);sh.style.removeProperty("--hs-y");
- $("hs-grip")?.setAttribute("aria-expanded",String(HS.open));
+ toggleEl?.setAttribute("aria-expanded",String(HS.open));
  if(HS.open)document.documentElement.dataset.hs="open";else delete document.documentElement.dataset.hs;
  if(HS.open){tuneSet(false);hsTabs();const b=$("hs-body");if(b&&b.dataset.svc!==HS.svc)hsLoad(HS.svc)}}
 function hsTab(id:string|undefined){
@@ -669,37 +670,82 @@ function hsTab(id:string|undefined){
  HS.svc=id;hsTabs();
  if(!HS.open)hsSet(true);
  hsLoad(id)}
+function hsHint(){
+ const hint=$("hs-scroll-hint");
+ if(hint)hint.textContent=LANG==="ru"?"Пролистните":"Scroll to explore";
+}
 function hsInit(){
- const sh=$("hsheet"),grip=$("hs-grip"),home=$("v-home");if(!sh||!grip)return;
- grip.addEventListener("pointerdown",e=>{
-  if(e.button!==0||(e.target as Element).closest(".hs-tab"))return;
-  const h=sh.getBoundingClientRect().height,peek=grip.offsetHeight;
-  HS.drag={y0:e.clientY,t0:performance.now(),base:HS.open?0:h-peek,max:Math.max(1,h-peek),y:HS.open?0:h-peek,moved:false,id:e.pointerId};
-  try{grip.setPointerCapture(e.pointerId)}catch(_){}});
- grip.addEventListener("pointermove",e=>{
-  const d=HS.drag;if(!d||d.id!==e.pointerId)return;
-  const dy=e.clientY-d.y0;if(!d.moved&&Math.abs(dy)<6)return;
-  d.moved=true;d.y=Math.max(0,Math.min(d.max,d.base+dy));
-  sh.dataset.drag="1";sh.style.setProperty("--hs-y",d.y.toFixed(1)+"px")});
+ const sh=$("hsheet"),button=$("hs-toggle"),home=$("v-home"),body=$("hs-body");
+ if(!sh||!button||!home||!body)return;
+ body.inert=!HS.open;
+ hsHint();
+ const inHome=()=>S.view==="home"&&fp.dataset.open!=="true"&&document.documentElement.dataset.setov!=="open"&&!TUNE.open&&$("modal")?.dataset.open!=="true";
+ const controls="button,input,textarea,select,a,[role=button],[role=tab], [contenteditable]";
+ const horizontal=".hs-row,.hs-pills,.hs-tabs";
+ const px=(v:number,mode:number)=>v*(mode===1?22:mode===2?home.clientHeight:1);
+ let wheelAt=0,wheelY=0,wheelEligible=false,wheelUsed=false;
+ home.addEventListener("wheel",e=>{
+  if(!inHome()||e.ctrlKey||e.shiftKey)return;
+  const target=e.target instanceof Element?e.target:null;
+  const now=performance.now(),y=px(e.deltaY,e.deltaMode),x=px(e.deltaX,e.deltaMode);
+  if(now-wheelAt>190||!wheelAt){
+   wheelY=0;wheelUsed=false;
+   wheelEligible=!target?.closest(horizontal)&&(!HS.open||!target?.closest("#hs-body")||body.scrollTop<=1);
+  }
+  wheelAt=now;
+  if(!wheelEligible||wheelUsed||!y||Math.abs(x)>Math.abs(y)*.65||target?.closest(horizontal))return;
+  if((HS.open&&y>0)||(!HS.open&&y<0)){wheelY=0;return}
+  if(HS.open&&target?.closest("#hs-body")&&body.scrollTop>1){wheelEligible=false;return}
+  wheelY+=Math.abs(y);
+  if(wheelY>=(HS.open?90:36)){wheelUsed=true;hsSet(!HS.open)}
+ },{passive:true});
+
+ let gesture:{id:number;x:number;y:number;grip:boolean;active:boolean}|null=null;
+ let ignoreClickUntil=0;
+ const threshold=48;
+ home.addEventListener("pointerdown",e=>{
+  if(!inHome()||!e.isPrimary||e.button!==0||!(e.target instanceof Element))return;
+  const grip=button.contains(e.target);
+  if(!grip&&(e.pointerType!=="touch"||HS.open||e.target.closest(controls)||e.target.closest(horizontal)))return;
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,grip,active:false};
+  if(grip)try{button.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ home.addEventListener("pointermove",e=>{
+  const g=gesture;if(!g||g.id!==e.pointerId)return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(!g.active&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){gesture=null;return}
+  if(Math.abs(dy)<8||Math.abs(dx)>Math.abs(dy)*.8)return;
+  g.active=true;
+  if(!g.grip||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const max=Math.max(0,sh.offsetHeight-button.offsetHeight);
+  sh.dataset.drag="1";
+  sh.style.setProperty("--hs-y",Math.max(0,Math.min(max,(HS.open?0:max)+dy))+"px");
+ });
  const end=(e:PointerEvent)=>{
-  const d=HS.drag;HS.drag=null;if(!d)return;
-  delete sh.dataset.drag;
-  if(!d.moved){if(e.type==="pointerup")hsSet(!HS.open);return}
-  const v=(e.clientY-d.y0)/Math.max(1,performance.now()-d.t0);
-  hsSet(v<-.35?true:v>.35?false:d.y<d.max/2)};
- grip.addEventListener("pointerup",end);
- grip.addEventListener("pointercancel",end);
- grip.addEventListener("keydown",e=>{
-  if(e.target!==grip)return;
-  if(e.key==="Enter"||e.key===" "){e.preventDefault();hsSet(!HS.open)}});
- home?.addEventListener("wheel",e=>{
-  if(e.ctrlKey||S.view!=="home")return;
-  if(!HS.open){if(e.deltaY>8)hsSet(true);return}
-  const body=$("hs-body")!;
-  if((e.target as Element).closest("#hs-body")){
-   if(body.scrollTop<=0&&e.deltaY<0){HS.wheel+=e.deltaY;if(HS.wheel<-120)hsSet(false)}else HS.wheel=0;
-   return}
-  if(e.deltaY<0)hsSet(false)},{passive:true});
+  const g=gesture;if(!g||g.id!==e.pointerId)return;
+  gesture=null;
+  delete sh.dataset.drag;sh.style.removeProperty("--hs-y");
+  if(e.type==="pointercancel")return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(g.grip&&(g.active||Math.abs(dx)>12||Math.abs(dy)>12))ignoreClickUntil=performance.now()+400;
+  if(Math.abs(dy)<threshold||Math.abs(dx)>Math.abs(dy)*.8)return;
+  if((!HS.open&&dy<0)||(HS.open&&g.grip&&dy>0))hsSet(!HS.open);
+ };
+ home.addEventListener("pointerup",end);
+ home.addEventListener("pointercancel",end);
+ /* Let the native button handle Space, not the global playback shortcut. */
+ button.addEventListener("keydown",e=>{if(e.code==="Space")e.stopPropagation()});
+ button.addEventListener("click",e=>{
+  if(e.detail&&performance.now()<ignoreClickUntil)return;
+  hsSet(!HS.open);
+ });
+ document.addEventListener("keydown",e=>{
+  if(!inHome()||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.repeat)return;
+  const target=e.target instanceof Element?e.target:null,atToggle=target===button;
+  if(!atToggle&&(target?.closest(controls)||target?.closest("#hs-body")))return;
+  const dir=e.key==="ArrowDown"||e.key==="PageDown"?true:e.key==="ArrowUp"||e.key==="PageUp"?false:null;
+  if(dir!==null&&dir!==HS.open){e.preventDefault();hsSet(dir)}
+ });
  /* Broken artwork falls back to the kind icon underneath. */
  for(const id of ["hs-body","dcbody"])$(id)?.addEventListener("error",e=>{if((e.target as Element|null)?.tagName==="IMG")(e.target as Element).remove()},true)}
 
@@ -1030,7 +1076,7 @@ document.addEventListener("keydown",e=>{
 /* Services connect late (the keychain answers after boot) and the language
    can change: the sheet tabs, the wave caption and an open page follow. */
 function refreshAll(){
- hsTabs();paintWaveUI();
+ hsHint();hsTabs();paintWaveUI();
  if(HS.open){const b=$("hs-body");if(b&&b.dataset.svc!==HS.svc)hsLoad(HS.svc)}}
 const legacyRenderSrv=window.renderSrv;
 if(typeof legacyRenderSrv==="function")window.renderSrv=function(this:unknown){const r=legacyRenderSrv.apply(this,arguments as unknown as []);try{refreshAll()}catch(_){}return r};

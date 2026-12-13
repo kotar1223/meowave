@@ -1,53 +1,63 @@
-# Android build
+# Android APK
 
-Meowave is a Tauri 2 app, and Tauri 2 targets Android directly. The codebase
-already carries the mobile hooks (Supabase session storage and the
-`meowave://auth/callback` handler), so the remaining work is tooling, not
-rewriting.
+## CI
 
-## What is needed once
+`Android Build` runs for application/build changes on `main` and
+`astra/meowave-fixes`. The output is a **GitHub Actions artifact**, not a
+public release. It contains an arm64-v8a release APK, `SHA256SUMS`,
+`manifest.txt` with the commit and package, and `signature.txt` from
+`apksigner verify --verbose --print-certs`.
 
-1. **Android Studio** (or standalone command-line tools) with the SDK.
-2. Environment variables (Windows example):
+| Build | Package | Signing |
+| --- | --- | --- |
+| Meowave Preview | `app.meowave.preview` | Temporary test certificate for one build |
+| Meowave | `app.meowave.desktop` | Persistent repository signing key on main |
 
-   ```
-   ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk
-   JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
-   ```
+The working branch always builds Preview. It installs alongside regular
+Meowave and has separate settings, sign-in and local files. Preview builds
+signed with different keys **cannot update one another**. Keep the existing
+installation and back up any data you need before considering removal.
+A manually requested distributable build fails unless main has a configured
+persistent keystore. Never commit keystores, passwords or service tokens.
 
-3. NDK + platform installed through SDK Manager (`sdkmanager "platform-tools" "platforms;android-34" "ndk;27.0.12077973"`).
+After extracting the artifact, check the hash and certificate with
+`sha256sum -c SHA256SUMS` and `apksigner verify --verbose --print-certs FILE.apk`.
+They should match the same Actions run. The workflow also checks package
+identity, ABI and 16 KiB ZIP alignment. A successful build is not a device test.
 
-4. Rust targets:
+## Local build
 
-   ```
-   rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-   ```
+Install a JDK (CI uses 17), the Android SDK, platform and build tools (35+
+for 16 KiB zipalign), NDK and stable Rust. Set `ANDROID_HOME`, `JAVA_HOME`
+and `NDK_HOME`. In a clean checkout:
 
-## Creating the project
-
+```sh
+npm ci
+rustup target add aarch64-linux-android
+npm run web:build
+npx tauri android init --ci
+node scripts/android-configure.mjs release
+npx tauri android build --apk --target aarch64 --ci
 ```
-npm i -D @tauri-apps/cli          # if not present
-cargo tauri android init
-cargo tauri android dev           # with a device or emulator connected
-cargo tauri android build --apk   # produces a debug APK
-```
 
-## Pieces that need attention after `init`
+This last command builds unsigned output. For local signing with an existing
+private keystore see `scripts/android-build.sh`. The generated project is
+ignored by Git. The release overlay disables Android backups for app data and
+permits HTTP only for Tauri's virtual asset host and the local audio proxy.
+The Preview identifier is chosen before project generation in CI only.
 
-- **WebView**: Android uses the system WebView (Chromium). Widevine is
-  present there, but Spotify streaming is still out of scope for now.
-- **ffmpeg sidecar**: `externalBin` needs Android builds of ffmpeg; until
-  then processed downloads are unavailable on Android and the UI hides the
-  button (this is already how `HAS_FFMPEG` behaves).
-- **Keychain**: `keyring` crates use the Android Keystore through Tauri
-  mobile plugins; tokens currently fall back to app storage.
-- **Local file access**: scoped storage on Android changes how `local_rehydrate`
-  paths resolve; the folder picker uses the Tauri dialog plugin's Android
-  implementation.
-- **Updater**: Tauri's updater does not cover Android; updates ship as APKs
-  or through a store listing later.
+## Phone behavior to verify on a device
 
-## Status
-
-Not started on this machine (no Android SDK installed). The steps above are
-the whole checklist; nothing in the current code blocks `tauri android init`.
+- Swipe up on the home screen to open Collections. Swipe down on its
+  handle to close. The original Wave and the shelf tabs remain in place.
+- Pick a source and format in the download dialog. Android keeps offline
+  files in the app's private Downloads directory, not the public Download
+  folder. No desktop FFmpeg sidecar is included: original files only.
+  Files opened in the HTML picker are available for the current session.
+- Use Settings → Accounts → Spotify with your own registered client.
+  See [provider setup and restrictions](PROVIDERS.md). Finish in the
+  system browser on the same phone, then return to the app. A fully killed
+  Android process cannot resume an in-progress authorization.
+- Check portrait and landscape, safe areas, font selection, reduced motion,
+  background/foreground transitions and actual audio output. Browser tests
+  simulate the bridge; they do not prove a specific Android WebView works.

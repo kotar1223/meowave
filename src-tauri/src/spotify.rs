@@ -100,7 +100,7 @@ const SCOPES: &str = "user-read-private playlist-read-private \
 /// the lifetime of the process.
 const AUTH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct SpotifyAccount {
     pub id: String,
     pub name: String,
@@ -162,7 +162,7 @@ fn state_token() -> String {
 /// staring at a blank tab wondering whether it worked.
 fn done_page(ok: bool) -> String {
     let (title, body) = if ok {
-        ("Авторизация успешна", "Можете закрыть это окно и вернуться в Meowave.")
+        ("Разрешение получено", "Вернитесь в Meowave. Приложение завершит подключение и покажет результат.")
     } else {
         ("Не удалось авторизоваться", "Вернитесь в Meowave и попробуйте ещё раз.")
     };
@@ -415,12 +415,46 @@ pub async fn access_token() -> Result<String, String> {
     Ok(fresh.access)
 }
 
-/// Full sign-in: PKCE, browser, loopback callback, token exchange.
+#[derive(Clone, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SpotifyLoginStatus {
+    Idle,
+    Pending,
+    Connected { account: SpotifyAccount },
+    Failed { message: String },
+}
+
+// The authentication job belongs to the native process, not to the
+// WebView request. Android can suspend or recreate the WebView while the
+// default browser is in the foreground.
+static LOGIN: std::sync::Mutex<SpotifyLoginStatus> =
+    std::sync::Mutex::new(SpotifyLoginStatus::Idle);
+
 #[tauri::command]
-pub async fn spotify_login(app: tauri::AppHandle) -> Result<SpotifyAccount, String> {
-    // At most one interactive flow owns the login state and credential store.
-    static LOGIN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _guard = LOGIN.try_lock().map_err(|_| "Spotify login is already in progress")?;
+pub fn spotify_login_status() -> Result<SpotifyLoginStatus, String> {
+    LOGIN.lock().map(|status| status.clone()).map_err(|_| "Spotify login unavailable".into())
+}
+
+/// Start official Spotify OAuth. Poll separately for a definitive result.
+#[tauri::command]
+pub async fn spotify_login(app: tauri::AppHandle) -> Result<(), String> {
+    {
+        let mut status = LOGIN.lock().map_err(|_| "Spotify login unavailable")?;
+        if matches!(*status, SpotifyLoginStatus::Pending) {
+            return Ok(());
+        }
+        *status = SpotifyLoginStatus::Pending;
+    }
+    if let Err(message) = start_spotify_login(&app) {
+        if let Ok(mut status) = LOGIN.lock() {
+            *status = SpotifyLoginStatus::Idle;
+        }
+        return Err(message);
+    }
+    Ok(())
+}
+
+fn start_spotify_login(app: &tauri::AppHandle) -> Result<(), String> {
     let cid = client_id().ok_or("не задан Client ID Spotify")?;
 
     let (verifier, challenge) = pkce();
@@ -444,10 +478,28 @@ pub async fn spotify_login(app: tauri::AppHandle) -> Result<SpotifyAccount, Stri
         urlencoding::encode(&challenge),
     );
 
-    crate::browser::open_system(&app, &url)?;
+    crate::browser::open_system(app, &url)?;
 
-    // The listener blocks, so it runs on a blocking thread rather than stalling
-    // the async runtime the rest of the app shares.
+    tauri::async_runtime::spawn(async move {
+        let result = finish_spotify_login(cid, verifier, state, redirect_uri, server, port).await;
+        if let Ok(mut status) = LOGIN.lock() {
+            *status = match result {
+                Ok(account) => SpotifyLoginStatus::Connected { account },
+                Err(message) => SpotifyLoginStatus::Failed { message },
+            };
+        }
+    });
+    Ok(())
+}
+
+async fn finish_spotify_login(
+    cid: String,
+    verifier: String,
+    state: String,
+    redirect_uri: String,
+    server: tiny_http::Server,
+    port: u16,
+) -> Result<SpotifyAccount, String> {
     let code = tokio::task::spawn_blocking(move || wait_for_code(server, state, port))
         .await
         .map_err(|e| format!("callback thread: {e}"))??;
@@ -507,7 +559,13 @@ pub async fn spotify_me() -> Result<Option<SpotifyAccount>, String> {
 
 #[tauri::command]
 pub fn spotify_logout() -> Result<(), String> {
-    crate::tokens::delete_service_token("sp".into())
+    let mut status = LOGIN.lock().map_err(|_| "Spotify login unavailable")?;
+    if matches!(*status, SpotifyLoginStatus::Pending) {
+        return Err("Spotify sign-in is in progress; wait for its result".into());
+    }
+    crate::tokens::delete_service_token("sp".into())?;
+    *status = SpotifyLoginStatus::Idle;
+    Ok(())
 }
 
 /// Whether sign-in is possible at all, so the UI can show the row as

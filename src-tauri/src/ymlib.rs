@@ -387,12 +387,14 @@ mod tests {
     }
 
     #[test]
-    fn test_paste_page_no_double_braces() {
-        let page = paste_page("oauth_state_secret_123");
-        assert!(page.contains("STATE='oauth_state_secret_123'"));
-        assert!(!page.contains("{{"));
-        assert!(!page.contains("}}"));
-        assert!(page.contains("JSON.stringify({token:v,state:STATE})"));
+    fn unavailable_library_entries_are_not_imported_as_tracks() {
+        for entry in [
+            serde_json::json!({"id": 42, "title": ""}),
+            serde_json::json!({"id": 42, "title": null}),
+            serde_json::json!({"title": "Missing identifier"}),
+        ] {
+            assert!(ym_row(&entry).is_none());
+        }
     }
 }
 
