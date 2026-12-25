@@ -750,7 +750,7 @@ const fp=document.getElementById("fp");
    source -> 9×Biquad -> [HRTF Panner -> dry + Convolver wet] | bypass -> gain -> analyser -> out */
 const A={ctx:null,src:null,audio:null,media:null,pre:null,bands:[],pan:null,air:null,conv:null,dry:null,wet:null,byp:null,gain:null,an:null,data:null,started:false,theta:0,
  /* gen bumps on every track change; events from the previous src are dropped */
- gen:0,onMeta:null,onTime:null,onEnd:null,onErr:null,lastPos:0,pendingSeek:null,seekingUntil:0,watchdog:null,transitioning:false,_resumingSameTrack:false};
+ gen:0,transportIntent:0,onMeta:null,onTime:null,onEnd:null,onErr:null,lastPos:0,pendingSeek:null,seekingUntil:0,watchdog:null,transitioning:false,_resumingSameTrack:false};
 /* The native audio engine (src-tauri/src/audio, driven through src/ts/naudio.ts).
 
    Desktop builds play through it by default: the stream is read ahead into
@@ -884,6 +884,9 @@ function wireAudio(au){
      transport events. */
   on("play",()=>applyRate());
   on("playing",()=>{
+    /* A queued playing event can arrive while a user-requested fade-to-pause
+       is still running. It must not turn a pending pause back into Play. */
+    if(au.paused||(!S.playing&&fadePauseTimer))return;
     if(A.watchdog){clearTimeout(A.watchdog);A.watchdog=null}
     /* First sound of a new track: soft-transition fade-in; later "playing"
        events are resumes (from anywhere), which must undo a pause fade. */
@@ -1237,16 +1240,19 @@ function load(tr,auto,resumePos=0){
   au.load();
   applyRate();
   if(auto){
+   const intent=A.transportIntent;
+   const wanted=()=>gen===A.gen&&selection===trackSelection&&intent===A.transportIntent&&A.audio===au&&S.playing;
    if(A.ctx&&A.ctx.state==="suspended"){A.ctx.resume().then(()=>{applyEQ();applySpatial();applyBoost();}).catch(()=>{})}
-   au.play().then(()=>{applyRate()}).catch(e=>{
-    if(gen!==A.gen)return;
+   au.play().then(()=>{if(wanted())applyRate()}).catch(e=>{
+    if(!wanted()||e?.name==="AbortError")return;
     console.warn("[meowave] play() rejected:",e);
     if(e.name==="NotAllowedError"){
      const unlockAndPlay=()=>{
       window.removeEventListener("pointerdown",unlockAndPlay);
       window.removeEventListener("keydown",unlockAndPlay);
+      if(!wanted())return;
       if(A.ctx)A.ctx.resume().then(()=>{applyEQ();applySpatial();applyBoost();}).catch(()=>{});
-      if(S.playing&&au.paused)au.play().then(()=>{applyRate()}).catch(()=>{});
+      if(au.paused)au.play().then(()=>{if(wanted())applyRate()}).catch(()=>{});
      };
      window.addEventListener("pointerdown",unlockAndPlay,{once:true});
      window.addEventListener("keydown",unlockAndPlay,{once:true});
@@ -3265,12 +3271,16 @@ function fadeTo(v,sec){
 let fadePauseTimer=0;
 /* Fade first, pause after. A play pressed during the fade cancels it. */
 function fadePause(au){
- clearTimeout(fadePauseTimer);
+ clearTimeout(fadePauseTimer);fadePauseTimer=0;
  if(!S.x.fadePP||!fadeOk()||au.paused){au.pause();return}
  fadeTo(0,.2);
- fadePauseTimer=setTimeout(()=>{if(!S.playing)au.pause()},210)}
+ const gen=A.gen, intent=A.transportIntent;
+ fadePauseTimer=setTimeout(()=>{
+  fadePauseTimer=0;
+  if(gen===A.gen&&intent===A.transportIntent&&A.audio===au&&!S.playing)au.pause();
+ },210)}
 function fadeResume(sec){
- clearTimeout(fadePauseTimer);
+ clearTimeout(fadePauseTimer);fadePauseTimer=0;
  if(!fadeOk())return;
  if(!S.x.fadePP&&!(sec>0.3)){fadeTo(1,0);return}
  if((NA.active?NA.fadeV:A.fade.gain.value)>.98&&!(sec>0.3))return;
@@ -4636,17 +4646,23 @@ function toggle(){
  if(S.current?.mode==="empty")return go("search");
  if(RMX)roomNoteToggle();
  const au=ensureAudioEl();
+ const intent=++A.transportIntent,selection=trackSelection,gen=A.gen;
+ const wanted=()=>S.playing&&intent===A.transportIntent&&selection===trackSelection&&gen===A.gen&&A.audio===au;
  if(S.playing){
-  fadePause(au);
   S.playing=false;
+  fadePause(au);
  }else{
-  clearTimeout(fadePauseTimer);
+  clearTimeout(fadePauseTimer);fadePauseTimer=0;
   if(!au.paused)fadeResume();
   A.ctx?.resume().catch(()=>{});
   if(!au.src||au.src==="about:blank"){
    load(S.current,true);
   }else{
-   au.play().then(()=>{applyRate()}).catch(e=>{
+   au.play().then(()=>{if(wanted())applyRate()}).catch(e=>{
+    /* A user pause or selection change can abort a play promise, and a
+       replacement play can succeed before the old one rejects. Do not retry
+       an obsolete request or turn an expected cancellation into a new load. */
+    if(!wanted()||e?.name==="AbortError")return;
     console.warn("[meowave] toggle play catch:",e);
     load(S.current,true);
    });

@@ -62,6 +62,78 @@ with sync_playwright() as pw:
     page.wait_for_function("A.audio.currentTime >= 6.9 && A.audio.paused && !A.audio.error")
     print("PASS: file picker → playback → reload at 4s → paused resume point at 7s")
 
+    # NativeAudio.play() can reject after a user pause, skip, or subsequent
+    # play. Inject deferred results at the same interface used by both engines
+    # and count calls to the real app's reload path.
+    page.evaluate("""() => {
+        S.x.fadePP = false;
+        S.playing = false;
+        sync();
+        window.transportTest = {rejects: [], loads: []};
+        const au = A.audio;
+        const originalPlay = au.play;
+        const originalLoad = load;
+        au.play = () => new Promise((ok, no) => transportTest.rejects.push(no));
+        transportTest.restore = () => { au.play = originalPlay; load = originalLoad; };
+        load = (...args) => { transportTest.loads.push(args[0].t); };
+        toggle();
+        toggle();
+        transportTest.rejects.shift()(new DOMException("interrupted by pause", "AbortError"));
+    }""")
+    page.wait_for_timeout(100)
+    assert page.evaluate("transportTest.loads") == [], "aborted play triggered a reload"
+    assert page.evaluate("!S.playing"), "paused state was lost"
+    print("PASS: delayed AbortError after pause does not restart the player")
+
+    page.evaluate("""() => {
+        toggle();
+        toggle();
+        toggle();
+        transportTest.rejects.shift()(new Error("late rejection from previous Play"));
+    }""")
+    page.wait_for_timeout(100)
+    assert page.evaluate("transportTest.loads") == [], "stale failure replaced a newer play request"
+    assert page.evaluate("S.playing"), "new play request was lost"
+    page.evaluate("""() => {
+        transportTest.rejects.shift()(new DOMException("interrupted", "AbortError"));
+    }""")
+    page.wait_for_timeout(100)
+    assert page.evaluate("transportTest.loads") == [], "AbortError alone must not trigger reload"
+
+    page.evaluate("""() => {
+        S.playing = false;
+        toggle();
+        const originalTrack = S.current;
+        ++trackSelection;
+        ++A.gen;
+        S.current = {...originalTrack, id:"newly-selected-fixture", t:"Fixture two"};
+        transportTest.rejects.shift()(new Error("late rejection from previous track"));
+        transportTest.restoreTrack = () => { S.current = originalTrack; S.playing = false; };
+    }""")
+    page.wait_for_timeout(100)
+    assert page.evaluate("transportTest.loads") == [], "old track's play rejection restarted selected track"
+    page.evaluate("""() => {
+        transportTest.restoreTrack();
+        toggle();
+        transportTest.rejects.shift()(new Error("current request actually failed"));
+    }""")
+    page.wait_for_timeout(100)
+    assert page.evaluate("transportTest.loads") == ["Fixture one"], "active, non-cancelled error lost its retry"
+    page.evaluate("S.playing = false; transportTest.restore();")
+    print("PASS: delayed rejection after repeated toggle or selection change cannot restart playback")
+
+    # A queued 'playing' event while a soft pause is fading must not override
+    # the user's pause intent. Exercise the real media and fade path.
+    page.evaluate("S.x.fadePP = true; toggle()")
+    page.wait_for_function("!A.audio.paused && S.playing")
+    page.evaluate("""() => {
+        toggle();
+        if (!fadePauseTimer) throw new Error("test did not enter fade-pause");
+        A.audio.dispatchEvent(new Event("playing"));
+    }""")
+    page.wait_for_function("A.audio.paused && !S.playing")
+    print("PASS: delayed playing event during soft pause cannot cancel it")
+
     page.evaluate("""() => {
         window.calls = {fallback:0, probe:0, search:0, notices:[]};
         const originalToast = toast;
