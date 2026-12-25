@@ -1,48 +1,76 @@
 <h1 align="center">
-  <img src="src-tauri/icons/128x128.png" width="72" height="72" alt="Meowave cat wearing headphones"><br>
+  <img src="src-tauri/icons/128x128.png" width="80" height="80" alt="Meowave cat wearing headphones"><br>
   Meowave
 </h1>
 
 <p align="center">
-  Play local files and tracks from different music services in one queue.<br>
-  <sub>Windows · Linux · macOS · Android</sub>
+  <strong>Your music. One queue.</strong><br>
+  A desktop-first music player with a touch-friendly Android interface.<br>
+  Start with your own music files, build a library, and explore supported music integrations.
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
+  <a href="https://github.com/kotar1223/meowave/releases/latest"><strong>Download Windows beta</strong></a> ·
+  <a href="#quick-start">Build from source</a> ·
   <a href="docs/ANDROID.md">Android</a> ·
-  <a href="docs/PROVIDERS.md">Services</a>
+  <a href="https://t.me/meowaveplayer">Telegram</a>
 </p>
 
-![The full-screen player highlights each line of Last Ferry Home as it plays beside the cover art.](docs/assets/readme/lyrics.gif)
+<p align="center">
+  <sub>In beta development · Tauri 2 · Rust · Vite · TypeScript · MIT for original project code</sub>
+</p>
 
-## Start with a song
+![Meowave full-screen player: cover artwork and a synchronized line-by-line lyric view](docs/assets/readme/lyrics.gif)
 
-Start with **Media → My Files → Add files**. No account needed. Choose **Play next** from a track’s menu to hear it after the current song. For a mix, pick a source and start **Wave**.
+## A player that feels like yours
 
-On Android, swipe up on the mini player. Switch between **Player**, **Lyrics** and **Queue** without interrupting playback.
+- **Your library, first.** Play your own audio files without connecting a music account. Build playlists and manage one playback queue.
+- **A dedicated full-screen player.** Artwork, lyrics and queue views keep what matters in reach.
+- **Wave.** Explore mixes and source-based listening where the relevant source is available and permitted.
+- **Make it personal.** Adjust the appearance and sound settings; use the mobile interface with familiar touch gestures.
+
+These features describe the project under development. The public beta and the current source are not identical, and provider-dependent features can change.
+
+### Desktop and mobile
 
 <p align="center">
-  <a href="docs/assets/readme/library-android.webp"><img src="docs/assets/readme/library-android.webp" width="31%" alt="Compact Android library with two playlists per row"></a>
-  <a href="docs/assets/readme/player-android.gif"><img src="docs/assets/readme/player-android.gif" width="31%" alt="Switching from the cover to the queue, then lyrics and back to the player"></a>
-  <a href="docs/assets/readme/settings-android.webp"><img src="docs/assets/readme/settings-android.webp" width="31%" alt="Android settings with search and shortcuts to music services, sound and appearance"></a>
+  <a href="docs/assets/readme/library-android.webp"><img src="docs/assets/readme/library-android.webp" width="31%" alt="Mobile library, with two playlists per row"></a>
+  <a href="docs/assets/readme/player-android.gif"><img src="docs/assets/readme/player-android.gif" width="31%" alt="Mobile player switching between artwork, queue and lyrics"></a>
+  <a href="docs/assets/readme/settings-android.webp"><img src="docs/assets/readme/settings-android.webp" width="31%" alt="Mobile settings and appearance controls"></a>
 </p>
 
 <details>
-<summary>See the desktop library</summary>
+<summary>Explore the desktop library</summary>
 
-![Desktop playlist grid with the current song and playback controls along the bottom.](docs/assets/readme/library-desktop.webp)
+![Desktop playlist grid with the current song and playback controls](docs/assets/readme/library-desktop.webp)
 
 </details>
 
-<sub>Development preview captured in Chromium using the desktop layout and an emulated Android viewport. Some features shown are not in the current public build. The demo uses original artwork, audio and lyrics.</sub>
+<sub>Development previews captured in Chromium with the desktop layout and an emulated Android viewport. Some features are not in the current public build. The demonstration uses original artwork, audio and lyrics.</sub>
+
+## Get Meowave
+
+| Platform | Availability |
+| --- | --- |
+| Windows x64 | [Latest public beta installer](https://github.com/kotar1223/meowave/releases/latest) |
+| Linux / macOS | Build from source using the desktop toolchain below. No current public installer is listed in the latest release. |
+| Android | [Build or test an APK](docs/ANDROID.md). CI artifacts are development builds, not public release downloads. |
+| Browser | Run the UI preview locally with `npm run web`; desktop and Android native playback features need the app. |
+
+The latest release page contains Beta 3.4 for Windows. Back up your local settings and library before replacing an older beta. Development APKs can use different signing keys; see the Android guide before attempting an update.
+
+### Start listening
+
+Open **Media → My Files → Add files** and choose audio you have the right to use. No music-service sign-in is required for local playback. To add a track to the current queue, open its menu and choose **Play next**.
+
+On Android, swipe up on the mini player to open the full-screen player; switch between **Player**, **Lyrics** and **Queue**.
 
 ## Quick start
 
-Install [Node.js](https://nodejs.org/en/download) (20.x from 20.19, or 22.12+), [stable Rust](https://rustup.rs/) and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
+Install [Node.js](https://nodejs.org/en/download) (20.19+ in the 20.x series, or 22.12+), [stable Rust](https://rustup.rs/) and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
 
 <details>
-<summary>Debian / Ubuntu packages</summary>
+<summary>Debian / Ubuntu prerequisites</summary>
 
 ```sh
 sudo apt update
@@ -53,8 +81,6 @@ sudo apt install build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev \
 
 </details>
 
-For a fresh checkout:
-
 ```sh
 git clone https://github.com/kotar1223/meowave.git
 cd meowave
@@ -62,30 +88,52 @@ npm ci
 npm run dev
 ```
 
-Already have the project? Run `npm run dev` from its root. For a browser-only preview, use `npm run web` after installing the dependencies. Native features require the app.
-
-<details>
-<summary>Build and test commands</summary>
-
-| Command | What it does |
+| Command | Purpose |
 | --- | --- |
+| `npm run web` | Browser-only UI preview |
 | `npm run build` | Build desktop installers in `src-tauri/target/release/bundle/` |
 | `npm run check:js` | Check JavaScript syntax and TypeScript types |
 | `npm run check` | Build the frontend, then run Clippy and Rust tests |
-| `npm run test:e2e` | Run the project’s end-to-end checks |
+| `npm run test:e2e` | Run end-to-end checks |
 
-The desktop build fetches FFmpeg on supported targets. For development, run `npm run ffmpeg` on Windows or Linux, or install FFmpeg separately on macOS.
+The desktop build fetches FFmpeg for supported targets. For development on Windows or Linux, run `npm run ffmpeg` if needed; on macOS, install FFmpeg separately. For local Android builds, use [the Android guide](docs/ANDROID.md).
 
-</details>
+Cloud and social features are optional and have separate backend requirements. Developers can consult the [Supabase setup notes](supabase/README.md); a local-only listener does not need to deploy a database.
 
-## Music services
+## Accounts and music services
 
-Catalog search, account access and playback are separate. Spotify and Apple Music tracks play only if Meowave can find a matching recording elsewhere. A match may differ from the original.
+Meowave does not provide a music catalogue of its own. Catalog metadata, library import and audio playback are distinct capabilities.
 
-Spotify library import requires your own client ID. Configured Android builds can also import YouTube playlists. New Yandex Music, SoundCloud and Deezer account connections are unavailable. VK Music is not supported. [Setup and limitations](docs/PROVIDERS.md)
+- **Local files:** use audio you own or are authorized to play.
+- **Spotify:** library metadata import through your own registered client and official authorization; it is not a Spotify DRM playback or download integration.
+- **Other services:** availability varies by build, provider and permitted API access. New Yandex Music, SoundCloud and Deezer account connections are not configured, and VK Music is unavailable.
 
-## Credits
+Read [provider setup and current limitations](docs/PROVIDERS.md) before connecting an account. Use official authorization, honor the service's terms, and only play or export media when you have the necessary rights. Meowave does not grant those rights or a subscription to any provider.
 
-[**kotar1223**](https://github.com/kotar1223) · [Telegram](https://t.me/meowaveplayer) · MIT license
+## Under the hood
 
-Built with [Tauri](https://tauri.app/), [Symphonia](https://github.com/pdeljanov/Symphonia), [CPAL](https://github.com/RustAudio/cpal) and [Vite](https://vite.dev/). Bundled FFmpeg is licensed separately under [LGPL v3](src-tauri/ffmpeg/LICENSE.txt).
+| Directory | Role |
+| --- | --- |
+| [`src/`](src/) | Application UI, TypeScript, styles and mobile layout |
+| [`src-tauri/`](src-tauri/) | Rust backend, native playback and platform integrations |
+| [`supabase/`](supabase/) | Optional cloud and social data schema |
+| [`tests/`](tests/) | Test suite |
+| [`docs/`](docs/) | Setup documentation and project site |
+
+Built with [Tauri](https://tauri.app/), [Symphonia](https://github.com/pdeljanov/Symphonia), [CPAL](https://github.com/RustAudio/cpal) and [Vite](https://vite.dev/).
+
+## Help build a better player
+
+Meowave is a community project in beta. If you like the idea, a GitHub star, a reproducible bug report, or a contribution goes a long way.
+
+- [Report an issue or suggest an improvement](https://github.com/kotar1223/meowave/issues)
+- [Contributing guide](CONTRIBUTING.md)
+- [Project updates on Telegram](https://t.me/meowaveplayer)
+
+Please keep account credentials, tokens, private media and personal information out of public issues and screenshots.
+
+## License and credits
+
+Original Meowave project code that its maintainers have the right to license is available under the [MIT License](LICENSE). Third-party software, fonts, branding and assets retain their respective rights and licenses; see [third-party notices](THIRD_PARTY_NOTICES.md).
+
+Maintained by [kotar1223](https://github.com/kotar1223) and [contributors](https://github.com/kotar1223/meowave/graphs/contributors). Meowave is not affiliated with or endorsed by the music services referenced in its documentation.
