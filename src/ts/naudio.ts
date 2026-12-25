@@ -99,6 +99,7 @@ export class NativeAudio extends EventTarget {
   _seekFallback = 0;
   _seekTimer: ReturnType<typeof setTimeout> | null = null;
   _transportSeq = 0;
+  _pauseSeq = 0;
   _openTask: Promise<unknown> | null = null;
   _rs = 0;
   _ns = 0;
@@ -187,7 +188,9 @@ export class NativeAudio extends EventTarget {
           .then(resolve,reject);
       });
     });
-    this._openTask.catch((e) => this._failed(g, "network", String(e)));
+    const pending = this._openTask;
+    const clear = () => { if (this._openTask === pending) this._openTask = null; };
+    pending.then(clear, (e) => { clear(); this._failed(g, "network", String(e)); });
     this._fire("loadstart");
   }
 
@@ -198,13 +201,24 @@ export class NativeAudio extends EventTarget {
       e.name = "NotSupportedError";
       return Promise.reject(e);
     }
+    if (this._err) return Promise.reject(new Error(this._err.message));
     if (this._ended) { this._ended = false; this._seek(0); }
     const was = this._paused, gen = this._gen, transport = ++this._transportSeq;
     this._paused = false;
-    const p = this._opening ? this._openTask! : send("audio_play", { fade: this.fadeIn || 0.012, op: ++OP });
+    const pauseSeq = this._pauseSeq, fade = this.fadeIn || 0.012;
+    const stillWanted = () => {
+      if (gen !== this._gen || pauseSeq !== this._pauseSeq) {
+        const err = new Error("Playback was interrupted"); err.name = "AbortError"; throw err;
+      }
+    };
+    const start = () => { stillWanted(); return send("audio_play", { fade, op: ++OP }); };
+    /* An open IPC call may already have been dispatched, but not accepted.
+       Don't send play to whatever the engine had open if this open fails.
+       In the same task as load(), the open already carries the play flag. */
+    const p = this._opening ? this._openTask! : this._openTask ? this._openTask.then(start) : start();
     this.fadeIn = 0.012;
     if (was) { this._at = now(); this._fire("play"); }
-    return p.then(() => {}, (e) => {
+    return p.then(stillWanted, (e) => {
       if (gen === this._gen && transport === this._transportSeq && !this._paused) {
         this._paused = true;
         this._fire("pause");
@@ -215,6 +229,7 @@ export class NativeAudio extends EventTarget {
 
   pause(): void {
     if (this._paused) return;
+    this._pauseSeq++;
     this._pos = this.currentTime; this._at = now(); this._paused = true;
     const gen = this._gen, transport = ++this._transportSeq;
     if (!this._opening) send("audio_pause", { fade: 0.012, op: ++OP }).catch((e) => {

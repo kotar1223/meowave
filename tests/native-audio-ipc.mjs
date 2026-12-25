@@ -65,3 +65,46 @@ test("an unanswered native play command times out without blocking pause", async
     await audio.play();
     assert.equal(audio.paused, false);
 });
+
+test("play after native open dispatch rejects if opening the local file fails", async () => {
+    let rejectOpen;
+    let plays = 0;
+    handlers.set("audio_open", () => new Promise((_, no) => { rejectOpen = no; }));
+    handlers.set("audio_play", () => { plays++; });
+    try {
+        const audio = await opening();
+        const playing = audio.play();
+        rejectOpen(Error("local file missing"));
+        await assert.rejects(playing, /local file missing/);
+        assert.equal(plays, 0, "must not send play to the previously opened source");
+        assert.equal(audio.paused, true);
+    } finally { handlers.delete("audio_open"); handlers.delete("audio_play"); }
+});
+
+test("pause cancels a pending local play and prevents late audio_play", async () => {
+    let resolveOpen;
+    let plays = 0;
+    handlers.set("audio_open", () => new Promise(ok => { resolveOpen = ok; }));
+    handlers.set("audio_play", () => { plays++; });
+    try {
+        const audio = await opening();
+        const playing = audio.play();
+        audio.pause();
+        resolveOpen();
+        await assert.rejects(playing, {name:"AbortError"});
+        await flush();
+        assert.equal(plays, 0);
+        assert.equal(audio.paused, true);
+    } finally { handlers.delete("audio_open"); handlers.delete("audio_play"); }
+});
+
+test("skip rejects play folded into an open before it is dispatched", async () => {
+    const audio = new NativeAudio();
+    audio.src = "fixture-a";
+    const playing = audio.play();
+    audio.src = "fixture-b";
+    audio.load();
+    await assert.rejects(playing, {name:"AbortError"});
+    assert.equal(audio.currentSrc, "fixture-b");
+    assert.equal(audio.paused, true);
+});

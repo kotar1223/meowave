@@ -32,3 +32,15 @@ Public sources are separate from sign-in. Existing installations may show librar
 ## Tokens and credentials
 
 Use only tokens issued by a provider to your own registered app and explicitly intended for the operation. Do not copy website cookies, browser storage, another client's app credentials, or account passwords into Meowave. Do not put tokens or client secrets in Git, app configurations tracked by Git, screenshots, issue reports, or chat. There is intentionally no generic token-paste field: each integration must understand scopes, the token endpoint, refresh and revocation for its specific official API.
+
+## If a local file will not play
+
+On Android, **My Files → Add files** uses the system picker. A file chosen this
+way belongs to the current WebView session: pause, seek and resume work without
+reselecting it, but after a full app restart you may have to pick it again.
+If the file is missing, damaged, or cannot be decoded, the player stops and
+asks you to select it again or try a different format. Automatic error
+recovery does not search online services for a replacement for a local file.
+
+Picking a local audio file does not require connecting any music account.
+Signing in to a provider does not turn library metadata into playback rights.

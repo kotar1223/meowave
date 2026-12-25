@@ -155,6 +155,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "loc.fmt":"mp3, flac, wav, ogg, m4a","loc.pick":"Выбрать…",
 "loc.count":"В фонотеке {n} локальных треков","loc.empty":"Пока ничего не добавлено",
 "loc.added":"Добавлено треков: {n}","loc.none":"Аудиофайлы не найдены","loc.err":"Не удалось прочитать файлы",
+"loc.repick":"Не удалось открыть этот аудиофайл. Выбери его заново в разделе «Мои файлы» или попробуй другой формат.",
 "loc.desktop":"Импорт доступен только в приложении","loc.nodlg":"Диалог выбора файлов недоступен",
 "cache.t":"Кэш и данные","cache.s":"Обложки и метаданные, сохранённые на диске.","cache.size":"Занято","cache.clr":"Очистить","cache.done":"Кэш очищен",
 "data.reset":"Сбросить избранное и историю","data.reset.s":"Настройки и токены останутся","data.reset.btn":"Сбросить","data.done":"Избранное и история очищены",
@@ -285,6 +286,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "loc.fmt":"mp3, flac, wav, ogg, m4a","loc.pick":"Choose…",
 "loc.count":"{n} local tracks in the library","loc.empty":"Nothing added yet",
 "loc.added":"Tracks added: {n}","loc.none":"No audio files found","loc.err":"Could not read the files",
+"loc.repick":"This audio file could not be opened. Select it again in My Files or try another format.",
 "loc.desktop":"Import works in the desktop app only","loc.nodlg":"File dialog unavailable",
 "cache.t":"Cache and data","cache.s":"Artwork and metadata stored on disk.","cache.size":"Used","cache.clr":"Clear","cache.done":"Cache cleared",
 "data.reset":"Reset favorites and history","data.reset.s":"Settings and tokens are kept","data.reset.btn":"Reset","data.done":"Favorites and history cleared",
@@ -900,10 +902,12 @@ function wireAudio(au){
          signed URL, dropped connection): reconnect at the same position
          instead of sitting in silence. */
       clearTimeout(A.stallTimer);
-      const pos0=au.currentTime,src0=au.currentSrc;
+      const pos0=au.currentTime,src0=au.currentSrc,gen=A.gen;
       A.stallTimer=setTimeout(()=>{
-       if(!S.playing||au.ended||au.currentSrc!==src0)return;
-       if(au.readyState<3&&Math.abs(au.currentTime-pos0)<0.5&&S.current)tryResumeStream(S.current,au.currentTime,true);
+       if(gen!==A.gen||au!==A.audio||!S.playing||au.ended||au.currentSrc!==src0)return;
+       if(au.readyState<3&&Math.abs(au.currentTime-pos0)<0.5&&S.current){
+        if(!tryResumeStream(S.current,au.currentTime,true)&&S.current.s==="local")localPlaybackFailure(S.current);
+       }
       },12000);
     }
   });
@@ -1075,7 +1079,10 @@ function load(tr,auto,resumePos=0){
   /* A reload mid-track (a dropped stream, a source that changed under the
      player — the proxy's 409) asks for a fresh URL, so nothing between here
      and the proxy can hand back bytes of the previous file. */
-  au.src=resumePos>0?`${url}&rs=${gen}`:url;
+  /* Only the app's own loopback /stream endpoint accepts a retry key.
+     Blob IDs and signed/direct URLs are opaque. Modifying one breaks resume
+     for files picked in the Android WebView. */
+  au.src=resumePos>0&&/^http:\/\/127\.0\.0\.1:\d+\/stream\//.test(url)?`${url}${url.includes("?")?"&":"?"}rs=${gen}`:url;
   A.transitioning=false;
   applyRate();
   updateMediaSession(tr);
@@ -1192,6 +1199,7 @@ function load(tr,auto,resumePos=0){
    if(cut){
     console.warn(`[meowave] stream cut at ${curTime.toFixed(1)}s (file ${fileDur||"?"}s, catalogue ${metaDur||"?"}s); reconnecting`);
     if(tryResumeStream(tr,curTime,true))return;
+    if(tr.s==="local"){localPlaybackFailure(tr);return}
     /* The same recording elsewhere, from the same second — only a copy of
        the same length, or the rest of the song would be out of place. */
     fallbackResolveTrack(tr,true,curTime,{sameLength:true}).then(rescued=>{
@@ -1206,7 +1214,8 @@ function load(tr,auto,resumePos=0){
   A.onErr=()=>{
    if(gen!==A.gen)return;
    if(A.watchdog){clearTimeout(A.watchdog);A.watchdog=null}
-   console.error("audio load failed",au.error?.code,au.error?.message||"",url);
+   /* Do not log the full URL: the localhost route contains a session key. */
+   console.error("audio load failed",au.error?.code,"source:",tr.s);
    const wasPlaying = S.playing || auto || A.started;
    /* Mid-track network/decode drop: the proxy re-resolves a fresh URL on a
       new request, so reconnecting at the same second usually just works. */
@@ -1218,6 +1227,7 @@ function load(tr,auto,resumePos=0){
       a file the service swapped under the stream (the proxy's 409) is
       simply opened again. */
    if(au.isNative&&au.error?.code===3){NA.webOnly.add(trackKey(tr));load(tr,wasPlaying,pos);return}
+   if(tr.s==="local"){localPlaybackFailure(tr);return}
    if(au.isNative&&au.error?.kind==="changed"&&tryResumeStream(tr,pos,wasPlaying))return;
    /* Mid-track every code means the same thing — the bytes stopped — and
       WebKitGTK reports a refused range (the proxy's 409 "source changed") as
@@ -1269,6 +1279,7 @@ function load(tr,auto,resumePos=0){
        return;
       }
      }
+     if(tr.s==="local"){localPlaybackFailure(tr);return}
      const rescued=await fallbackResolveTrack(tr,true,resumePos);
      if(!rescued&&el.readyState===0){
       try{el.load();el.play().catch(()=>{})}catch(_){}
@@ -7212,7 +7223,9 @@ function pickFallbackCandidate(hits, tr, attempted = new Set(), sameLength = fal
  return best}
 
 async function fallbackResolveTrack(tr, auto, resumePos=0, opt={}){
- if(!tr || tr.mode === "empty") return false;
+ /* Never send the artist/title of a private file to a remote search as a
+    side effect of a decoder failure, nor silently replace it with a match. */
+ if(!tr || tr.mode === "empty" || tr.s === "local") return false;
  /* Mid-song, another copy has to be the same length, or the rest of the song
     would start in the wrong place. */
  const sameLength=!!opt.sameLength||resumePos>5;
@@ -7279,7 +7292,15 @@ function tryResumeStream(tr,pos,wasPlaying){
  load(tr,wasPlaying,pos);
  return true;
 }
+function localPlaybackFailure(tr){
+ if(!sameTrack(tr,S.current))return;
+ clearTimeout(A.watchdog);A.watchdog=null;
+ clearTimeout(A.stallTimer);A.stallTimer=0;
+ A.audio?.pause();
+ S.playing=false;sync();toast(t("loc.repick"),6500);
+}
 async function explainFailure(url,tr,wasPlaying=true,resumePos=0){
+ if(tr?.s==="local"){localPlaybackFailure(tr);return}
  if(!url){S.playing=false;sync();toast(t("load.err"));return}
  /* No network and no file: say so, and move on to something that is on disk
     instead of searching services that cannot answer. */
@@ -7316,7 +7337,9 @@ async function explainFailure(url,tr,wasPlaying=true,resumePos=0){
  if(rescued) return;
 
  if(!sameTrack(tr,S.current))return;
+ const selection=trackSelection,gen=A.gen;
  const why=await probeStream(url);
+ if(selection!==trackSelection||gen!==A.gen||!sameTrack(tr,S.current))return;
  S.playing=false;sync();
  /* m3.ts turns this into a snackbar with "Details" and "Other source". */
  if(typeof window.mwFailSnack==="function"){try{window.mwFailSnack(tr,url,why);return}catch(e){console.warn(e)}}
