@@ -21,6 +21,9 @@
 </p>
 
 > **Focus Next** is a separate development branch, not the current public Windows release. See [what changed and how to test on Linux or Android](docs/FOCUS_NEXT.md) and [the Noir design](docs/FOCUS_R7_DESIGN.md).
+>
+> **R7.2 is an experimental development preview, not a verified Android release.** Browser regressions and [regular CI](https://github.com/kotar1223/meowave/actions/runs/51888255900) passed. The [isolated Android x86 test](https://github.com/kotar1223/meowave/actions/runs/51888255904) built and installed the app, verified bright status-bar symbols, and observed all five setup touches with the final setup-hidden/app-ready DOM state. The sources frame was intermittently blank and the first Home screenshot/ADB capture timed out. Native Home and playback on a real ARM64 phone remain unverified. The Android-layout images below are Chromium previews, not native APK screenshots. Service Wave remains unavailable without an authorized official radio integration; Meowave Wave is local-first. The React/TypeScript migration is staged. [Read the exact test limitations](docs/FOCUS_R72_ANDROID.md).
+
 
 ![Meowave Focus Wave and the desktop now-playing panel](docs/assets/readme/focus-next-wave-desktop.webp)
 
@@ -36,7 +39,7 @@
 
 These features describe the project under development. The public beta and the current source are not identical, and provider-dependent features can change.
 
-### Desktop and mobile
+### Desktop and mobile browser previews
 
 <p align="center">
   <a href="docs/assets/readme/focus-next-wave-android.webp"><img src="docs/assets/readme/focus-next-wave-android.webp" width="31%" alt="Focus Wave with an active local recommendation queue"></a>

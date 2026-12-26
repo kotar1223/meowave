@@ -8,6 +8,32 @@ established; the main interface and playback were **not** proven on that run.
 The real-phone ARM64 experience is a separate test. Browser screenshots and
 an x86 emulator must not be presented as a verified phone build.
 
+## Actual R7.2 result and experimental ARM64 preview
+
+The [ordinary CI](https://github.com/kotar1223/meowave/actions/runs/51888255900)
+and independent Chromium regressions passed. The [native R7.2 QA run](https://github.com/kotar1223/meowave/actions/runs/51888255904)
+built the exact isolated x86 debug package (including the Kotlin status
+contrast), verified its embedded assets, installed it in the offline-caged
+API 35 emulator and initialized the actual WebView. Real setup screenshots
+showed light status symbols on the dark strip. The source labels were
+verified in the actual DOM, with no falsely linked accounts, but the
+corresponding native source frame was intermittently blank. The fifth
+hit-tested touch reached the actual setup-hidden and static app-ready
+DOM state. Then the required first Home ADB screenshot failed twice, ADB
+became unresponsive, and subsequent native Home/player/transport checks
+could not run. No definitive JS exception or ANR/root cause was established.
+
+The separate ARM64 package offered by the `focus-next` branch is only an
+**experimental test preview** (`app.meowave.preview`, ephemeral certificate),
+not a certified release or evidence that physical Android playback works.
+It may be evaluated optionally; keep the regular installation and back up
+data before considering removal. Different preview signing certificates
+cannot be used for in-place updates. Actual phone testing remains pending;
+there will be no implied native pass from Chromium or a successful APK build.
+Service Wave still has no authorized official radio connector. The
+React/TypeScript frontend migration remains staged.
+
+
 This narrow follow-up separates setup completion from full-screen mobile
 entrance effects, pauses the hidden foreground Wave (and mobile hidden
 legacy background work) until the appropriate real lifecycle state, and
@@ -22,9 +48,9 @@ The native generated Android activity uses a dark status-strip protection
 bounded by actual status bar insets and light status symbols. Its drawable
 has no hitbox, consumes no insets and does not change app layout or theme.
 The generator only edits the known pristine activity or its own exact
-previous output, and refuses custom activity edits. This Kotlin change
-requires Android build and real screenshot verification; Node fixtures
-validate the generator, not the native rendering itself.
+previous output, and refuses custom activity edits. Node fixtures validate the generator; the native R7.2 run additionally
+compiled the activity and captured the bright status symbols during setup.
+That visual evidence does not establish that the main interface works.
 
 The optional isolated native action keeps the exact offline IPv4/IPv6
 cage and actual ADB/DevTools checks. Its SwiftShader renderer selection and
