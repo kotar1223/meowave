@@ -4,7 +4,8 @@ Open **More → Settings → Appearance** to adjust the existing theme, accent, 
 
 ## Wave styles
 
-- **Impulse** is the default soft multi-thread waveform.
+- **Ribbon** is the fresh default folded light surface.
+- **Impulse** is the original soft multi-thread waveform; a previous explicit selection is preserved.
 - **Lines** is an additional responsive line visualization.
 - Both use the same White / Accent / Artwork modes and adjustable glow. Artwork colors come from the already available cover, including local picker artwork where supported. No remote cover is requested for this effect.
 - Both use an available local playback meter for subtle energy/beat response. Silence has no invented beat. Hidden views, reduced motion and power-saving modes stop or simplify motion. The existing classic Wave physics, Aura, wallpaper and Off options remain available.

@@ -148,6 +148,19 @@ def assert_offline():
     wifi = adb('shell','settings','get','global','wifi_on')
     mobile = adb('shell','settings','get','global','mobile_data')
     assert wifi not in ('1','2') and mobile != '1', f'Emulator not offline (wifi={wifi}, data={mobile})'
+    # Some emulator images can keep a default network after radio changes.
+    # Confirm the real Android connectivity manager if it reports that field;
+    # fail closed before launch if it reports an active default route.
+    def no_default():
+        status = adb('shell','dumpsys','connectivity',check=False)
+        line = re.search(r'(?im)^\s*Active default network:\s*(.*?)\s*$', status)
+        if line is None:
+            report['default_network_field']='unavailable (airplane/Wi-Fi/data verified)'
+            return True
+        val=line.group(1).strip().lower()
+        report['default_network_field']='none' if val in ('none','null','<none>','-1') else 'active'
+        return report['default_network_field']=='none'
+    wait_for(no_default,'Android connectivity default network disabled',12)
 
 
 def attach():
@@ -200,7 +213,7 @@ def produce_fixtures(folder):
             pcm+=struct.pack('<h',int(30000*y))
         w.writeframes(pcm)
     # Original four-color raster, safe and small, without any real cover.
-    w=h=96; colors=[(220,64,62),(42,181,125),(57,108,235),(229,169,56)]
+    w=h=320; colors=[(220,64,62),(42,181,125),(57,108,235),(229,169,56)]
     raw=bytearray()
     for y in range(h):
         raw.append(0)
@@ -294,6 +307,31 @@ def ready(c):
     c.wait("!document.getElementById('ob')||document.getElementById('ob').hidden",12)
 
 
+def ribbon_geometry(c):
+    c.wait("document.querySelector('.mw-pulse-art')?.dataset.variant==='ribbon'",12)
+    art=c.eval("""(()=>{const e=document.querySelector('.mw-pulse-art');return{style:e?.dataset.variant,roots:e?.querySelectorAll('svg').length,faces:e?.querySelectorAll('.mw-ribbon-face').length,closed:[...e.querySelectorAll('.mw-ribbon-face')].every(x=>x.getAttribute('d')?.endsWith('Z')&&!/NaN|Infinity/.test(x.getAttribute('d')||'')),pointer:getComputedStyle(e).pointerEvents}})()""")
+    assert art=={'style':'ribbon','roots':1,'faces':3,'closed':True,'pointer':'none'},art
+    return art
+
+
+def collection_geometry(c,layout):
+    c.wait(f"document.getElementById('focus-collections')?.dataset.layout==={json.dumps(layout)}")
+    result=c.eval("""(()=>{const e=document.getElementById('focus-collections');const b=document.getElementById('focus-collections-layout'),r=b.getBoundingClientRect();return{layout:e.dataset.layout,pressed:b.getAttribute('aria-pressed'),width:r.width,height:r.height,covers:[...e.querySelectorAll('.focus-collection-cover')].map(e=>{const r=e.getBoundingClientRect();return[r.width,r.height]}),rootFits:document.documentElement.scrollWidth<=innerWidth+1}})()""")
+    assert result['pressed']==str(layout=='grid').lower() and result['width']>=43.5 and result['height']>=43.5,result
+    assert result['rootFits'] and len(result['covers'])==4 and all(abs(w-h)<=1 and w>=40 for w,h in result['covers']),result
+    return result
+
+
+def mobile_player_header(c):
+    # Both stacked narrow-phone and one-row layouts are valid. Assert actual
+    # geometry and hit target, not a particular decorative arrangement.
+    c.wait("document.getElementById('fpx-mobile-source')?.textContent.match(/^(My files|Мои файлы)$/i)&&document.getElementById('fpx-mobile-kicker')?.textContent.match(/^(Now playing|Сейчас играет)$/i)")
+    c.wait("(()=>{const el=document.getElementById('fpclose'),r=el?.getBoundingClientRect();return !!r&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()",10)
+    info=c.eval("""(()=>{const close=document.getElementById('fpclose'),context=document.getElementById('fpx-mobile-context'),cover=document.getElementById('fpx-cover'),a=close.getBoundingClientRect(),b=context.getBoundingClientRect(),d=cover.getBoundingClientRect(),source=document.getElementById('fpx-mobile-source'),state=document.getElementById('fpx-mobile-kicker');const hit=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);return{close:[a.left,a.top,a.right,a.bottom],context:[b.left,b.top,b.right,b.bottom],coverTop:d.top,nonoverlap:a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1,visible:b.width>0&&b.height>0&&b.left>=-1&&b.right<=innerWidth+1&&b.bottom<=d.top+1,labelsFit:source.clientWidth>0&&state.clientWidth>0&&source.scrollWidth<=source.clientWidth+1&&state.scrollWidth<=state.clientWidth+1,closeHit:!!hit&&close.contains(hit),close44:a.width>=43.5&&a.height>=43.5}})()""")
+    assert info['nonoverlap'] and info['visible'] and info['labelsFit'] and info['closeHit'] and info['close44'],info
+    return info
+
+
 def verify_runtime_asset(c,rel):
     # Read only same-origin packaged UI files whose exact name is present in
     # the candidate dist tree. No remote URL and no media provider access.
@@ -317,7 +355,7 @@ try:
         verify('observed actual WebView reload boot',**inspect_viewport(c))
         # Verify a representative set of actual packaged resources as the
         # WebView resolves them; embedded ELF verification is a separate step.
-        rels=[x for x in ['build-info.js','app.js','boot.js','ready.js','app.css','pulse-art.css','focus-mobile-next.css','focus-mobile-compat.css','pulse-mobile-motion.css'] if (DIST/x).is_file()]
+        rels=[x for x in ['build-info.js','app.js','boot.js','ready.js','app.css','pulse-art.css','focus-mobile-next.css','focus-mobile-compat.css','pulse-mobile-motion.css','focus-r7-desktop.css','focus-r7-mobile.css'] if (DIST/x).is_file()]
         rels += [str(x.relative_to(DIST)) for x in sorted((DIST/'bundle').glob('*.js'))]
         for rel in rels:verify_runtime_asset(c,rel)
         verify('actual WebView packaged JS/CSS SHA256',files=len(rels))
@@ -337,6 +375,14 @@ try:
             assert max(samples)-min(samples)>.025,('Idle Wave appears static',samples,idle)
             idle['decorative_opacity_delta']=round(max(samples)-min(samples),4)
         verify('honest idle decorative shimmer and zero fake beat',**idle)
+        verify('native fresh Ribbon singleton finite closed faces',**ribbon_geometry(c))
+        c.wait("document.documentElement.dataset.r7Motion==='off'||document.documentElement.dataset.r7Motion==='on'")
+        assert c.eval("!matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.r7Motion==='off'")
+        compact=collection_geometry(c,'compact')
+        c.tap('#focus-collections-layout');grid=collection_geometry(c,'grid')
+        assert grid['covers'][0][0]>compact['covers'][0][0]+15,(compact,grid)
+        assert c.eval("localStorage.getItem('mw.focus.collections.layout.v1')==='grid'")
+        verify('actual collection switch compact to larger square grid',compact=compact['covers'][0],grid=grid['covers'][0]);screenshot('01c-collection-grid')
         c.tap('#nav-more-btn');c.tap('#v-more [data-focus-nav=settings]');c.wait("document.querySelector('#setov')?.dataset.open==='true'")
         c.tap('#settabs [data-stab=about]')
         c.wait(f"document.getElementById('appver')?.textContent.includes({json.dumps(short)})&&document.getElementById('upd-btn')?.disabled",15)
@@ -357,9 +403,24 @@ try:
         c.wait("S.current?.t==='Prism' && S.playing && !A.audio?.paused && A.audio.currentTime>.15",20)
         verify('actual native file picker, tagged artwork, local audio playback');screenshot('03-media-playing')
         # User reported the mini cover/title affordance as unclear on a phone.
-        c.tap('#np .art');c.wait("document.getElementById('fp')?.dataset.open==='true'");screenshot('03b-full-player-cover-tap')
+        # Before the actual cover tap, retain only the isolated fixture's
+        # transport identity/counters and its gallery object URL in memory.
+        original=c.eval("""(()=>{window.qaArtAudio=A.audio;window.qaArtLoads=0;A.audio.addEventListener('loadstart',()=>qaArtLoads++);return{thumb:mwPresentationArt(S.current),id:S.current.id,src:A.audio.currentSrc,pos:A.audio.currentTime}})()""")
+        c.tap('#np .art');c.wait("document.getElementById('fp')?.dataset.open==='true'");verify('actual native player top state and local source fit; close hitbox clear',**mobile_player_header(c))
+        thumb=json.dumps(original['thumb'])
+        # Observe the actual visible player paint, not a programmatically
+        # substituted image. The application's own player requests high art.
+        c.wait(f"(()=>{{const u=mwPlayerArt(S.current);return u!=={thumb}&&u.startsWith('blob:')&&document.querySelector('#fpx-cover .fpx-img:last-child')?.style.backgroundImage.includes(u)}})()",15)
+        high=c.eval('mwPlayerArt(S.current)')
+        dims=c.eval(f"""(async()=>{{const out=[];for(const u of [{thumb},{json.dumps(high)}]){{const img=new Image();img.src=u;await img.decode();out.push([img.naturalWidth,img.naturalHeight,(await (await fetch(u)).blob()).size])}}return out}})()""")
+        assert dims[0][:2]==[160,160] and dims[1][:2]==[320,320] and dims[1][2]<=128*1024,dims
+        after=c.eval("""(()=>({id:S.current.id,src:A.audio.currentSrc,pos:A.audio.currentTime,loads:qaArtLoads,same:A.audio===qaArtAudio,playing:S.playing,stored:Object.keys(localStorage).some(k=>localStorage.getItem(k)?.includes(mwPlayerArt(S.current)))}))()""")
+        assert after['id']==original['id'] and after['src']==original['src'] and after['pos']>=original['pos'] and after['loads']==0 and after['same'] and after['playing'] and not after['stored'], 'Local player artwork replaced transport or was persisted'
+        verify('actual WebView high-resolution local player art only, gallery unchanged/no transport restart',gallery=dims[0][:2],player=dims[1][:2],player_bytes=dims[1][2]);screenshot('03b-full-player-cover-tap')
         assert c.eval("S.playing&&S.current?.t==='Prism'")
-        c.tap('#fpclose');c.wait("document.getElementById('fp')?.dataset.open==='false'")
+        c.tap('#fpclose');c.wait("document.getElementById('fp')?.dataset.open==='false'");c.wait(f"mwPlayerArt(S.current)==={thumb}")
+        assert c.eval(f"(async()=>{{try{{await fetch({json.dumps(high)});return false}}catch{{return true}}}})()"), 'High-resolution player URL remained accessible after closing'
+        verify('actual player-only high resolution revoked on close')
         c.tap('#np .meta b');c.wait("document.getElementById('fp')?.dataset.open==='true'")
         c.tap('#fpclose');c.wait("document.getElementById('fp')?.dataset.open==='false'")
         verify('actual mini player cover and title open full player without changing playback')
@@ -426,6 +487,11 @@ try:
         c.tap('[data-nav=library]')
         c.wait("document.querySelector('#libtabs [data-tab=pl]')?.getAttribute('aria-selected')==='true'",10)
         verify('explicit Media tab persisted across process restart');screenshot('09-native-restart')
+        c.tap('[data-nav=home]');collection_geometry(c,'grid')
+        verify('explicit collection grid persists across actual process restart')
+        c.tap('#focus-collections-layout');collection_geometry(c,'compact')
+        assert c.eval("localStorage.getItem('mw.focus.collections.layout.v1')==='compact'")
+        c.tap('[data-nav=library]')
         adb('shell','wm','size','720x1280');adb('shell','wm','density','360');time.sleep(2)
         try:c.wait('innerWidth<=340',10)
         except (RuntimeError,AssertionError,websocket.WebSocketException):
@@ -433,6 +499,15 @@ try:
         info=inspect_viewport(c)
         assert info['innerWidth']<=340,info
         verify('actual 320dp-ish emulator viewport has no horizontal clipping',**info);screenshot('10-native-small')
+        # Restart intentionally cleared the browser-local File reference;
+        # import the same generated on-device fixture through DocumentsUI.
+        c.tap('[data-nav=library]');c.tap('#libtabs [data-tab=loc]');choose_file(c,paths[0],1)
+        c.wait("TRACKS.some(t=>t.s==='local'&&t.t==='Prism')",15)
+        tid=c.eval("String(TRACKS.find(t=>t.s==='local'&&t.t==='Prism').id)")
+        c.tap(f'#libbody .row[data-track="{tid}"]');c.wait("S.current?.t==='Prism'&&S.playing&&!A.audio?.paused",20)
+        c.tap('#np .art');c.wait("document.getElementById('fp')?.dataset.open==='true'")
+        verify('actual 320dp player header labels and close hitbox do not overlap',**mobile_player_header(c));screenshot('11-native-small-player')
+        c.tap('#fpclose');c.wait("document.getElementById('fp')?.dataset.open==='false'")
         # Check exceptions observed after actual CDP attach. Initial native
         # launch and runtime/UI assertions are separate from this count.
         assert not c.exceptions, c.exceptions

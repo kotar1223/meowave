@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Meowave icon variants for Settings → Вид → «Иконка приложения».
 
-The cat-with-headphones glyph is lifted out of the square artwork
+The Meowave Ribbon waveform glyph is lifted out of the square artwork
 (scripts/assets/icon-square.png: white line art on black) by luminance, so it
 can be recoloured and put on any background — or on none at all:
 
@@ -13,7 +13,7 @@ can be recoloured and put on any background — or on none at all:
 Writes src/icons/app/<id>.png (256 px, what the running window and the picker
 use). With --bundle it also regenerates the installer/exe icons in
 src-tauri/icons (and src/icons/icon.png) from the «classic» variant — the
-white cat on the black tile, which reads on light and dark taskbars alike —
+white waveform on the black tile, which reads on light and dark taskbars alike —
 via round-icons.py's writer, with a bolder drawing for the ≤48 px frames.
 Round 6 dropped the two neon variants: no neon anywhere in the app.
 
@@ -36,7 +36,7 @@ N = 5.0
 VARIANTS = {
     "clear-light": ("clear", None, "#ffffff"),
     "clear-dark":  ("clear", None, "#17161d"),
-    "classic":     ("tile", ("#141418", "#050507"), "#ffffff"),
+    "classic":     ("tile", ("#080808", "#080808"), "#ffffff"),
     "midnight":    ("tile", ("#3b3a8f", "#12112e"), "#ffffff"),
     "ocean":       ("tile", ("#38bdf8", "#1e3a8a"), "#ffffff"),
     "mint":        ("tile", ("#34d399", "#065f46"), "#ffffff"),
@@ -108,16 +108,19 @@ def build(vid, size=M, bold=None):
         out.putalpha(g)
         return out
     tile = gradient(size, bg).convert("RGBA")
-    # soft top light on the tile
-    y = np.linspace(1, 0, size)[:, None] * np.ones((1, size))
-    sheen = Image.fromarray((np.clip(y - .55, 0, 1) * 70).astype(np.uint8), "L")
-    tile = Image.composite(Image.new("RGBA", (size, size), (255, 255, 255, 255)), tile, sheen)
+    # Custom color variants retain their visual treatment. The classic
+    # icon is intentionally flat monochrome.
+    if vid != "classic":
+        y = np.linspace(1, 0, size)[:, None] * np.ones((1, size))
+        sheen = Image.fromarray((np.clip(y - .55, 0, 1) * 70).astype(np.uint8), "L")
+        tile = Image.composite(Image.new("RGBA", (size, size), (255, 255, 255, 255)), tile, sheen)
     g = place(mask, size, .70, bold=bold or 7)
     glyph = colour_layer(size, fg).convert("RGBA")
     glyph.putalpha(g)
-    shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    shadow.putalpha(g.filter(ImageFilter.GaussianBlur(size * .012)).point(lambda v: int(v * .35)))
-    tile.alpha_composite(shadow, (0, round(size * .008)))
+    if vid != "classic":
+        shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        shadow.putalpha(g.filter(ImageFilter.GaussianBlur(size * .012)).point(lambda v: int(v * .35)))
+        tile.alpha_composite(shadow, (0, round(size * .008)))
     tile.alpha_composite(glyph)
     tile.putalpha(ImageChops.multiply(tile.split()[3], squircle(size)))
     return tile
@@ -133,7 +136,9 @@ def main():
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
         import importlib
         ri = importlib.import_module("round-icons")
-        ri.write_all(build("classic", bold=5), small=build("classic", bold=13))
+        ri.write_all(build("classic", bold=5), small=build("classic", bold=9))
+        build("classic", 512, bold=3).save(os.path.join(ROOT, "docs", "assets", "icon.png"), optimize=True)
+        importlib.import_module("android-icons").write_android(ROOT)
 
 
 if __name__ == "__main__":

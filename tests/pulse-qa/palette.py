@@ -7,7 +7,7 @@ import base64,colorsys,json,re,statistics,os
 from collections import Counter
 from PIL import Image,ImageDraw
 from interface import *
-STYLE='lines' if os.environ.get('MEOWAVE_TEST_PULSE_STYLE')=='lines' else 'impulse'
+STYLE=os.environ.get('MEOWAVE_TEST_PULSE_STYLE','ribbon'); assert STYLE in ('ribbon','impulse','lines')
 PULSE='#hero .mw-pulse-art'; TRIGGER='#wave-look-open'; DIALOG='#pulse-wave-settings'; RANGE='#pulse-glow'
 COVER_A=[(230,40,50),(35,205,80),(35,90,235),(235,165,25)]
 COVER_B=[(170,30,225),(18,190,195),(235,85,22),(150,210,35)]
@@ -137,7 +137,7 @@ def run(browser,mobile):
     opts=dict(viewport={'width':w,'height':h},device_scale_factor=1,reduced_motion='reduce',service_workers='block',locale='ru-RU')
     if mobile:opts.update(is_mobile=True,has_touch=True,user_agent=UA)
     ctx=browser.new_context(**opts)
-    if STYLE=='lines':ctx.add_init_script("try{localStorage.setItem('mw.pulse.style','lines')}catch{}")
+    if STYLE!='ribbon':ctx.add_init_script("try{localStorage.setItem('mw.pulse.style',"+repr(STYLE)+")}catch{}")
     attempted=Counter()
     def offline(r):
         if r.request.url==TAINT_URL:

@@ -1,7 +1,7 @@
 /** Read embedded covers ONLY from a local Blob supplied by the file picker.
  * No streams, URLs, audio decoding or external artwork requests. The returned
  * blob: URL belongs to the caller; revoke on removal/replacement. */
-export const ART_LIMITS={tag:2*1024*1024,image:512*1024,pixels:4_194_304,edge:4096,thumb:160,out:32*1024} as const;
+export const ART_LIMITS={tag:2*1024*1024,image:512*1024,pixels:4_194_304,edge:4096,thumb:160,out:32*1024,player:480,playerOut:128*1024} as const;
 type Bytes=Uint8Array<ArrayBuffer>;
 type Mime="image/jpeg"|"image/png"|"image/webp";
 export interface EmbeddedArt {mime:Mime;bytes:Bytes;width:number;height:number}
@@ -119,7 +119,7 @@ export async function inspectLocalArtwork(file:Blob):Promise<EmbeddedArt|null>{
     return fallback;
   }catch{return null;}
 }
-async function thumbnail(art:EmbeddedArt):Promise<string|null>{
+async function thumbnail(art:EmbeddedArt,player=false):Promise<string|null>{
   const url=URL.createObjectURL(new Blob([art.bytes],{type:art.mime})),im=new Image();
   try{
     const good=await new Promise<boolean>(resolve=>{
@@ -127,14 +127,27 @@ async function thumbnail(art:EmbeddedArt):Promise<string|null>{
       const timer=setTimeout(()=>finish(false),2500);im.onload=()=>finish(true);im.onerror=()=>finish(false);im.src=url;
     });
     if(!good||!bounds(im.naturalWidth,im.naturalHeight)||im.naturalWidth*im.naturalHeight!==art.width*art.height)return null;
-    const s=Math.min(1,ART_LIMITS.thumb/Math.max(im.naturalWidth,im.naturalHeight));
+    const edge=player?ART_LIMITS.player:ART_LIMITS.thumb,cap=player?ART_LIMITS.playerOut:ART_LIMITS.out;
+    const s=Math.min(1,edge/Math.max(im.naturalWidth,im.naturalHeight));
     const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(im.naturalWidth*s));canvas.height=Math.max(1,Math.round(im.naturalHeight*s));
     const c=canvas.getContext("2d",{alpha:false});if(!c)return null;
     c.fillStyle="#151518";c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(im,0,0,canvas.width,canvas.height);
-    const out=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",.76));
-    return out&&out.type==="image/jpeg"&&out.size<=ART_LIMITS.out?URL.createObjectURL(out):null;
+    const encode=(quality:number)=>new Promise<Blob|null>(resolve=>{
+      let done=false;const finish=(v:Blob|null)=>{if(done)return;done=true;clearTimeout(timer);resolve(v)};
+      const timer=setTimeout(()=>finish(null),2500);try{canvas.toBlob(finish,"image/jpeg",quality)}catch{finish(null)}
+    });
+    let out=await encode(player ? .86 : .76);
+    // Never upscale the source, retain oversized JPEGs or change gallery
+    // thumbnail limits. One bounded quality retry for the active cover.
+    if(player&&out&&out.size>cap)out=await encode(.70);
+    return out&&out.type==="image/jpeg"&&out.size<=cap?URL.createObjectURL(out):null;
   } finally {im.removeAttribute("src");URL.revokeObjectURL(url);}
 }
 export async function readLocalArtwork(file:Blob):Promise<string|null>{
   try{const item=await inspectLocalArtwork(file);return item?await thumbnail(item):null;}catch{return null;}
+}
+/** Full-player-only local presentation. Same strict metadata/image validation;
+ * at most 480px/128KiB and no upscaling. Caller owns the ephemeral URL. */
+export async function readLocalPlayerArtwork(file:Blob):Promise<string|null>{
+ try{const item=await inspectLocalArtwork(file);return item?await thumbnail(item,true):null;}catch{return null;}
 }

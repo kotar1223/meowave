@@ -20,7 +20,7 @@
   <sub>Focus Next development preview · Tauri 2 · Rust · Vite · React + TypeScript migration · MIT for original project code</sub>
 </p>
 
-> **Focus Next** is a separate development branch, not the current public Windows release. See [what changed and how to test on Linux or Android](docs/FOCUS_NEXT.md).
+> **Focus Next** is a separate development branch, not the current public Windows release. See [what changed and how to test on Linux or Android](docs/FOCUS_NEXT.md) and [the Noir design](docs/FOCUS_R7_DESIGN.md).
 
 ![Meowave Focus Wave and the desktop now-playing panel](docs/assets/readme/focus-next-wave-desktop.webp)
 
@@ -28,9 +28,9 @@
 
 - **Your library, first.** Play your own audio files without connecting a music account. Build playlists and manage one playback queue.
 - **A dedicated full-screen player.** Artwork, lyrics and queue views keep what matters in reach.
-- **Meowave Wave.** Build a finite discovery queue from available local files, adjust the character and diversity in one Regulation panel, and learn from your listening preferences. Choose Service Wave separately; no official provider radio is configured in this preview. Meowave collections show your favorites, history, playlists and files as a real cover grid.
-- **Impulse and Lines.** Responsive Wave visualizations with white, accent or actual available artwork colors and adjustable glow. A visible idle shimmer has a lighter rendering budget on weaker devices; reduced-motion and disabled settings stay static. Classic background physics and Aura remain options.
-- **Local artwork.** Supported embedded MP3/FLAC raster artwork is read only from user-selected HTML/Android picker files and stays in a bounded in-memory view cache. The native Linux path importer still uses filename metadata.
+- **Meowave Wave.** Build a finite discovery queue from available local files, adjust the character and diversity in one Regulation panel, and learn from your listening preferences. Choose Service Wave separately; no official provider radio is configured in this preview. Meowave collections show your favorites, history, playlists and files as actual square-cover collections with a compact or spacious grid layout.
+- **Ribbon, Impulse and Lines.** Responsive Wave visualizations with white, accent or actual available artwork colors and adjustable glow. The new Noir listening layout uses an original folded-light Ribbon on fresh installations; previous style choices stay available. Visible idle shimmer and short state transitions have a lighter rendering budget on weaker devices; reduced-motion and disabled settings stay static. Classic background physics and Aura remain options.
+- **Local artwork.** Supported embedded MP3/FLAC raster artwork is read only from user-selected HTML/Android picker files and stays in a bounded in-memory view cache, with a larger temporary cover only for the open player. The native Linux path importer still uses filename metadata.
 - **One clean interface.** Four primary destinations on desktop and Android, and a wide-screen now-playing panel with your next tracks. Profile, friends, chats, rooms, rankings and settings are grouped in More; a compact Communications panel gives quick access without interrupting playback.
 - **Make it personal.** Adjust the appearance and sound settings; use the mobile interface with familiar touch gestures.
 
@@ -44,7 +44,7 @@ These features describe the project under development. The public beta and the c
   <a href="docs/assets/readme/focus-next-player-android.webp"><img src="docs/assets/readme/focus-next-player-android.webp" width="31%" alt="Focus mobile full-screen player"></a>
 </p>
 
-[Regulation on Android](docs/assets/readme/focus-next-regulation-android.webp) · [Collection grid](docs/assets/readme/focus-next-collections-android.webp) · [More hub on Android](docs/assets/readme/focus-next-more-android.webp) · [Wave appearance controls](docs/assets/readme/focus-next-wave-look-android.webp) · [Lines on Android](docs/assets/readme/focus-next-lines-android.webp) · [Appearance presets](docs/assets/readme/focus-next-presets-android.webp)
+[Idle Wave on Android](docs/assets/readme/focus-next-idle-android.webp) · [Regulation on Android](docs/assets/readme/focus-next-regulation-android.webp) · [Collection covers](docs/assets/readme/focus-next-collections-android.webp) · [More hub on Android](docs/assets/readme/focus-next-more-android.webp) · [Wave appearance controls](docs/assets/readme/focus-next-wave-look-android.webp) · [Lines on Android](docs/assets/readme/focus-next-lines-android.webp) · [Appearance presets](docs/assets/readme/focus-next-presets-android.webp)
 
 <details>
 <summary>Explore the desktop library</summary>
@@ -54,6 +54,12 @@ These features describe the project under development. The public beta and the c
 ![Focus desktop full-screen player and queue](docs/assets/readme/focus-next-player-desktop.webp)
 
 ![Focus More hub with social areas and settings](docs/assets/readme/focus-next-more-desktop.webp)
+
+![Regulation on desktop](docs/assets/readme/focus-next-regulation-desktop.webp)
+
+![Idle Wave on desktop](docs/assets/readme/focus-next-idle-desktop.webp)
+
+![Collection cover grid](docs/assets/readme/focus-next-collections-desktop.webp)
 
 ![Optional Lines Wave visualization](docs/assets/readme/focus-next-lines-desktop.webp)
 

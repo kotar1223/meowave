@@ -26,7 +26,7 @@ export interface OwnWaveRuntime {
  reset():void;
  choices():Candidate[];
  hasLibrary():boolean;
- status():string;
+ status(compact?:boolean):string;
  modeAvailable():boolean;
  isExhausted():boolean;
  start():Promise<void>;
@@ -127,7 +127,7 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
   const d=decision();
   return d.kind==="meowave"&&config.sources.includes("local")&&hasLibrary();
  }
- function status(){
+ function status(compact=false){
   if(config.mode==="service")
    return word("Официальное радио сервисов пока недоступно. Meowave использует доступную локальную библиотеку.","Official provider radio is not available yet. Meowave uses the available local library.");
   if(!config.sources.includes("local")||!playOn("local"))
@@ -135,7 +135,10 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
   if(phase==="planning")return word("Проверяем локальную библиотеку…","Checking local library…");
   if(phase==="exhausted"&&here())return word("Волна закончилась. Начните заново или добавьте файлы.","Wave exhausted. Restart or add files.");
   const n=playbackChoices().length;
-  if(n)return word("Волна Meowave · доступно: "+n,"Meowave Wave · available: "+n);
+  if(n){
+   if(compact){const ru=n%100>=11&&n%100<=14?"треков":n%10===1?"трек":n%10>=2&&n%10<=4?"трека":"треков";return word(`Meowave · ${n} ${ru}`,`Meowave · ${n} ${n===1?"track":"tracks"}`)}
+   return word("Волна Meowave · доступно: "+n,"Meowave Wave · available: "+n)
+  }
   if(pendingPaths().length)return word("Файлы будут проверены перед запуском","Files will be checked before playback");
   return word("Добавьте музыку с устройства или проверьте доступные источники в регулировке","Add music from your device or check available sources in Wave settings");
  }

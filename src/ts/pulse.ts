@@ -6,6 +6,7 @@
  */
 import {mountPulseLook,type PulseMotionReason} from "./pulse-look";
 import {LINE_COUNT,pulseLinePath,readPulseStyle} from "./pulse-lines";
+import {RIBBON_STRANDS,ribbonPath,ribbonFace} from "./pulse-ribbon";
 import type {PulseStyle} from "./pulse-lines";
 const SVG_NS="http://www.w3.org/2000/svg";
 let gradientId=0;
@@ -87,7 +88,18 @@ export function initPulse():void {
   if(host.dataset.variant===style&&fibers.childElementCount)return;
   for(const layer of [g,fibers,shimmer,core])layer.replaceChildren();
   host.dataset.variant=style;
-  if(style==="lines"){
+  if(style==="ribbon"){
+   const face=(parent:SVGElement,a:number,b:number,fill:string,opacity:number)=>parent.append(svg("path",{class:"mw-ribbon-face",d:ribbonFace(a,b),fill,opacity,stroke:"none"}));
+   // Two subtle coloured planes in the folded surface; a few bright woven
+   // contours provide edge detail without dozens of blurred paths.
+   face(fibers,-1,1,normal,.12);face(fibers,-1,.18,other,.13);face(shimmer,.18,1,normal,.08);
+   for(let i=0;i<RIBBON_STRANDS;i++){
+    const q=-1+2*i/(RIBBON_STRANDS-1),d=ribbonPath(q),edge=Math.abs(q)>.9;
+    if(edge||i===5||i===10)path(g,d,normal,2.1,.26);
+    path(i%2===0?fibers:shimmer,d,i%2===0?normal:other,edge?1.06:.68,edge?.87:.42);
+   }
+   path(core,ribbonPath(-.32),normal,1.3,.80);path(core,ribbonPath(.43),other,.9,.51);
+  }else if(style==="lines"){
    for(let i=0;i<LINE_COUNT;i++){
     const d=pulseLinePath(i),q=Math.abs(2*i/(LINE_COUNT-1)-1);
     // Edge strands are finer; evenly spaced middle lines remain luminous.

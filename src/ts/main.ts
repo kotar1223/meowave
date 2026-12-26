@@ -24,6 +24,7 @@ import { initUpdate } from "./update";
 import { initCovers } from "./covers";
 import { initAura } from "./aura";
 import { initPulse } from "./pulse";
+import { mountFocusMotion } from "./focus/motion";
 
 /* m3 first: window.mwDialog is there for every module after it; then
    discover, as the old scripts stood (search draws its shelves with it);
@@ -43,6 +44,7 @@ afterLegacy(initCovers);
 afterLegacy(initAura);
 
 afterLegacy(initPulse);
+afterLegacy(() => {const stop=mountFocusMotion();window.addEventListener("pagehide",e=>{if(!e.persisted)stop()});});
 
 // Native transport stays authoritative; lazy-load the local Focus renderer.
 afterLegacy(() => { void import("./focus/entry").then(({mountFocusShell})=>mountFocusShell()).catch(e=>{ console.warn("[Focus] Using the basic shell:", e); basicFocusShell(); }); });

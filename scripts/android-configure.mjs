@@ -23,6 +23,19 @@ if (mode === 'preview') {
     throw new Error('Run tauri android init before configuring the release');
   }
   const resources = ['AndroidManifest.xml', 'res/xml/meowave_network.xml'];
+  // The Android project is generated and git-ignored. Copy our launcher
+  // assets into the higher-priority release source set, leaving debug and
+  // existing generated project customizations alone.
+  for (const density of ['mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi']) {
+    for (const icon of ['ic_launcher','ic_launcher_round','ic_launcher_foreground','ic_launcher_background','ic_launcher_monochrome']) {
+      resources.push(`res/mipmap-${density}/${icon}.png`);
+    }
+  }
+  for (const api of [26,33]) {
+    for (const icon of ['ic_launcher','ic_launcher_round']) {
+      resources.push(`res/mipmap-anydpi-v${api}/${icon}.xml`);
+    }
+  }
   if (JSON.parse(fs.readFileSync(config, 'utf8')).identifier === 'app.meowave.preview') {
     resources.push('res/values/meowave_preview.xml');
   }

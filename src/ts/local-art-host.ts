@@ -1,6 +1,10 @@
 import { attachLocalArt,type LocalArt } from "./local-art-cache";
-declare global { interface Window { MWLocalArt?:LocalArt<MwTrack>;mwPresentationArt?:(t?:MwTrack|null)=>string } }
+import {attachActiveCover} from "./active-local-cover";
+import {readLocalPlayerArtwork} from "./local-art";
+declare global { interface Window { MWLocalArt?:LocalArt<MwTrack>;mwPresentationArt?:(t?:MwTrack|null)=>string;mwPlayerArt?:(t?:MwTrack|null)=>string } }
 declare function renderFP():void;
+declare function fpxArt(tr:MwTrack|null|undefined,animate:boolean):void;
+declare const renderOn:boolean;
 declare function focusPlayerRefresh():void;
 /** No account/sidebar/persistence media is changed: only local screen paint. */
 export function mountLocalArt():void{
@@ -27,5 +31,26 @@ export function mountLocalArt():void{
   }});
   window.MWLocalArt=art;
   window.mwPresentationArt=tr=>art.get(tr)??tr?.art??"";
-  window.addEventListener("pagehide",e=>{if(!e.persisted){art.dispose();delete window.MWLocalArt;delete window.mwPresentationArt;}});
+  const fp=document.getElementById("fp");
+  const visible=()=>fp?.dataset.open==="true"&&!document.hidden&&(typeof renderOn!=="boolean"||renderOn);
+  const present=(tr:MwTrack)=>tr.s==="local"&&tr.blob instanceof Blob&&TRACKS.some(t=>t.s==="local"&&String(t.id)===String(tr.id)&&t.blob===tr.blob);
+  const current=(tr:MwTrack)=>S.current?.s==="local"&&String(S.current.id)===String(tr.id)&&S.current.blob===tr.blob;
+  const high=attachActiveCover<MwTrack>({present,read:readLocalPlayerArtwork,changed:tr=>{
+    // Repaint just the already-open cover; do not reset transport, lyrics,
+    // queue, theme/palette or any of the gallery/desktop/sidebar artwork.
+    if(visible()&&current(tr))fpxArt(S.current,false);
+  }});
+  window.mwPlayerArt=tr=>{
+    const thumb=art.get(tr),fallback=thumb??tr?.art??"";
+    if(!tr||!visible()||!current(tr)||!present(tr)){high.select(null);return fallback}
+    const ready=high.get(tr);if(ready)return ready;
+    // Only try the larger decode after a valid embedded thumbnail exists.
+    // Malformed or absent art never starting a second parser/decoder job.
+    if(thumb)high.select(tr);else high.select(null);
+    return fallback
+  };
+  const onVisibility=()=>{if(!visible())high.select(null);else if(S.current)fpxArt(S.current,false)};
+  const overlay=fp?new MutationObserver(onVisibility):null;if(fp&&overlay)overlay.observe(fp,{attributes:true,attributeFilter:["data-open"]});
+  document.addEventListener("visibilitychange",onVisibility);window.addEventListener("mw:render-visibility",onVisibility);
+  window.addEventListener("pagehide",e=>{if(!e.persisted){art.dispose();high.dispose();overlay?.disconnect();document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("mw:render-visibility",onVisibility);delete window.MWLocalArt;delete window.mwPresentationArt;delete window.mwPlayerArt;}});
 }

@@ -1,4 +1,5 @@
 import { createLocalWave } from "./wave-local-runtime";
+import {mountCollectionLayout} from "./focus/collections-layout";
 import { trackKey as waveKey } from "./wave-engine";
 declare function toggleDislike(tr:MwTrack):void;
 /* Meowave — discover.ts
@@ -467,16 +468,15 @@ function paintHero(){
  const h=$("hero-t"),p=$("hero-s"),k=$("wavehint"),nx=$("hero-next");
  const key=`${state}|${has?trackKey(tr):""}|${LANG}|${source}|${cfg.mode}`;
  if(h&&p&&hero.dataset.key!==key){
-  const first=!hero.dataset.key;
   hero.dataset.key=key;
   if(state==="idle"){h.textContent=t("home.t");p.textContent=ownWave.status()}
   else{h.textContent=tr.t||"—";p.textContent=tr.a||"—"}
   h.title=state==="idle"?"":h.textContent;
-  if(!first){hero.classList.remove("swap");void hero.offsetWidth;hero.classList.add("swap")}}
+ }
  if(p&&state==="idle"){const status=ownWave.status();if(p.textContent!==status)p.textContent=status}
  if(k){
   let html,ready=ownWave.modeAvailable();
-  if(state==="wave")html=`${EQ_BARS}<span>${esc(ownWave.status())}</span>`;
+  if(state==="wave")html=`${EQ_BARS}<span>${esc(ownWave.status(document.documentElement.hasAttribute("data-mobile")))}</span>`;
   else if(state==="track"){const s=tr._resolvedSvc||tr.s;html=`<span class="wv-src">${SVC_ICONS[s!]||""}</span><span>${esc(t("wv.now"))} · ${esc(svc(s).name||"")}</span>`}
   else html=`<span>${esc(cfg.mode==="meowave"?waveWord("Волна Meowave","Meowave Wave"):waveWord("Волна сервисов","Service Wave"))}</span>`;
   if(k.dataset.html!==html){k.dataset.html=html;k.innerHTML=html}
@@ -804,6 +804,8 @@ function hsInit(){
  const button=$("hs-toggle"),body=$("hs-body"),grid=$("focus-collections-grid");
  if(!button||!body||!grid)return;
  hsSet(false);hsHint();paintCollections();
+ const section=$("focus-collections"),layout=$("focus-collections-layout") as HTMLButtonElement|null;
+ if(section&&layout)mountCollectionLayout(section,layout,()=>LANG);
  button.addEventListener("keydown",e=>{if(e.code==="Space")e.stopPropagation()});
  button.addEventListener("click",()=>hsSet(!HS.open));
  grid.addEventListener("click",e=>{

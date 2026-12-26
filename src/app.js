@@ -3599,6 +3599,7 @@ function fpxShell(fpc){
    <div class="fpx-notch">
     <button class="fpx-ib" id="fpclose" title="${esc(t("fpx.close"))}" aria-label="${esc(t("fpx.close"))}">${fpxI("keyboard_arrow_down",24)}</button>
    </div>
+   <div class="fpx-mobile-context" id="fpx-mobile-context"><small id="fpx-mobile-kicker"></small><b id="fpx-mobile-source"></b></div>
    <button class="fpx-notch fpx-island" id="fpx-island" type="button" aria-live="polite"></button>
    <div class="fpx-notch">
     <button class="fpx-ib" id="fp-sleep-btn" title="${esc(t("sleep.t"))}" aria-label="${esc(t("sleep.t"))}">${fpxI("bedtime",19)}</button>
@@ -3656,12 +3657,25 @@ function fpxShell(fpc){
  </div>`;
  FPX.art=null;FPX.lySig="";FPX.titleKey="";FPX.morphT=-1;
  const on=(id,fn)=>document.getElementById(id)?.addEventListener("click",fn);
- fpc.querySelector(".focus-fp-tabs")?.addEventListener("click",e=>{const b=e.target.closest("[data-focus-fp]");if(!b)return;const pane=b.dataset.focusFp;S.fpMode=pane==="stage"?"stage":"lyric";if(pane!=="stage")S.x.fpPane=pane;save();renderFP()});
+ const desktopTabs=fpc.querySelector(".focus-fp-tabs");
  const toggleLyrics=()=>{
   const want=!(S.fpMode==="lyric"&&S.x.fpPane!=="queue");
   S.fpMode=want?"lyric":"stage";S.x.fpPane="lyrics";save();renderFP();
   const tr=S.current,L=lyricsFor(tr);
   if(want&&tr&&L&&L.state==="done"&&!L.lines?.length)searchGeniusPrompt(tr)};
+ desktopTabs?.addEventListener("click",e=>{
+  const b=e.target.closest("[data-focus-fp]");if(!b)return;const pane=b.dataset.focusFp;
+  if(pane==="lyrics"){
+   if(!(S.fpMode==="lyric"&&S.x.fpPane!=="queue"))toggleLyrics();return
+  }
+  S.fpMode=pane==="stage"?"stage":"lyric";if(pane!=="stage")S.x.fpPane=pane;save();renderFP()
+ });
+ desktopTabs?.addEventListener("keydown",e=>{
+  const all=[...desktopTabs.querySelectorAll("[data-focus-fp]")],i=all.indexOf(document.activeElement);
+  if(i<0)return;const direction=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
+  const next=e.key==="Home"?0:e.key==="End"?all.length-1:direction?(i+direction+all.length)%all.length:-1;
+  if(next<0||!all[next])return;e.preventDefault();all[next].focus({preventScroll:true});all[next].click()
+ });
  on("fp-mode",toggleLyrics);
  on("fpx-cover",toggleLyrics);
  document.getElementById("fpx-cover")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();toggleLyrics()}});
@@ -3706,7 +3720,7 @@ function fpxVolume(){
    which leaves once the new one is fully opaque — no black frame between. */
 function fpxArt(tr,animate){
  const box=document.getElementById("fpx-cover");if(!box)return;
- const u=cssUrlRaw(window.mwPresentationArt?.(tr)||tr?.art)||"";
+ const u=cssUrlRaw(window.mwPlayerArt?.(tr)||window.mwPresentationArt?.(tr)||tr?.art)||"";
  const sig=u+"|"+(tr?.l1||"")+"|"+(tr?.l2||"");
  if(sig===FPX.art&&box.firstElementChild)return;
  FPX.art=sig;
@@ -3740,8 +3754,16 @@ function fpxTitle(tr,animate){
  if(ex)ex.hidden=!isExplicit(tr)}
 
 /* Top centre island: where the sound comes from and what the lyrics are. */
+function fpxMobileContext(){
+ const status=document.getElementById("fpx-mobile-kicker"),source=document.getElementById("fpx-mobile-source"),tr=S.current,ru=LANG==="ru";
+ if(!status||!source)return;
+ const empty=!tr||tr.mode==="empty",current=empty?"":tr._spOrig?tr.s:(tr._resolvedSvc||tr.s);
+ const title=empty?(ru?"Плеер":"Player"):S.playing?(ru?"Сейчас играет":"Now playing"):(ru?"Пауза":"Paused");
+ const name=empty?(ru?"Нет трека":"No track"):current==="sp"&&!tr._resolvedSvc?(ru?"Источник звука не подтверждён":"Audio source not confirmed"):current==="local"?(ru?"Мои файлы":"My files"):svc(current).name||"—";
+ if(status.textContent!==title)status.textContent=title;if(source.textContent!==name)source.textContent=name;
+}
 function fpxIsland(){
- const el=document.getElementById("fpx-island");if(!el)return;
+ fpxMobileContext();const el=document.getElementById("fpx-island");if(!el)return;
  const ru=LANG==="ru",tr=S.current;
  if(!tr||tr.mode==="empty"){el.hidden=true;return}
  const L=lyricsFor(tr);
@@ -3801,7 +3823,7 @@ function fpxSide(force){
  const stageQueue=x.dataset.layout==="stage"&&!document.documentElement.hasAttribute("data-mobile")&&innerWidth>=1100&&(S.fpZoom||"normal")==="normal"&&S.x.cz?.a?.fpStageQueue!==0;
  x.dataset.focusStageQueue=String(stageQueue);
  const active=x.dataset.layout==="stage"?"stage":x.dataset.pane;
- x.querySelectorAll("[data-focus-fp]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.focusFp===active)));
+ x.querySelectorAll("[data-focus-fp]").forEach(b=>{const selected=b.dataset.focusFp===active;b.setAttribute("aria-selected",String(selected));b.tabIndex=selected?0:-1});
  if(stageQueue){renderFPBody();return}
  if(x.dataset.layout!=="lyrics")return;
  if(x.dataset.pane==="queue"){
@@ -5180,7 +5202,7 @@ function sync(){
   const name=S.playing?"pause":"play";
   setPlayIcon(document.getElementById("play"),name,18);
   if(typeof window.paintHero==="function")window.paintHero();
-  focusPlayerRefresh();
+  fpxMobileContext();focusPlayerRefresh();
   F.mode=S.playing?"flow":"cloud";
   const fpc=document.getElementById("fpc");
   if(fpc)fpc.dataset.playing=S.playing?"true":"false";

@@ -4,6 +4,7 @@ import {coverPulsePalette,readPulsePrefs,savePulsePrefs} from "./pulse-palette";
 import type {PulseColorMode,PulsePalette} from "./pulse-palette";
 import {PULSE_STYLES,isPulseStyle,readPulseStyle,savePulseStyle,pulseLinePath} from "./pulse-lines";
 import type {PulseStyle} from "./pulse-lines";
+import {ribbonFace,ribbonPath} from "./pulse-ribbon";
 
 declare global {
  interface Window { MWPulseLook?:{closeIfOpen():boolean;openFrom(anchor:HTMLElement):void} }
@@ -12,7 +13,9 @@ const MODES:PulseColorMode[]=["white","accent","artwork"];
 const icon=(name:string)=>'<span class="material-symbols-rounded" aria-hidden="true">'+name+'</span>';
 export type PulseMotionReason="active"|"low"|"reduced"|"lite"|"background"|"hidden";
 type Look={sync(force?:boolean):void;setMotion(reason:PulseMotionReason):void;close():boolean;openedFromSettings():boolean;destroy():void};
-const stylePreview=(style:PulseStyle)=>style==="lines"
+const stylePreview=(style:PulseStyle)=>style==="ribbon"
+ ? '<svg viewBox="0 0 390 176" aria-hidden="true" focusable="false"><path class="pulse-preview-ribbon-face" d="'+ribbonFace(-1,1)+'"/>'+[-1,-.62,-.22,.25,.62,1].map(q=>'<path d="'+ribbonPath(q)+'"/>').join("")+'</svg>'
+ : style==="lines"
  ? '<svg viewBox="0 0 390 176" aria-hidden="true" focusable="false">'+[0,4,8,12,16,20,24,27].map(i=>'<path d="'+pulseLinePath(i)+'"/>').join("")+'</svg>'
  : '<svg viewBox="0 0 100 44" aria-hidden="true" focusable="false"><path d="M0 22 C16 22 17 10 31 16 S53 34 66 23 S78 20 100 22 M0 22 C16 22 25 8 39 15 S57 37 69 25 S83 20 100 22 M0 22 C21 22 32 19 42 17 S57 28 73 23 S84 21 100 22"/></svg>';
 export function mountPulseLook(art:HTMLElement,hero:HTMLElement,onStyle?:(style:PulseStyle)=>void):Look{
@@ -115,7 +118,7 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement,onStyle?:(style:
   panel.querySelector(".pulse-look-styles")!.setAttribute("aria-label",word("Стиль волны","Wave style"));
   panel.querySelector(".pulse-look-style-head")!.textContent=word("Стиль","Style");
   panel.querySelector(".pulse-look-color-head")!.textContent=word("Цвет","Color");
-  for(const b of styleButtons)b.querySelector(".pulse-style-name")!.textContent=b.dataset.pulseStyle==="lines"?word("Линии","Lines"):word("Импульс","Impulse");
+  for(const b of styleButtons)b.querySelector(".pulse-style-name")!.textContent=b.dataset.pulseStyle==="ribbon"?word("Лента","Ribbon"):b.dataset.pulseStyle==="lines"?word("Линии","Lines"):word("Импульс","Impulse");
   closeButton.setAttribute("aria-label",word("Закрыть","Close"));done.textContent=word("Готово","Done");
   panel.querySelector(".pulse-glow-label label")!.textContent=word("Свечение","Glow");
   for(const b of modeButtons)b.querySelector(".pulse-look-label")!.textContent=b.dataset.pulseColor==="white"?word("Белый","White"):b.dataset.pulseColor==="accent"?word("Акцент","Accent"):word("Обложка","Artwork");

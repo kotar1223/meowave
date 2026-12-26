@@ -1,0 +1,750 @@
+/*
+ * MEOWAVE / Noir listening instrument — mobile.
+ * A quiet, tactile music space: one wave stage, the library at hand,
+ * an album-sleeve player. All content/actions are actual app elements.
+ * R6 compatibility remains loaded first; no renderer, preference,
+ * visiblity gate, service capability or transport is replaced here.
+ */
+@media(max-width:700px) {
+  html[data-mobile][data-orient=port] {
+    --r7-pad:20px;
+    --r7-rule:var(--line);
+    --r7-small-radius:9px;
+    --r7-action-radius:14px;
+  }
+  /* A single flat mobile frame. Status/navigation insets continue to be
+     managed by the Android compatibility layer. */
+  html[data-mobile][data-orient=port] #app .main {padding:4px 3px 0;border-radius:0;min-width:0}
+  html[data-mobile][data-orient=port] #app .main>.top {
+    min-height:51px;gap:6px;padding:0 12px 4px;align-items:center;
+  }
+  html[data-mobile][data-orient=port] .focus-mobile-brand {
+    gap:7px;letter-spacing:-.043em;font-size:21px;font-weight:690;min-width:0;
+  }
+  html[data-mobile][data-orient=port] .focus-mobile-brand img {width:31px;height:31px;border-radius:8px}
+  html[data-mobile][data-orient=port] :is(.focus-top-search,.focus-top-settings) {
+    width:44px;height:44px;min-height:44px;color:var(--text);background:transparent;
+  }
+  html[data-mobile][data-orient=port] :is(.focus-top-search,.focus-top-settings) .material-symbols-rounded {font-size:22px}
+  html[data-mobile][data-orient=port] #app .main .view {
+    padding-inline:var(--r7-pad);min-width:0;
+  }
+  html[data-mobile][data-orient=port] #app #v-home {padding-inline:0;padding-bottom:0}
+  html[data-mobile][data-orient=port] #v-home .pulse-home-scroll {
+    padding:0 var(--r7-pad) 24px;min-height:0;
+    overflow:auto;overflow-x:hidden;touch-action:pan-y pinch-zoom;
+  }
+
+  /* ── Listening stage ─────────────────────────────────────
+   * No card frame. The real Wave ribbon is held in one visual field with
+   * the editorial state, title/artist, and small actual record sleeve.
+   */
+  html[data-mobile][data-orient=port] #v-home #hero {
+    position:relative;max-width:none;width:100%;margin:0;
+    display:block;min-width:0;padding:4px 0 0;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-home-heading {
+    display:flex;align-items:center;justify-content:space-between;
+    position:relative;z-index:2;min-height:42px;margin:0;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-home-heading h2 {
+    margin:0;color:var(--text);font-size:34px;font-weight:680;line-height:1.04;
+    letter-spacing:-.055em;min-width:0;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-card,
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-card {
+    display:grid;grid-template-columns:minmax(0,1fr);align-content:end;
+    position:relative;isolation:isolate;min-height:0;width:100%;
+    padding:141px 0 0;gap:0;overflow:visible;
+    background:none;border:none;border-radius:0;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art,
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-art {
+    position:absolute;top:-8px;left:-20px;right:auto;bottom:auto;
+    width:calc(100% + 40px);max-width:none;height:166px;margin:0;
+    pointer-events:none;z-index:0;overflow:visible;
+  }
+  /* Keep the native color/multi-cover gradient and existing responsive
+     motion. Only the artwork's viewport is rearranged. */
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art[data-variant=ribbon] {
+    top:-11px;height:172px;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-card::before {
+    display:none;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-hero-copy {
+    position:relative;z-index:2;display:block;min-width:0;width:100%;
+    max-width:none;align-self:end;margin:0;text-align:start;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-hero-details {
+    display:grid;gap:4px;min-width:0;width:100%;max-width:none;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .hero-k {
+    display:flex;justify-content:flex-start;align-items:center;gap:6px;
+    text-align:start;min-height:15px;margin:0;font-size:10px;font-weight:650;
+    line-height:1.22;letter-spacing:.085em;text-transform:uppercase;
+    color:var(--mute);white-space:normal;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .hero-k>span:last-child {
+    min-width:0;white-space:normal;overflow-wrap:anywhere;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .hero-k .hero-eq {flex:none}
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-hero-copy h1 {
+    text-align:start;margin:0;font-size:27px;font-weight:670;
+    line-height:1.10;letter-spacing:-.045em;max-width:none;
+    color:var(--text);overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-hero-copy p {
+    text-align:start;color:var(--mute);font-size:13px;font-weight:400;
+    line-height:1.43;margin:0;max-width:39ch;
+  }
+
+  /* Active Wave contains one real small album sleeve, not a second full
+     player. Keep usable cover button, real metadata, existing next cue. */
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-card {
+    padding-top:128px;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-art {
+    height:154px;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .pulse-hero-copy {
+    display:grid;grid-template-columns:58px minmax(0,1fr);
+    gap:11px;align-items:center;justify-content:stretch;min-height:58px;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-current-cover:not([hidden]) {
+    display:grid;position:relative;left:auto;top:auto;right:auto;transform:none;
+    width:58px;height:58px;min-width:58px;min-height:58px;
+    border-radius:var(--r7-small-radius);box-shadow:none;
+    border:1px solid var(--line);align-self:center;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .pulse-hero-details {
+    width:100%;max-width:none;min-width:0;gap:3px;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) #hero-t {
+    font-size:24px;line-height:1.12;letter-spacing:-.043em;
+    margin:0;text-align:start;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) #hero-s {
+    text-align:start;margin:0;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .hero-next {font-size:12px;color:var(--mute);text-align:start}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 {
+    display:flex;align-items:stretch;justify-content:flex-start;
+    gap:8px;flex-wrap:nowrap;width:100%;max-width:none;margin:17px 0 0;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #start {
+    flex:1 1 0;min-width:0;max-width:none;min-height:48px;height:auto;
+    padding:8px 12px;gap:8px;border-radius:var(--r7-action-radius);
+    font-size:14px;font-weight:680;line-height:1.12;
+    background:var(--accent);color:var(--on-accent,var(--bg));box-shadow:none;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #wv-tune {
+    display:flex;align-items:center;justify-content:center;flex:0 1 auto;
+    gap:6px;min-width:118px;min-height:48px;height:auto;padding:8px 13px;
+    background:transparent;border:1px solid var(--line-2);
+    border-radius:var(--r7-action-radius);color:var(--text);
+    font-size:12px;font-weight:560;box-shadow:none;white-space:normal;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #wv-tune>span:last-child {display:inline}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #hero-skip:not([hidden]) {
+    width:48px;min-width:48px;height:48px;min-height:48px;padding:0;flex:none;
+    border:1px solid var(--line-2);background:transparent;border-radius:var(--r7-action-radius);
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .row2 :is(#start,#wv-tune,#hero-skip):focus-visible {
+    outline:2px solid currentColor;outline-offset:-3px;
+  }
+
+  /* ── Album sleeves and compact collection shortcuts ───────
+   * The actual layout toggle preserves both thumbnail quick lists and the
+   * user-requested full two-column artwork grid. Never crop labels. */
+  html[data-mobile][data-orient=port] #v-home #focus-collections {
+    width:100%;max-width:none;margin:29px 0 0;min-width:0;
+  }
+  html[data-mobile][data-orient=port] #v-home .focus-collections-head {
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    min-height:44px;margin:0 0 8px;padding:0;
+  }
+  html[data-mobile][data-orient=port] #v-home .focus-collections-head h2 {
+    min-width:0;margin:0;font-size:22px;font-weight:670;letter-spacing:-.042em;line-height:1.13;
+  }
+  html[data-mobile][data-orient=port] #focus-collections-layout {
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    flex:none;min-height:44px;min-width:44px;padding:0 4px;
+    border:0;background:transparent;color:var(--mute);font-size:12px;font-weight:550;
+    white-space:nowrap;
+  }
+  html[data-mobile][data-orient=port] #focus-collections-layout .material-symbols-rounded {font-size:20px}
+  html[data-mobile][data-orient=port] #v-home #focus-collections-grid {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;
+    align-items:start;min-width:0;
+  }
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-card {
+    display:grid;grid-template-columns:64px minmax(0,1fr);gap:9px;
+    align-items:center;min-height:68px;min-width:0;
+    padding:4px 0;background:none;color:var(--text);border:0;
+    border-bottom:1px solid var(--line);border-radius:0;
+  }
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-cover {
+    width:64px;height:64px;min-width:64px;min-height:64px;
+    aspect-ratio:1;border-radius:var(--r7-small-radius);box-shadow:none;
+  }
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-cover[data-art-count="0"]>.material-symbols-rounded {
+    font-size:23px!important;
+  }
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-cover:not([data-art-count="0"])>.material-symbols-rounded {
+    width:19px;height:19px;font-size:12px!important;right:4px;bottom:4px;
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-collection-copy {
+    min-width:0;gap:4px;text-align:start;
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-collection-copy b {
+    font-size:13px;line-height:1.24;font-weight:650;
+    white-space:normal;overflow-wrap:anywhere;
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-collection-copy small {
+    font-size:11.5px;line-height:1.27;color:var(--mute);white-space:normal;
+  }
+  html[data-mobile][data-orient=port] #focus-collections[data-layout=grid] .focus-collection-card {
+    display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0;
+    min-height:44px;border:0;border-radius:var(--r7-small-radius);background:transparent;
+  }
+  html[data-mobile][data-orient=port] #focus-collections[data-layout=grid] .focus-collection-cover {
+    width:100%;aspect-ratio:1;border-radius:var(--r7-small-radius);box-shadow:none;
+  }
+  html[data-mobile][data-orient=port] #focus-collections[data-layout=grid] .focus-collection-copy b {
+    font-size:14px;
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-service-collections {
+    margin:13px 0 0;border:0;border-top:1px solid var(--line);
+    border-radius:0;padding:5px 0 0;background:none!important;
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-service-collections #hs-toggle {
+    min-height:44px;padding:0;gap:8px;
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-service-collections .hs-title {
+    display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550;color:var(--mute);
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-service-collections .hs-chev {color:var(--mute)}
+  html[data-mobile][data-orient=port] #v-home .focus-wave-next:not([hidden]),
+  html[data-mobile][data-orient=port] #v-home .pulse-recent:not([hidden]) {
+    margin:25px 0 0;
+  }
+  html[data-mobile][data-orient=port] #v-home .focus-wave-next .focus-section-head,
+  html[data-mobile][data-orient=port] #v-home .pulse-recent-heading {
+    min-height:38px;margin:0 0 5px;
+  }
+  html[data-mobile][data-orient=port] #v-home .focus-wave-next h2,
+  html[data-mobile][data-orient=port] #v-home .pulse-recent h2 {
+    font-size:20px;font-weight:670;letter-spacing:-.036em;
+  }
+  html[data-mobile][data-orient=port] #v-home .focus-wave-next-track .row {
+    min-height:62px;padding:5px 0;border:0;border-bottom:1px solid var(--line);
+  }
+  html[data-mobile][data-orient=port] #v-home .pulse-recent-grid {grid-template-columns:minmax(0,1fr);gap:0}
+  html[data-mobile][data-orient=port] #v-home .pulse-recent-item {
+    min-height:58px;padding:6px 0;gap:10px;border:0;border-bottom:1px solid var(--line);
+    background:none;border-radius:0;text-align:start;
+  }
+  html[data-mobile][data-orient=port] #v-home .pulse-recent-item .art {width:44px;height:44px;border-radius:8px}
+  html[data-mobile][data-orient=port] #v-home .pulse-recent-item .pulse-recent-copy b {font-size:13px}
+
+  /* ── Library and search ────────────────────────────
+   * Text-led category strip rather than a wall of bordered pills. On
+   * small phones the same actual 3+2 categories remain fully reachable.
+   */
+  html[data-mobile][data-orient=port] #app .main .view>.vh h2,
+  html[data-mobile][data-orient=port] #v-more .focus-more-heading h1 {
+    font-size:31px;font-weight:680;letter-spacing:-.05em;line-height:1.12;
+  }
+  html[data-mobile][data-orient=port] #v-library .pulse-lib-title p,
+  html[data-mobile][data-orient=port] #v-more .focus-more-heading p {
+    font-size:13px;color:var(--mute);line-height:1.35;
+  }
+  html[data-mobile][data-orient=port] #app #v-library #libtabs {
+    display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:2px 6px;padding:0;margin:5px 0 12px;overflow:visible!important;
+    width:100%;min-width:0;border-bottom:1px solid var(--line);
+  }
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button {
+    grid-column:span 2;display:grid;place-items:center;position:relative;
+    min-height:44px;min-width:0;width:100%;padding:4px 5px;
+    border:0;background:transparent;color:var(--mute);border-radius:0;
+    font-size:12px;font-weight:560;line-height:1.2;white-space:normal;text-align:center;
+  }
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button:nth-last-child(-n+2) {grid-column:span 3}
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button[aria-selected=true] {
+    background:var(--surf);color:var(--text);font-weight:690;
+    border-radius:9px;
+  }
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button[aria-selected=true]::after {
+    content:"";display:block;position:absolute;bottom:1px;left:calc(50% - 13px);
+    width:26px;height:2px;border-radius:1px;background:var(--accent);
+  }
+  html[data-mobile][data-orient=port] #v-library .pulse-library-actions {margin:8px 0 12px;gap:8px}
+  html[data-mobile][data-orient=port] #v-library .pulse-library-actions button {
+    min-height:48px;border-radius:var(--r7-action-radius);
+  }
+  html[data-mobile][data-orient=port] #v-library .pulse-library-actions button:first-child {
+    color:var(--on-accent,var(--bg));background:var(--accent);
+  }
+  html[data-mobile][data-orient=port] #v-library .pulse-library-actions button:last-child {
+    border:1px solid var(--line-2);background:transparent;color:var(--text);
+  }
+  html[data-mobile][data-orient=port] #v-library #libbody .row,
+  html[data-mobile][data-orient=port] #v-search .row {
+    min-height:64px;gap:10px;padding:7px 0;border-radius:0;
+    border-bottom:1px solid var(--line);background:transparent;
+  }
+  html[data-mobile][data-orient=port] #v-library #libbody .row .art,
+  html[data-mobile][data-orient=port] #v-search .row .art {
+    width:48px;height:48px;flex:none;border-radius:var(--r7-small-radius);
+  }
+  html[data-mobile][data-orient=port] :is(#v-library,#v-search) .row .meta b {
+    font-size:14px;line-height:1.19;font-weight:620;letter-spacing:-.012em;
+  }
+  html[data-mobile][data-orient=port] :is(#v-library,#v-search) .row .meta span {
+    font-size:12px;line-height:1.25;color:var(--mute);
+  }
+  html[data-mobile][data-orient=port] :is(#v-library,#v-search) .row[data-playing=true] .meta b {color:var(--text);font-weight:700}
+  html[data-mobile][data-orient=port] :is(#v-library,#v-search) .row .dur {
+    font-variant-numeric:tabular-nums;font-size:11px;color:var(--mute);
+  }
+  html[data-mobile][data-orient=port] #v-search #s-scope button {
+    border-radius:10px;padding-inline:11px;
+  }
+  html[data-mobile][data-orient=port] #v-search #s-scope button[aria-pressed=true] {
+    color:var(--on-accent,var(--bg));background:var(--accent);
+  }
+
+  /* ── Now-playing dock and navigation ─────────────────────
+   * No empty placeholder transport. Current cover/title is the actual
+   * native-size open target. One persistent illuminated transport control.
+   */
+  html[data-mobile][data-orient=port] #app>.bar {
+    margin:0 7px 2px;padding:9px 9px 6px;min-height:66px;
+    border:1px solid var(--line-2);border-radius:15px;
+    background:var(--surf);box-shadow:none;
+  }
+  html[data-mobile][data-orient=port] #app>.bar .seek {inset:-1px 10px auto;height:10px}
+  html[data-mobile][data-orient=port] #app>.bar .np {min-width:0;flex:1}
+  html[data-mobile][data-orient=port] #app>.bar #np-open {
+    gap:9px;min-width:0;min-height:46px;padding:0;
+  }
+  html[data-mobile][data-orient=port] #app>.bar #np-open .art {
+    flex:none;width:46px;height:46px;border-radius:8px;
+  }
+  html[data-mobile][data-orient=port] #app>.bar .np .meta b {
+    font-size:13.5px;font-weight:650;line-height:1.21;letter-spacing:-.01em;
+  }
+  html[data-mobile][data-orient=port] #app>.bar .np .meta span {font-size:11.5px;line-height:1.23}
+  html[data-mobile][data-orient=port] #app>.bar .barmain>.ctrls {gap:3px}
+  html[data-mobile][data-orient=port] #app>.bar #play {
+    width:46px!important;height:46px!important;min-height:46px;
+    border-radius:50%;background:var(--accent);color:var(--on-accent,var(--bg));
+  }
+  html[data-mobile][data-orient=port] #app>.bar #next {width:44px!important;height:44px!important}
+  html[data-mobile][data-orient=port] #app[data-player-empty=true]>.bar {display:none!important}
+  html[data-mobile][data-orient=port] #app>.rail {
+    border-top:1px solid var(--line);height:calc(54px + var(--m-sb,16px));
+    padding-top:2px;padding-bottom:var(--m-sb,16px);
+    background:transparent;margin-top:1px;min-height:0;
+  }
+  html[data-mobile][data-orient=port] #app>.rail .navbtn {
+    position:relative;min-width:44px;min-height:48px;gap:3px;box-shadow:none;
+  }
+  html[data-mobile][data-orient=port] #app>.rail .navbtn[aria-current=true]::before {
+    content:"";position:absolute;top:0;left:calc(50% - 11px);
+    width:22px;height:2px;border-radius:1px;background:var(--accent);
+  }
+  html[data-mobile][data-orient=port] #app>.rail .navbtn .nav-icon-box {
+    width:40px;height:27px;box-shadow:none;background:none!important;
+  }
+  html[data-mobile][data-orient=port] #app>.rail .navbtn span[data-i18n] {
+    font-size:11px;line-height:1.15;font-weight:540;
+  }
+  html[data-mobile][data-orient=port] #app>.rail .navbtn[aria-current=true] span[data-i18n] {
+    color:var(--text)!important;font-weight:670;
+  }
+
+  /* ── Record sleeve player ────────────────────────
+   * Album artwork is the emotional center. Controls have a consistent
+   * "instrument" scale; existing source, lyric, queue and preference
+   * functions remain actual controls. No forced wallpaper/theme. */
+  html[data-mobile][data-orient=port] #fpc .fpx {
+    --r7-player-pad:24px;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx .fpx-top {
+    left:12px;right:12px;top:max(8px,var(--m-st,30px));
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+    min-height:48px;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-top>.fpx-notch:first-child {
+    flex:none;display:flex;align-items:center;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-top>.fpx-notch:last-child {
+    margin-left:auto;display:flex;gap:1px;flex:none;align-items:center;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-top .fpx-ib {
+    width:44px;height:44px;min-width:44px;min-height:44px;
+    border-radius:12px;color:rgb(255 255 255/.72);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-top .fpx-ib[aria-pressed=true] {
+    background:#f1f0ee;color:#111;
+  }
+  html[data-mobile][data-orient=port] #fpx-mobile-context {
+    flex:1 1 auto;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:2px;
+    color:rgb(255 255 255/.74);font-size:10px;line-height:1.15;text-align:start;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  html[data-mobile][data-orient=port] #fpx-mobile-context > :is(span,small,b) {
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  }
+  html[data-mobile][data-orient=port] #fpx-mobile-context small {font-size:10px;font-weight:450;color:rgb(255 255 255/.58)}
+  html[data-mobile][data-orient=port] #fpx-mobile-context b {font-size:11px;font-weight:620;color:#f1f0ee}
+  html[data-mobile][data-orient=port] #fpc .fpx-body {
+    left:max(var(--r7-player-pad),env(safe-area-inset-left,0px));
+    right:max(var(--r7-player-pad),env(safe-area-inset-right,0px));
+    top:calc(max(8px,var(--m-st,30px)) + 55px);
+    bottom:calc(max(8px,var(--m-sb,16px)) + 66px);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] {
+    --cov:min(calc(100vw - 48px),340px,max(110px,calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px) - 332px)))!important;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] .fpx-player {
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    width:100%;height:100%;gap:21px;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-art {width:var(--cov);height:var(--cov);flex:none}
+  html[data-mobile][data-orient=port] #fpc .fpx-cover {
+    border-radius:9px;box-shadow:0 20px 46px -24px rgb(0 0 0/.55);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-cover::after {
+    box-shadow:inset 0 0 0 1px rgb(255 255 255/.15);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] .fpx-panel {
+    width:100%;max-width:340px;min-width:0;gap:12px;padding:0;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-meta {gap:6px;align-items:center}
+  html[data-mobile][data-orient=port] #fpc .fpx-title {
+    font-size:27px;font-weight:660;letter-spacing:-.046em;line-height:1.11;
+    color:#f4f3f1;text-wrap:pretty;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-tt {
+    white-space:normal;overflow-wrap:anywhere;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx .fpx-artist {
+    font-size:14px;font-weight:400;line-height:1.32;color:rgb(255 255 255/.71);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-seek {
+    gap:4px;margin-top:2px;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-times {
+    font-family:'JetBrains Mono',var(--app-font),monospace;font-variant-numeric:tabular-nums;
+    font-weight:400;font-size:11px;letter-spacing:-.03em;color:rgb(255 255 255/.66);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-transport {
+    display:flex;align-items:center;justify-content:space-between;
+    gap:4px;padding:0;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-transport .fpx-tb {
+    min-width:44px;width:48px;min-height:44px;height:48px;border-radius:14px;
+    color:rgb(255 255 255/.90);box-shadow:none;opacity:1;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-transport .fpx-tb-sm {
+    width:44px;min-width:44px;height:44px;min-height:44px;color:rgb(255 255 255/.56);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-transport .fpx-tb-sm[aria-pressed=true] {color:#f4f3f1}
+  html[data-mobile][data-orient=port] #fpc .fpx-play {
+    width:66px;height:66px;min-width:66px;min-height:66px;
+    border-radius:50%;background:#f1f0ee;color:#131316;
+    box-shadow:none;transition:opacity .18s ease,transform .18s cubic-bezier(.2,.8,.2,1);
+  }
+  html[data-mobile][data-orient=port] #fpc[data-playing=true] .fpx-play {border-radius:50%}
+  html[data-mobile][data-orient=port] #fpc .fpx-play svg {width:29px;height:29px}
+  html[data-mobile][data-orient=port] #fpc .fpx-like,
+  html[data-mobile][data-orient=port] #fpc .fpx-more {width:44px;height:44px;min-width:44px;min-height:44px}
+  html[data-mobile][data-orient=port] #fpc .mfp-tabs {
+    height:53px;left:24px;right:24px;bottom:max(7px,var(--m-sb,16px));
+    border-top:1px solid rgb(255 255 255/.17);
+    background:transparent;box-shadow:none;padding:2px 0 0;border-radius:0;
+  }
+  html[data-mobile][data-orient=port] #fpc .mfp-tabs>i {
+    top:-1px;left:0;bottom:auto;width:calc(100% / 3);height:2px;border-radius:0;background:#f1f0ee;
+  }
+  html[data-mobile][data-orient=port] #fpc .mfp-tabs button {
+    min-height:44px;font-size:13px;font-weight:550;color:rgb(255 255 255/.65);
+  }
+  html[data-mobile][data-orient=port] #fpc .mfp-tabs button[aria-selected=true] {
+    font-weight:680;color:#f1f0ee;background:none;
+  }
+
+  /* Existing lyric & queue modes preserve scrolling and actual playback.
+     Compact transport sits below the single content surface. */
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-body {
+    display:flex;flex-direction:column;gap:10px;align-items:stretch;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-player {
+    flex:none;max-width:none;height:auto;order:2;gap:0;
+    padding-top:10px;border-top:1px solid rgb(255 255 255/.16);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-panel {gap:6px;width:100%;max-width:none}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-title {font-size:20px}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-artist {font-size:13px}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-play {
+    width:56px;height:56px;min-width:56px;min-height:56px;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-transport .fpx-tb {width:44px;height:44px}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-side {min-height:0;flex:1 1 0;order:1}
+  html[data-mobile][data-orient=port] #fpc #fplyr p {
+    font-size:clamp(23px,6.6vw,29px);line-height:1.23;letter-spacing:-.032em;
+  }
+  html[data-mobile][data-orient=port] #fpc #fpq .fpq-row {min-height:60px;border-bottom:1px solid rgb(255 255 255/.10)}
+
+  /* ── Regulation, appearance, conversations ─────────
+   * A deliberately small set of consistent rectangular-with-soft-corners
+   * controls. Advanced options remain visible in their real sheet.
+   */
+  html[data-mobile][data-orient=port] #wvs .wvs,
+  html[data-mobile][data-orient=port] .pulse-look-panel {border-radius:22px 22px 0 0}
+  html[data-mobile][data-orient=port] #wvs .wvs-head h2 {font-size:25px;font-weight:670;letter-spacing:-.04em}
+  html[data-mobile][data-orient=port] #wvs .wt-li {border-radius:10px}
+  html[data-mobile][data-orient=port] #wvs .wt-sec .wt-h {font-size:18px;font-weight:670;letter-spacing:-.032em}
+  html[data-mobile] .pulse-look-styles {
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  }
+  html[data-mobile] .pulse-look-styles button {
+    min-width:0;min-height:66px;padding:4px 3px 7px;border-radius:10px;
+    font-size:11px;line-height:1.14;white-space:normal;overflow-wrap:anywhere;
+  }
+  html[data-mobile] .pulse-look-styles button .pulse-style-preview {height:29px}
+  html[data-mobile] .pulse-look-modes button {border-radius:10px}
+  html[data-mobile] .pulse-look-done {border-radius:14px}
+  html[data-mobile][data-focus-comms] #app .main .view[data-comm-panel=true] {
+    border-radius:18px;padding-inline:13px;
+  }
+  html[data-mobile][data-focus-comms] #app .main .view[data-comm-panel=true] .comm-header-slot {
+    margin-inline:-13px;padding-inline:13px;
+  }
+  html[data-mobile][data-focus-comms] #app .view[data-comm-panel=true] .comm-titlebar h2 {
+    font-size:22px;letter-spacing:-.04em;font-weight:670;
+  }
+  html[data-mobile][data-focus-comms] #app .view[data-comm-panel=true] .comm-tabs>button[aria-selected=true] {
+    background:var(--bg);border-color:var(--line-2);color:var(--text);
+  }
+  html[data-mobile][data-focus-comms] #app .view[data-comm-panel=true] .msgr-search {
+    border-radius:10px;
+  }
+  html[data-mobile][data-orient=port] #v-more .focus-more-profile,
+  html[data-mobile][data-orient=port] #v-more .focus-more-card {
+    min-height:64px;padding:10px 2px;border-radius:0;
+    background:transparent;border:0;border-bottom:1px solid var(--line);
+  }
+  html[data-mobile][data-orient=port] #v-more .focus-more-profile {
+    min-height:73px;margin-bottom:12px;
+  }
+
+  /* Finite tactile press feedback. No extra endless decorative animation;
+     the existing Pulse waveform is the sole continuous visual source. */
+  html[data-mobile][data-orient=port] #v-home #hero .row2>button,
+  html[data-mobile][data-orient=port] #focus-collections .focus-collection-card,
+  html[data-mobile][data-orient=port] #v-library #libtabs>button,
+  html[data-mobile][data-orient=port] #np-open {
+    transition:background-color .16s ease,color .16s ease,transform .19s cubic-bezier(.2,.8,.2,1);
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .row2>button:active,
+  html[data-mobile][data-orient=port] #focus-collections .focus-collection-card:active {
+    transform:scale(.982);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=lyrics] .fpx-side {
+    animation-name:mw-r7-player-page-in;animation-duration:.20s;
+    animation-timing-function:cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes mw-r7-player-page-in {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+
+/* At 320dp, preserve touch targets and text rather than shrinking the
+   composition uniformly. The stage still reads as a single listening field. */
+@media(max-width:359px) {
+  html[data-mobile][data-orient=port] {--r7-pad:14px}
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-home-heading {min-height:38px}
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-home-heading h2 {font-size:31px}
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-card {padding-top:120px}
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-card {padding-top:113px}
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art,
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art[data-variant=ribbon] {height:146px;left:-14px;width:calc(100% + 28px)}
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-art {height:138px}
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-hero-copy h1 {font-size:24px}
+  html[data-mobile][data-orient=port] #v-home #hero .pulse-hero-copy p {font-size:12.5px}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 {gap:5px;margin-top:13px}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #start {font-size:12.5px;padding-inline:7px;min-height:46px}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #wv-tune {min-width:107px;padding-inline:7px;min-height:46px;font-size:11.5px}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #hero-skip:not([hidden]) {width:44px;min-width:44px;height:46px}
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .pulse-hero-copy {grid-template-columns:50px minmax(0,1fr);gap:9px}
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-current-cover:not([hidden]) {
+    width:50px;height:50px;min-height:50px;min-width:50px;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) #hero-t {font-size:21px}
+  html[data-mobile][data-orient=port] #v-home #focus-collections {margin-top:22px}
+  html[data-mobile][data-orient=port] #v-home .focus-collections-head h2 {font-size:20px}
+  html[data-mobile][data-orient=port] #v-home #focus-collections-grid {gap:8px}
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-card {
+    grid-template-columns:52px minmax(0,1fr);gap:7px;min-height:60px;
+  }
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-cover {
+    width:52px;height:52px;min-width:52px;min-height:52px;
+  }
+  html[data-mobile][data-orient=port] #focus-collections .focus-collection-copy b {font-size:12px}
+  html[data-mobile][data-orient=port] #focus-collections .focus-collection-copy small {font-size:11px}
+  html[data-mobile][data-orient=port] #app>.bar {padding-inline:7px}
+  html[data-mobile][data-orient=port] #app>.bar #np-open .art {width:39px;height:39px}
+  html[data-mobile][data-orient=port] #app>.bar .np .meta b {font-size:12.5px}
+  html[data-mobile][data-orient=port] #fpc .fpx {--r7-player-pad:18px}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] {
+    --cov:min(calc(100vw - 36px),290px,max(104px,calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px) - 320px)))!important;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] .fpx-player {gap:13px}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] .fpx-panel {gap:8px}
+  html[data-mobile][data-orient=port] #fpc .fpx-title {font-size:23px}
+  html[data-mobile][data-orient=port] #fpc .fpx-transport .fpx-tb {width:44px;height:44px}
+  html[data-mobile][data-orient=port] #fpc .fpx-play {width:58px;height:58px;min-width:58px;min-height:58px}
+  html[data-mobile][data-orient=port] #fpc .fpx-play svg {width:26px;height:26px}
+  html[data-mobile][data-orient=port] #fpc .mfp-tabs {left:16px;right:16px}
+}
+@media(max-width:305px) {
+  html[data-mobile][data-orient=port] #v-home #hero .row2 {flex-wrap:wrap}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #start {flex:1 1 100%}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #wv-tune {flex:1 1 auto}
+}
+@media(max-width:700px) and (max-height:570px) {
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] {--cov:max(90px,min(50vw,calc(var(--mw-viewport-height,100vh) - 310px)))!important}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] .fpx-player {gap:9px}
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] .fpx-panel {gap:6px}
+}
+@supports not (aspect-ratio:1/1) {
+  @media(max-width:700px) {
+    html[data-mobile][data-orient=port] #focus-collections[data-layout=grid] .focus-collection-cover {
+      height:calc((100vw - 74px)/2);
+    }
+  }
+  @media(max-width:359px) {
+    html[data-mobile][data-orient=port] #focus-collections[data-layout=grid] .focus-collection-cover {
+      height:calc((100vw - 62px)/2);
+    }
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-mobile] #v-home #hero .row2>button,
+  html[data-mobile] #focus-collections .focus-collection-card,
+  html[data-mobile] #v-library #libtabs>button,
+  html[data-mobile] #np-open,
+  html[data-mobile] #fpc .fpx[data-layout=lyrics] .fpx-side {animation:none!important;transition:none!important}
+}
+
+/* Motion cues are one-shot and tied to the actual route/track lifecycle.
+   Animate a heading or metadata group, never the entire scrolling view. */
+@media(max-width:700px) {
+  @keyframes mw-r7-mobile-reveal {
+    from {opacity:.55;transform:translateY(5px)}
+    to {opacity:1;transform:none}
+  }
+  html[data-mobile][data-r7-motion=on] .view[data-r7-enter=true]>.vh,
+  html[data-mobile][data-r7-motion=on] #v-more[data-r7-enter=true] .focus-more-heading,
+  html[data-mobile][data-r7-motion=on] #v-home[data-r7-enter=true] .pulse-home-heading,
+  html[data-mobile][data-r7-motion=on] #hero[data-r7-track=true] .pulse-hero-copy {
+    animation:mw-r7-mobile-reveal .18s cubic-bezier(.2,.8,.2,1) both;
+  }
+  html[data-mobile][data-r7-motion=on] #fpc .fpx-img.in {
+    animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.8,.2,1);
+  }
+  html[data-mobile][data-r7-motion=off] #fpc .fpx-img.in {animation:none!important}
+  html[data-mobile][data-r7-motion=off] .fpx[data-layout=lyrics] .fpx-side {animation:none!important}
+}
+
+/* Final visual pass: flatten only the stock Impulse chrome (explicit
+   wallpaper/cover/legacy physics choices keep their existing frame),
+   avoid a gray filled sheet, and put the real player context between
+   in-flow notches rather than behind the legacy absolute back button. */
+@media(max-width:700px) {
+  html[data-mobile][data-orient=port][data-theme=dark][data-accent=none][data-bg=impulse]:not([data-coverbg=on]):not([data-wall]) #app::before {
+    box-shadow:none;border-radius:0;
+  }
+  html[data-mobile][data-orient=port][data-theme=dark][data-accent=none][data-bg=impulse]:not([data-coverbg=on]):not([data-wall]) #app .main {
+    background:transparent;border-radius:0;box-shadow:none;
+  }
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art {top:-19px}
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art[data-variant=ribbon] {top:-23px}
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-art {height:146px;top:-19px}
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-svg {
+    -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%);
+    mask-image:linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%);
+  }
+  html[data-mobile] .mw-pulse-art[data-variant=ribbon] .mw-ribbon-face {opacity:.05}
+  html[data-mobile] .mw-pulse-art[data-variant=ribbon] .mw-pulse-drift-2 path:first-child {
+    opacity:.96;stroke-width:1.55;
+  }
+  html[data-mobile] .mw-pulse-art[data-variant=ribbon] .mw-pulse-drift-2 path:last-child {
+    opacity:.75;stroke-width:1.04;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx .fpx-top {height:auto}
+  html[data-mobile][data-orient=port] #fpc .fpx-top>.fpx-notch:first-child,
+  html[data-mobile][data-orient=port] #fpc .fpx-top>.fpx-notch:last-child {
+    position:relative;inset:auto;top:auto;left:auto;right:auto;
+    padding:0;background:transparent;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-top>#fpx-island {display:none!important}
+  html[data-mobile][data-orient=port] #fpc .fpx-top .fpx-context,
+  html[data-mobile][data-orient=port] #fpx-mobile-context {min-width:0;flex:1}
+}
+@media(max-width:359px) {
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art,
+  html[data-mobile][data-orient=port] #v-home #hero .mw-pulse-art[data-variant=ribbon] {top:-16px}
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-art {height:130px;top:-17px}
+}
+
+/* Compact phone top context: both real source/state labels must remain
+   readable rather than collapsing to ellipses between 44px action buttons. */
+@media(max-width:359px) {
+  html[data-mobile][data-orient=port] #fpc .fpx .fpx-top {
+    display:grid;grid-template-columns:44px minmax(0,1fr);
+    grid-template-areas:"back actions" "context context";gap:0 6px;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-top>.fpx-notch:first-child {grid-area:back}
+  html[data-mobile][data-orient=port] #fpc .fpx-top>.fpx-notch:last-child {grid-area:actions;justify-self:end}
+  html[data-mobile][data-orient=port] #fpx-mobile-context {
+    grid-area:context;display:flex;flex-direction:row;align-items:baseline;gap:7px;
+    min-width:0;padding:2px 6px;height:20px;justify-content:center;text-align:center;
+  }
+  html[data-mobile][data-orient=port] #fpx-mobile-context small,
+  html[data-mobile][data-orient=port] #fpx-mobile-context b {
+    min-width:0;max-width:100%;
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx-body {
+    top:calc(max(8px,var(--m-st,30px)) + 77px);
+  }
+  html[data-mobile][data-orient=port] #fpc .fpx[data-layout=stage] {
+    --cov:min(calc(100vw - 36px),290px,max(104px,calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px) - 342px)))!important;
+  }
+  html[data-mobile][data-orient=port] #v-home .focus-collections-head h2 {font-size:18.5px;letter-spacing:-.043em}
+}
+@media(min-width:360px) and (max-width:700px) {
+  html[data-mobile][data-orient=port] #v-home #hero:not([data-state=idle]) .mw-pulse-art {
+    top:-32px;
+  }
+}
+@media(min-width:410px) and (max-width:700px) {
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-card {
+    grid-template-columns:72px minmax(0,1fr);gap:10px;min-height:76px;
+  }
+  html[data-mobile][data-orient=port] #focus-collections:not([data-layout=grid]) .focus-collection-cover {
+    width:72px;height:72px;min-width:72px;min-height:72px;
+  }
+}
+@media(hover:none) {
+  html[data-mobile] #fpc .fpx-transport .fpx-tb:hover:not([aria-pressed=true]),
+  html[data-mobile] #fpc .fpx-top .fpx-ib:hover:not([aria-pressed=true]) {
+    background:transparent;
+  }
+}

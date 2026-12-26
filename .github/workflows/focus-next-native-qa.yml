@@ -71,7 +71,9 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" version
           printf '%s\n' "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/emulator/emulator" -accel-check
-          printf 'no\n' | "$avd" create avd --force -n "$QA_AVD" -k "$QA_IMAGE" -d pixel_2
+          # Keep avdmanager and emulator in the same explicitly named AVD directory.
+          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' \
+            "$RUNNER_TEMP/meowave-android" "$RUNNER_TEMP/meowave-android" "$RUNNER_TEMP/meowave-android/avd" >> "$GITHUB_ENV"
           command -v ffmpeg || { sudo apt-get update; sudo apt-get install -y ffmpeg; }
           python3 -m venv "$RUNNER_TEMP/meowave-qa-python"
           "$RUNNER_TEMP/meowave-qa-python/bin/pip" install --disable-pip-version-check websocket-client==1.8.0
@@ -121,9 +123,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Create the AVD immediately before launch and verify the actual
+          # emulator can find it. Host-specific HOME defaults are unreliable.
+          test -n "$ANDROID_AVD_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd="$(command -v avdmanager || true)"
+          [[ -n "$avd" ]] || avd="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          printf 'no\n' | "$avd" create avd --force -n "$QA_AVD" -k "$QA_IMAGE" -d pixel_2 -p "$ANDROID_AVD_HOME/$QA_AVD.avd"
+          test -s "$ANDROID_AVD_HOME/$QA_AVD.ini"
+          test -s "$ANDROID_AVD_HOME/$QA_AVD.avd/config.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$QA_AVD"
           adb start-server
           nohup "$ANDROID_HOME/emulator/emulator" -avd "$QA_AVD" -no-window -no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 -accel on > "$RUNNER_TEMP/meowave-emulator.log" 2>&1 &
-          timeout 160 adb wait-for-device
+          emulator_pid=$!
+          # Detect an immediate process exit instead of an opaque adb timeout.
+          sleep 5
+          kill -0 "$emulator_pid" || { echo '::error::Emulator process exited during startup'; exit 1; }
+          timeout 210 adb wait-for-device
           timeout 180 bash -c 'while [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" != "1" ]; do sleep 2; done'
           adb shell input keyevent 82
           adb shell cmd connectivity airplane-mode enable

@@ -1,11 +1,11 @@
 /* An original horizontal filament field. Geometry only; the existing
  * Pulse compositor owns rise/fall, color, real local audio, and motion gates. */
-export type PulseStyle="impulse"|"lines";
-export const PULSE_STYLES:readonly PulseStyle[]=["impulse","lines"];
+export type PulseStyle="ribbon"|"impulse"|"lines";
+export const PULSE_STYLES:readonly PulseStyle[]=["ribbon","impulse","lines"];
 const KEY="mw.pulse.style";
-export const isPulseStyle=(value:unknown):value is PulseStyle=>value==="impulse"||value==="lines";
+export const isPulseStyle=(value:unknown):value is PulseStyle=>value==="ribbon"||value==="impulse"||value==="lines";
 export function readPulseStyle():PulseStyle{
- try{const raw=localStorage.getItem(KEY);return isPulseStyle(raw)?raw:"impulse"}catch{return "impulse"}
+ try{const raw=localStorage.getItem(KEY);return isPulseStyle(raw)?raw:"ribbon"}catch{return "ribbon"}
 }
 export function savePulseStyle(style:PulseStyle):void{
  if(!isPulseStyle(style))return;

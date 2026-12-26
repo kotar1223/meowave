@@ -14,6 +14,8 @@ Always run it from the square source: running it on an already rounded icon
 would shrink the artwork again.
 """
 import os
+import io
+import struct
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -53,7 +55,7 @@ def render(master, size, small=None):
     if small is not None and size <= 48:  # a bolder drawing for taskbar sizes
         master = small
     im = master.resize((size, size), Image.Resampling.LANCZOS)
-    if size <= 48:  # small sizes get a light sharpen so the cat stays readable
+    if size <= 48:  # small sizes get a light sharpen so the glyph stays readable
         a = im.split()[3]
         im = im.convert("RGB").filter(ImageFilter.UnsharpMask(radius=0.6, percent=60, threshold=0)).convert("RGBA")
         im.putalpha(a)
@@ -76,9 +78,22 @@ def write_all(master, small=None):
     }
     for name, size in pngs.items():
         render(master, size, small).save(os.path.join(OUT, name), optimize=True)
-    ico = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-    frames = [render(master, s, small) for s in ico]
-    frames[-1].save(os.path.join(OUT, "icon.ico"), format="ICO", sizes=[(s, s) for s in ico], append_images=frames[:-1])
+    # Explicit directory ordering: Windows often picks the first frame.
+    # Preserve the existing largest-first icon and all nine useful DPI sizes.
+    ico = [256, 128, 64, 48, 40, 32, 24, 20, 16]
+    blobs = []
+    for s in ico:
+        buf = io.BytesIO()
+        render(master, s, small).save(buf, format="PNG")
+        blobs.append(buf.getvalue())
+    offset = 6 + 16 * len(ico)
+    with open(os.path.join(OUT, "icon.ico"), "wb") as target:
+        target.write(struct.pack("<HHH", 0, 1, len(ico)))
+        for s, blob in zip(ico, blobs):
+            target.write(struct.pack("<BBBBHHII", s % 256, s % 256, 0, 0, 1, 32, len(blob), offset))
+            offset += len(blob)
+        for blob in blobs:
+            target.write(blob)
     master.save(os.path.join(OUT, "icon.icns"), format="ICNS",
                 append_images=[render(master, s, small) for s in (16, 32, 64, 128, 256, 512)])
     render(master, 512).save(os.path.join(ROOT, "src", "icons", "icon.png"), optimize=True)

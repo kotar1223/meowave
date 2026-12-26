@@ -1,4 +1,4 @@
-"""Capture actual R6 UI using only locally created silent MP3 files and original art tags.
+"""Capture actual R7 UI using only locally created silent MP3 files and original art tags.
 Usage: python capture.py DIST CHROMIUM OUTPUT_DIRECTORY
 No account, external requests or protected music. The actual picker and actual UI actions are used.
 """
@@ -87,7 +87,7 @@ def create_tagged(browser,folder):
         subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','anullsrc=r=22050:cl=mono','-i',str(cover),'-t',str(dur),'-map','0:a','-map','1:v','-c:a','libmp3lame','-b:a','32k','-c:v','copy','-id3v2_version','3','-metadata:s:v','title=Album cover','-metadata:s:v','comment=Cover (front)','-disposition:v','attached_pic',str(audio)],check=True)
         result.append(str(audio))
     return result
-with tempfile.TemporaryDirectory(prefix='r6-original-silent-') as tmp,sync_playwright() as pw:
+with tempfile.TemporaryDirectory(prefix='r7-original-silent-') as tmp,sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=EXE,args=['--no-sandbox','--mute-audio','--autoplay-policy=no-user-gesture-required'])
     files=create_tagged(browser,Path(tmp))
     for mobile in [False,True]:
@@ -101,6 +101,7 @@ with tempfile.TemporaryDirectory(prefix='r6-original-silent-') as tmp,sync_playw
         for step in range(5):
             page.wait_for_function("i=>document.querySelector('#ob').dataset.step===String(i)",arg=step);page.locator('#obnext').click()
         page.wait_for_function("document.querySelector('#ob').hidden")
+        shot(page,'r7-idle-'+('android' if mobile else 'desktop'))
         page.locator('[data-nav=library]').click();page.locator('#libtabs [data-tab=loc]').click()
         with page.expect_file_chooser() as picker:page.locator('#pulse-add-files').click()
         picker.value.set_files(files)
@@ -129,24 +130,24 @@ with tempfile.TemporaryDirectory(prefix='r6-original-silent-') as tmp,sync_playw
         assert page.locator('#wv-tune').is_visible()
         try: page.locator('#toasts .toast').first.wait_for(state='hidden',timeout=6500)
         except Exception: pass
-        suffix='android' if mobile else 'desktop';shot(page,'r6-wave-'+suffix)
-        if mobile:
-            page.locator('#focus-collections').scroll_into_view_if_needed();shot(page,'r6-collections-android')
-            page.locator('#wv-tune').scroll_into_view_if_needed()
-        page.locator('#wv-tune').click();page.wait_for_selector('#wvs[data-open=true]');shot(page,'r6-regulation-'+suffix)
-        page.locator('#wave-look-open').click();page.wait_for_selector('#pulse-wave-settings:visible');shot(page,'r6-wave-look-'+suffix)
+        suffix='android' if mobile else 'desktop';shot(page,'r7-wave-'+suffix)
+        page.locator('#focus-collections-layout').scroll_into_view_if_needed();page.locator('#focus-collections-layout').click()
+        page.locator('#focus-collections-grid').scroll_into_view_if_needed();shot(page,'r7-collections-'+suffix)
+        page.locator('#focus-collections-layout').click();page.locator('#wv-tune').scroll_into_view_if_needed()
+        page.locator('#wv-tune').click();page.wait_for_selector('#wvs[data-open=true]');shot(page,'r7-regulation-'+suffix)
+        page.locator('#wave-look-open').click();page.wait_for_selector('#pulse-wave-settings:visible');shot(page,'r7-wave-look-'+suffix)
         page.locator('[data-pulse-style=lines]').click();page.keyboard.press('Escape');page.wait_for_selector('#wvs[data-open=true]');page.keyboard.press('Escape');page.wait_for_selector('#wvs[data-open=false]')
-        page.locator('.mw-pulse-art[data-variant=lines]').wait_for(state='visible');shot(page,'r6-lines-'+suffix)
-        page.locator('[data-nav=library]').click();page.locator('#libtabs [data-tab=fav]').click();shot(page,'r6-media-'+suffix)
-        page.locator('#libtabs [data-tab=loc]').click();shot(page,'r6-files-'+suffix)
-        page.locator('#np-open' if mobile else '#expand').click();page.wait_for_function("document.querySelector('#fp').dataset.open==='true'");shot(page,'r6-player-'+suffix)
+        page.locator('.mw-pulse-art[data-variant=lines]').wait_for(state='visible');shot(page,'r7-lines-'+suffix)
+        page.locator('[data-nav=library]').click();page.locator('#libtabs [data-tab=fav]').click();shot(page,'r7-media-'+suffix)
+        page.locator('#libtabs [data-tab=loc]').click();shot(page,'r7-files-'+suffix)
+        page.locator('#np-open' if mobile else '#expand').click();page.wait_for_function("document.querySelector('#fp').dataset.open==='true'");page.wait_for_function("mwPlayerArt(S.current)!==mwPresentationArt(S.current) && document.querySelector('#fpx-cover .fpx-img:last-child')?.style.backgroundImage.includes(mwPlayerArt(S.current))",timeout=8000);shot(page,'r7-player-'+suffix)
         page.locator('#fpclose').click();page.wait_for_function("document.querySelector('#fp').dataset.open==='false'")
-        page.locator('#nav-more-btn').click();page.locator('[data-focus-nav=settings]').wait_for(state='visible');shot(page,'r6-more-'+suffix)
+        page.locator('#nav-more-btn').click();page.locator('[data-focus-nav=settings]').wait_for(state='visible');shot(page,'r7-more-'+suffix)
         if mobile:
             page.locator('[data-focus-nav=settings]').click();page.locator('#settabs [data-stab=look]').click()
-            page.locator('#settings-cz-jump').scroll_into_view_if_needed();page.locator('#settings-cz-jump').click();page.locator('#cz-presets-section').wait_for(state='visible');shot(page,'r6-presets-android')
+            page.locator('#settings-cz-jump').scroll_into_view_if_needed();page.locator('#settings-cz-jump').click();page.locator('#cz-presets-section').wait_for(state='visible');shot(page,'r7-presets-android')
             page.locator('#setov-close').click()
         assert not errs,errs
-        print('CAPTURED actual R6 with real selected tagged silence files, local art, actual favorites/playlist/history/Wave:',suffix,flush=True)
+        print('CAPTURED actual R7 with real selected tagged silence files, local art, actual favorites/playlist/history/Wave:',suffix,flush=True)
         ctx.close()
     browser.close()

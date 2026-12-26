@@ -4,7 +4,7 @@ Usage: python animation.py DIST CHROMIUM SCREENSHOTS
 """
 from interface import *
 import os
-STYLE='lines' if os.environ.get('MEOWAVE_TEST_PULSE_STYLE')=='lines' else 'impulse'
+STYLE=os.environ.get('MEOWAVE_TEST_PULSE_STYLE','ribbon'); assert STYLE in ('ribbon','impulse','lines')
 PULSE='#hero .mw-pulse-art'
 POINTER='.mw-pulse-pointer'
 CARD='#v-home'
@@ -30,7 +30,7 @@ def animation_boot(browser,mobile,reduced,memory=8,cores=8):
     opts=dict(viewport={'width':w,'height':h},device_scale_factor=1,reduced_motion=reduced,service_workers='block',locale='ru-RU')
     if mobile:opts.update(is_mobile=True,has_touch=True,user_agent=UA)
     ctx=browser.new_context(**opts);on_init(ctx,memory,cores);ctx.route('**/*',route)
-    if STYLE=='lines':ctx.add_init_script("try{localStorage.setItem('mw.pulse.style','lines')}catch{}")
+    if STYLE!='ribbon':ctx.add_init_script("try{localStorage.setItem('mw.pulse.style',"+repr(STYLE)+")}catch{}")
     p=ctx.new_page();p.set_default_timeout(6500)
     errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
     p.goto('https://meowave.test/?mobile='+('1' if mobile else '0'))
