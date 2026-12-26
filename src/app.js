@@ -557,7 +557,7 @@ const S={view:"home",tab:preferredLibraryTab(),playing:false,current:EMPTY_TRACK
  /* Large-lyrics customization: px size, weight, glow multiplier, cover size,
     font family. Applied as CSS variables by applyLyVars(). */
  ly:{size:44,weight:640,glow:1,cov:320,gap:14,font:""},
- fpBgMode:"black",fpGlow:100,fpBlur:75,lyKaraoke:"karaoke",fpWobble:true,fpZoom:"normal",fpDrift:true,profileTrack:null,avatar:null,banner:null,
+ fpBgMode:"dynamic",fpGlow:100,fpBlur:75,lyKaraoke:"karaoke",fpWobble:true,fpZoom:"normal",fpDrift:true,profileTrack:null,avatar:null,banner:null,
  glow:0,blur:14,theme:"dark",accent:"none",dens:3200,pspeed:.35,
  /* One explicit switch for weak machines. No auto-detection: the automatic
    tier system misjudged real hardware and its cuts looked like breakage, so
@@ -3861,7 +3861,7 @@ function renderFP(){
  let built=false;
  if(!fpc.querySelector(":scope>.fpx")){fpxShell(fpc);built=true}
  const fpOpen=fp.dataset.open==="true";
- const u=cssUrlRaw(tr?.art);
+ const u=cssUrlRaw(window.mwPresentationArt?.(tr)||tr?.art);
  const fpbg=document.getElementById("fpbg");
  if(fpbg){
   const want=u?`url("${u.replace(/"/g,"%22")}")`:"";
