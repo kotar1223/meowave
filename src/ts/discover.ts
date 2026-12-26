@@ -1160,6 +1160,9 @@ const legacyI18n=window.applyI18n;
 if(typeof legacyI18n==="function")window.applyI18n=function(this:unknown){
  const r=legacyI18n.apply(this,arguments as unknown as []);
  try{
+  wallUI();
+  const wall=window.MWFX?.wall, name=$("fp-wall-name");
+  if(wall&&name)name.textContent=wall.has()?(wall.name()||t("wall.set")):t("wall.none");
   const hero=$("hero");if(hero)hero.dataset.key="";
   HS.cache.clear();const b=$("hs-body");if(b)b.dataset.svc="";
   refreshAll();

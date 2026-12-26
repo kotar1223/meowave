@@ -120,7 +120,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "eq.pinned":"Пресет закреплён за треком","eq.unpinned":"Привязка снята",
 "upd.t":"Обновления","upd.s":"Проверка при запуске. Обновление скачивается и устанавливается само, подпись проверяется.","upd.check":"Проверить сейчас","upd.btn":"Проверить","upd.checking":"Проверяем…","upd.none":"Установлена последняя версия ({v})","upd.found":"Доступна версия {v}","upd.ask":"Обновить до {v}?","upd.install":"Обновить","upd.installing":"Скачиваем обновление…","upd.fail":"Не удалось проверить",
 "about.tg":"Канал проекта","about.tgchat":"Чат разработки","about.thanks":"Спасибо чату за тесты, идеи и сообщения об ошибках.",
-"snd.rate":"Скорость","snd.boost":"Громче","snd.boost.off":"выкл","snd.slowed":"slowed","snd.nightcore":"nightcore","snd.normal":"обычно","dlg.ok":"ОК","dlg.cancel":"Отмена","set.icon":"Иконка приложения","set.icon.s":"Значок окна на панели задач и в самом приложении","ico.set":"Иконка изменена","acc.in":"Войти","acc.out":"Выйти","acc.import":"Импорт","acc.token":"Токен","acc.as":"Вы вошли как {u}","acc.stale":"Сессия не подтвердилась — войдите заново","acc.wait":"Ждём входа в отдельном окне…","acc.wait.b":"Ждём входа в браузере…","acc.in.s":"Вход откроется в вашем браузере","acc.in.s2":"Вход на странице сервиса","acc.browser":"Открыт {b} — войдите как обычно. Meowave сам заберёт вход и закроет окно","acc.browser.open":"Окно входа уже открыто в браузере","acc.nobrowser":"Браузер на Chromium не найден — вход в окне {s}","acc.err.closed":"Вход не завершён — браузер закрыт","acc.off.sp":"Поиск работает без входа · войдите, чтобы перенести библиотеку","acc.d.sp":"Любимые треки и плейлисты · для входа нужен свой Client ID","acc.lib":"Что перенести","acc.all":"Перенести всё","acc.all.t":"Перенести библиотеку {s}?","acc.all.s":"Любимые треки попадут в избранное, плейлисты ({n}) — в библиотеку. Уже перенесённые обновятся, а не задвоятся.","acc.all.ok":"Перенести","acc.liked":"Любимые треки","acc.liked.s":"Попадут в избранное","acc.pl":"Плейлист","acc.tofav":"В избранное","acc.importing":"Переносим…","acc.again":"Ещё раз","acc.note":"Треки играют с родной площадки. Повторный перенос плейлиста обновляет его, а не создаёт копию.","acc.window":"Откроется окно {s} — войдите как обычно, оно закроется само","acc.ok":"{s}: вы вошли как {u}","acc.ok0":"{s} подключён","acc.err.jar":"Вход не отдал сессию — воспользуйтесь «Вставить ключ»","acc.err.time":"Вход не завершён — окно закрыто","acc.out.t":"Выйти из {s}?","acc.out.s":"Перенесённые треки и плейлисты останутся. Пропадёт только ваша полка в шторке.","acc.desk":"Вход в аккаунты работает в приложении для компьютера","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Создайте приложение на developer.spotify.com/dashboard с Redirect URI http://127.0.0.1:8080/callback и вставьте его Client ID.","acc.link":"Импорт по ссылке","acc.link.s":"Плейлист или альбом с любой площадки — без входа","ico.clear-auto":"Авто без фона","ico.clear-light":"Белая без фона","ico.clear-dark":"Тёмная без фона","ico.classic":"Классика","ico.midnight":"Полночь","ico.ocean":"Океан","ico.mint":"Мята","ico.sunset":"Закат","ico.sakura":"Сакура","ico.lavender":"Лаванда","ico.gold":"Золото","ico.paper":"Бумага","set.cbg":"Фон по обложке","set.cbg.s":"Фон приложения мягко принимает цвета текущей обложки","set.cbg.k":"Насыщенность","set.cfade":"Смена цвета","set.cfade.s":"Как быстро акцент и фон переходят к новой обложке","cf.0":"Сразу","cf.1":"Плавно","cf.2":"Очень плавно","dlg.name":"Название","dlg.create":"Создать","dlg.save":"Сохранить","dlg.next":"Далее","dlg.find":"Найти","dlg.add":"Добавить","dlg.link":"Ссылка","dlg.user":"Имя пользователя","dlg.newpl.s":"Соберите свою подборку — треки добавляются из любого списка через правый клик.","dlg.rename.t":"Переименовать плейлист","dlg.pldel.s":"Плейлист исчезнет из библиотеки. Избранное и сами треки останутся.","dlg.genius.t":"Найти текст на Genius","dlg.genius.l":"Исполнитель и название","dlg.wall.t":"Обои по ссылке","dlg.loc.t":"Очистить локальные треки?","dlg.loc.s":"Все локальные треки уйдут из библиотеки. Файлы на диске не удаляются.","dlg.room.t":"Новая комната","dlg.add.t":"Добавить в группу","dlg.upd.s":"Что нового:",
+"snd.rate":"Скорость","snd.boost":"Громче","snd.boost.off":"выкл","snd.slowed":"замедление","snd.nightcore":"найткор","snd.normal":"обычно","dlg.ok":"ОК","dlg.cancel":"Отмена","set.icon":"Иконка приложения","set.icon.s":"Значок окна на панели задач и в самом приложении","ico.set":"Иконка изменена","acc.in":"Войти","acc.out":"Выйти","acc.import":"Импорт","acc.token":"Токен","acc.as":"Вы вошли как {u}","acc.stale":"Сессия не подтвердилась — войдите заново","acc.wait":"Ждём входа в отдельном окне…","acc.wait.b":"Ждём входа в браузере…","acc.in.s":"Вход откроется в вашем браузере","acc.in.s2":"Вход на странице сервиса","acc.browser":"Открыт {b} — войдите как обычно. Meowave сам заберёт вход и закроет окно","acc.browser.open":"Окно входа уже открыто в браузере","acc.nobrowser":"Браузер на Chromium не найден — вход в окне {s}","acc.err.closed":"Вход не завершён — браузер закрыт","acc.off.sp":"Поиск работает без входа · войдите, чтобы перенести библиотеку","acc.d.sp":"Любимые треки и плейлисты · для входа нужен свой Client ID","acc.lib":"Что перенести","acc.all":"Перенести всё","acc.all.t":"Перенести библиотеку {s}?","acc.all.s":"Любимые треки попадут в избранное, плейлисты ({n}) — в библиотеку. Уже перенесённые обновятся, а не задвоятся.","acc.all.ok":"Перенести","acc.liked":"Любимые треки","acc.liked.s":"Попадут в избранное","acc.pl":"Плейлист","acc.tofav":"В избранное","acc.importing":"Переносим…","acc.again":"Ещё раз","acc.note":"Треки играют с родной площадки. Повторный перенос плейлиста обновляет его, а не создаёт копию.","acc.window":"Откроется окно {s} — войдите как обычно, оно закроется само","acc.ok":"{s}: вы вошли как {u}","acc.ok0":"{s} подключён","acc.err.jar":"Вход не отдал сессию — воспользуйтесь «Вставить ключ»","acc.err.time":"Вход не завершён — окно закрыто","acc.out.t":"Выйти из {s}?","acc.out.s":"Перенесённые треки и плейлисты останутся. Пропадёт только ваша полка в шторке.","acc.desk":"Вход в аккаунты работает в приложении для компьютера","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Создайте приложение на developer.spotify.com/dashboard с Redirect URI http://127.0.0.1:8080/callback и вставьте его Client ID.","acc.link":"Импорт по ссылке","acc.link.s":"Плейлист или альбом с любой площадки — без входа","ico.clear-auto":"Авто без фона","ico.clear-light":"Белая без фона","ico.clear-dark":"Тёмная без фона","ico.classic":"Классика","ico.midnight":"Полночь","ico.ocean":"Океан","ico.mint":"Мята","ico.sunset":"Закат","ico.sakura":"Сакура","ico.lavender":"Лаванда","ico.gold":"Золото","ico.paper":"Бумага","set.cbg":"Фон по обложке","set.cbg.s":"Фон приложения мягко принимает цвета текущей обложки","set.cbg.k":"Насыщенность","set.cfade":"Смена цвета","set.cfade.s":"Как быстро акцент и фон переходят к новой обложке","cf.0":"Сразу","cf.1":"Плавно","cf.2":"Очень плавно","dlg.name":"Название","dlg.create":"Создать","dlg.save":"Сохранить","dlg.next":"Далее","dlg.find":"Найти","dlg.add":"Добавить","dlg.link":"Ссылка","dlg.user":"Имя пользователя","dlg.newpl.s":"Соберите свою подборку — треки добавляются из любого списка через правый клик.","dlg.rename.t":"Переименовать плейлист","dlg.pldel.s":"Плейлист исчезнет из библиотеки. Избранное и сами треки останутся.","dlg.genius.t":"Найти текст на Genius","dlg.genius.l":"Исполнитель и название","dlg.wall.t":"Обои по ссылке","dlg.loc.t":"Очистить локальные треки?","dlg.loc.s":"Все локальные треки уйдут из библиотеки. Файлы на диске не удаляются.","dlg.room.t":"Новая комната","dlg.add.t":"Добавить в группу","dlg.upd.s":"Что нового:",
 "upd.norelease":"Релизов пока нет — это первая версия",
 "pr.ban.hint":"Нажмите, чтобы сменить баннер","pr.ban.cta":"Сменить баннер","pr.badges":"Значки","img.big":"Изображение слишком большое","crop.avatar":"Аватар","crop.banner":"Баннер","crop.cover":"Обложка плейлиста","crop.zoom":"Масштаб","crop.reset":"Сброс","crop.save":"Сохранить","crop.hint":"Перетащите изображение, колесо мыши — масштаб.","plctx.cover":"Сменить обложку","plctx.coveroff":"Убрать обложку","plctx.cover.ok":"Обложка обновлена","plctx.cover.off":"Обложка убрана","plctx.rename":"Переименовать","plctx.renamed":"Название изменено","plctx.rmtrack":"Убрать из плейлиста","plctx.eq":"Эквалайзер для плейлиста","eq.pl.pinned":"Пресет закреплён за плейлистом",
 "img.big.gif":"GIF слишком большой","img.fail":"Не удалось обработать изображение","img.up":"Загружаем…","img.ok":"Изображение сохранено",
@@ -405,6 +405,53 @@ Object.assign(I18N.en,{
 "set.tab.prof":"Profile","sprof.t":"Profile","sprof.s":"Name, description and profile pictures. The profile page displays them, this is where they change.","sprof.ava":"Avatar","sprof.ban":"Banner","sprof.pick":"Choose","sprof.set":"uploaded","soc.hidden":"Hidden","pv.avatar":"Who sees my avatar","pv.email":"Who sees my email","pv.user":"Who sees my username","pv.user.s":"A hidden username cannot be found for friend requests","room.privpub":"Public",
 "room.kick":"Remove from room","room.leave":"Leave","room.del":"Delete room","room.delq":"Delete the room? It disappears for everyone.","room.deleted":"Room deleted","room.copycode":"Copy code","room.copied":"Code copied","room.kicked":"Removed","room.addq.ph":"Find and add to the queue…","rm.hero.t":"Listen together","rm.hero.s":"One queue, one broadcast: the host plays, everyone hears the same second. Friends join with a code, suggest tracks and talk in the chat.","rm.mine":"My rooms","rm.open":"Open rooms","rm.live":"on air","rm.yours":"yours","rm.name.need":"Give the room a name","rm.code.bad":"A code looks like MEOW-XXXX","rm.join.ok":"You are in “{n}”","rm.left":"You left the room","rm.gone":"The room is gone","rm.kicked.me":"The host removed you from the room","rm.host":"Host","rm.listener":"Listener","rm.invite":"Invite","rm.invite.txt":"Join my room “{n}” on Meowave — code {c}","rm.invite.ok":"Invite copied","rm.n":"{n} in the room","rm.makedj":"Make DJ","rm.undj":"Take the decks back","rm.next":"Up next on air","rm.skip":"Next track","rm.playnow":"Play now","rm.top":"Move to top","rm.qdel":"Remove from queue","rm.follow":"Back to the broadcast","rm.away":"You are on your own music","rm.youhost":"You run the broadcast","rm.lead":"Take the broadcast","rm.sync.ok":"In sync","rm.sync.load":"Catching up…","rm.sync.wait":"Waiting for the host…","rm.host.idle":"The host has not played anything yet","rm.idle.s":"Suggest a track — it lands in the host's requests.","rm.dj.t":"The air is yours","rm.dj.s":"Find a track below or play anything — the room hears it.","rm.hostskips":"The host switches tracks in a room","rm.req.ph":"Suggest a track to the host…","rm.req.mine":"waiting","rm.req.ok":"Accept","rm.req.no":"Decline","rm.add":"Add to queue","rm.ask":"Suggest","rm.added":"Added to the queue","rm.searching":"Searching…","rm.search.none":"Nothing found","rm.empty.t":"No open rooms yet","rm.empty.s":"Make one — friends join with the code.","rm.q.empty":"The queue is empty — suggest a track with the search below","rm.q.empty.dj":"The queue is empty — find a track below","soc.needsql":"The database is behind: run all of supabase/FULL_SCHEMA.sql in the Supabase SQL editor — it is idempotent and covers every migration",
 "sp.desc":"Sign-in is for playlist import. The player cannot stream Spotify directly (DRM); tracks are matched on YouTube Music.","sp.login":"Sign in to Spotify","sp.logout":"Sign out","sp.loading":"Loading playlists…","sp.nolists":"No playlists","sp.import":"Import","sp.importing":"Importing {n} tracks…","sp.imported":"Done: {ok} of {n} matched","sp.empty":"The playlist is empty","sp.browser":"Opening the browser to sign in…","sp.capped":"Importing the first {n} tracks — the rest are skipped"});
+/* Static labels and accessible names share the same locale switch. */
+Object.assign(I18N.ru,{
+ "q.lossless":"Без потерь",
+ "svc.ym.name":"Яндекс Музыка",
+ "ui.hz":"Гц",
+ "ui.fontDefault":"Golos Text (по умолчанию)",
+ "ui.fontM3":"Golos Text (кириллица M3)",
+ "ui.backProfile":"Назад в профиль",
+ "ui.minimize":"Свернуть окно",
+ "ui.volume":"Громкость",
+ "ui.mute":"Выключить или включить звук",
+ "ui.paste":"Вставить",
+ "ui.fullscreen":"На весь экран",
+ "ui.eq":"Эквалайзер и эффекты",
+ "ui.spatial":"Пространственный звук",
+ "ui.explicit":"Ненормативная лексика",
+ "ui.palettePrimary":"Основной",
+ "ui.paletteContainer":"Подложка",
+ "ui.paletteSurface":"Оттенок поверхности",
+ "ui.paletteAccent":"Акцент",
+ "ui.playerTab":"Плеер",
+ "ui.lyricsTab":"Текст",
+ "ui.languageRu":"Интерфейс на русском",
+ "ui.languageEn":"Интерфейс на английском"});
+Object.assign(I18N.en,{
+ "q.lossless":"Lossless",
+ "svc.ym.name":"Yandex Music",
+ "ui.hz":"Hz",
+ "ui.fontDefault":"Golos Text (default)",
+ "ui.fontM3":"Golos Text (M3 Cyrillic)",
+ "ui.backProfile":"Back to profile",
+ "ui.minimize":"Minimize window",
+ "ui.volume":"Volume",
+ "ui.mute":"Toggle mute",
+ "ui.paste":"Paste",
+ "ui.fullscreen":"Fullscreen",
+ "ui.eq":"Equalizer and effects",
+ "ui.spatial":"Spatial audio",
+ "ui.explicit":"Explicit content",
+ "ui.palettePrimary":"Primary",
+ "ui.paletteContainer":"Container",
+ "ui.paletteSurface":"Surface tint",
+ "ui.paletteAccent":"Accent",
+ "ui.playerTab":"Player",
+ "ui.lyricsTab":"Lyrics",
+ "ui.languageRu":"Russian interface",
+ "ui.languageEn":"English interface"});
 function applyI18n(){
   document.documentElement.lang=LANG;
   /* textContent, not innerHTML: a translated string is text, and a label that
@@ -416,6 +463,7 @@ function applyI18n(){
    const txt=[...e.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
    if(txt){if(txt.textContent!==s)txt.textContent=s}
    else e.append(s)});
+  document.querySelectorAll("[data-i18n-aria]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.i18nAria)));
   document.querySelectorAll("[data-i18n-ph]").forEach(e=>e.placeholder=t(e.dataset.i18nPh));
   document.querySelectorAll("[data-i18n-title]").forEach(e=>e.title=t(e.dataset.i18nTitle));
   /* The re-renders below rebuild whole panels, which discards anything half
@@ -425,7 +473,12 @@ function applyI18n(){
    .map(id=>[id,document.getElementById(id)?.value])
    .filter(([,v])=>v);
   renderSrv();renderAccounts();renderNP();renderLib();renderPulseRecent();renderPresets();
-  document.getElementById("focus-top-search")?.setAttribute("aria-label",t("nav.search"));document.getElementById("focus-top-settings")?.setAttribute("aria-label",t("nav.settings"));renderSwatches();obRefresh();renderProfile();
+  renderSwatches();obRefresh();renderProfile();
+  // These are projected state, not literal translations. Repaint without
+  // rebinding inputs, loading files or changing the active audio graph.
+  renderScope();renderLocalInfo();renderDislikes();renderDlSettings();setovTitle();
+  paintBoostValue();paintTransitionValue();paintReverb();sleepPaint();clipState(CLIP.state);
+  setPlayIcon(document.getElementById("play"),S.playing?"pause":"play");
   naPaintDev();
   keep.forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v});
   if(S.view==="search")search(document.getElementById("q").value,true);
@@ -1384,13 +1437,16 @@ function limRoute(){
  const n=A.ctx.currentTime;
  A.limWet.gain.setTargetAtTime(need?1:0,n,.04);
  A.limDry.gain.setTargetAtTime(need?0:1,n,.04)}
+function paintBoostValue(){
+ const b=Math.max(1,Math.min(3,S.boost||1)),el=document.getElementById("boost-v");
+ if(el)el.textContent=b<=1?t("snd.boost.off"):"+"+Math.round(20*Math.log10(b))+" dB";
+}
 function applyBoost(){
  naSync();
  const b=Math.max(1,Math.min(3,S.boost||1));
  if(A.boost&&A.ctx)try{A.boost.gain.setValueAtTime(b,A.ctx.currentTime)}catch(_){A.boost.gain.value=b}
  limRoute();
- const el=document.getElementById("boost-v");
- if(el)el.textContent=b<=1?t("snd.boost.off"):"+"+Math.round(20*Math.log10(b))+" dB";
+ paintBoostValue();
  const sl=document.getElementById("boost");
  if(sl&&+sl.value!==Math.round(b*100)){sl.value=Math.round(b*100);paintRange(sl)}}
 function spatialWire(on){
@@ -2457,10 +2513,10 @@ function renderSwatches(){
     </div>
    </div>
    <div class="palette-tones-strip">
-    <span class="tone-chip" style="background:${color}" title="Primary"></span>
-    <span class="tone-chip" style="background:${color};opacity:.45" title="Container"></span>
-    <span class="tone-chip" style="background:${color};opacity:.2" title="Surface Tint"></span>
-    <span class="tone-chip" style="background:${color};filter:brightness(1.2)" title="Accent"></span>
+    <span class="tone-chip" style="background:${color}" title="${esc(t("ui.palettePrimary"))}"></span>
+    <span class="tone-chip" style="background:${color};opacity:.45" title="${esc(t("ui.paletteContainer"))}"></span>
+    <span class="tone-chip" style="background:${color};opacity:.2" title="${esc(t("ui.paletteSurface"))}"></span>
+    <span class="tone-chip" style="background:${color};filter:brightness(1.2)" title="${esc(t("ui.paletteAccent"))}"></span>
    </div>
    ${isCustom?`<input type="color" class="palette-custom-input" id="accpick" value="${S.customAccent||"#b3a6e8"}" title="${t("acc.custom")}">`:""}
   </div>`;
@@ -2674,7 +2730,7 @@ function row(tr,extra="",removable=false,rmPid=null){
   <span class="art" ${coverStyle(uiArt,tr.l1,tr.l2)}></span>
   <span class="meta"><b>${esc(tr.t)}</b><span>${tr.a?artistLinksHTML(tr.a,"row-al"):""}${tr.al?" · "+esc(tr.al):""}${extra?" · "+esc(extra):""}</span></span>
   <span class="src">${SVC_ICONS[tr.s]||""}<span class="src-txt">${esc(svc(tr.s).name)}</span>${offMarkHTML(tr)}</span><span class="dur">${tr.d>0?fmt(tr.d):"—"}</span>
-  <button class="heart" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="fav"><span class="material-symbols-rounded" style="font-size:16px">favorite</span></button>
+  <button class="heart" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="${esc(t(tr.fav?"ctx.unfav":"ctx.fav"))}"><span class="material-symbols-rounded" style="font-size:16px">favorite</span></button>
   ${removable?`<button class="heart rm" data-rmlocal="${esc(tr.id)}" aria-label="remove"><span class="material-symbols-rounded" style="font-size:16px">close</span></button>`:""}
   ${rmPid?`<button class="heart rm" data-rmpl="${esc(rmPid)}" data-rmtrack="${esc(tr.id)}" data-rmsvc="${esc(tr.s)}" aria-label="remove from playlist" title="${esc(t("plctx.rmtrack"))}"><span class="material-symbols-rounded" style="font-size:16px">close</span></button>`:""}
   <button type="button" class="pulse-row-menu" aria-label="${esc(t("pulse.more")+": "+(tr.t||""))}" title="${esc(t("pulse.more"))}" aria-haspopup="true" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">more_vert</span></button></div>`}
@@ -3131,10 +3187,12 @@ function renderNP(){
  /* Titles and hints are the only thing a language switch changes, and they are
     plain text writes — no node is replaced, so no icon is rebuilt. */
  b.add.title=t("np.addto");b.dis.title=t("np.dislike");
+ b.add.setAttribute("aria-label",b.add.title);b.dis.setAttribute("aria-label",b.dis.title);
+ b.heart.setAttribute("aria-label",t(tr?.fav?"ctx.unfav":"ctx.fav"));
  b.acts.hidden=empty;
 
  const ttl=empty?t("np.none"):(tr.t||"");
- const tail=empty?"":` · ${svc(tr.s).name}${S.quality==="lossless"&&svc(tr.s).lossless?" · lossless":""}`;
+ const tail=empty?"":` · ${svc(tr.s).name}${S.quality==="lossless"&&svc(tr.s).lossless?` · ${t("q.lossless")}`:""}`;
  const sub=empty?t("np.none.s"):`${tr.a||""}${tail}`;
  /* A real track change animates; a re-render caused by a favourite toggle or a
     language switch must not, or the bar would twitch constantly. The title is
@@ -3533,6 +3591,9 @@ function sleepMenu(btn){
   sleepSet(b.dataset.sleep==="off"?0:b.dataset.sleep);pop.remove()});
  setTimeout(()=>{const off=e=>{if(!pop.contains(e.target)){pop.remove();document.removeEventListener("pointerdown",off,true)}};
   document.addEventListener("pointerdown",off,true)},0)}
+function paintTransitionValue(){
+ const v=document.getElementById("lc-trans-v");if(v)v.textContent=S.x.trans>0?S.x.trans+(LANG==="ru"?" с":" s"):t("sleep.off");
+}
 function initComfortUI(){
  const on=id=>document.getElementById(id);
  const sw=(id,key,after)=>{const b=on(id);if(!b)return;
@@ -3542,8 +3603,7 @@ function initComfortUI(){
  sw("lc-norm","norm",()=>{initAudio();applyNorm()});
  sw("dock-norm","norm",()=>{initAudio();applyNorm();const o=on("lc-norm");if(o){o.setAttribute("aria-pressed",String(!!S.x.norm));o.classList.toggle("on",!!S.x.norm)}});
  const tr=on("lc-trans");
- const trTxt=()=>{const v=on("lc-trans-v");if(v)v.textContent=S.x.trans>0?`${S.x.trans} ${LANG==="ru"?"с":"s"}`:t("sleep.off")};
- if(tr){tr.value=S.x.trans||0;trTxt();tr.addEventListener("input",()=>{S.x.trans=+tr.value;trTxt();paintRange(tr);save()})}
+ if(tr){tr.value=S.x.trans||0;paintTransitionValue();tr.addEventListener("input",()=>{S.x.trans=+tr.value;paintTransitionValue();paintRange(tr);save()})}
  on("lc-sleep")?.addEventListener("click",e=>{const b=e.target.closest("[data-sleep]");if(!b)return;sleepSet(b.dataset.sleep==="off"?0:b.dataset.sleep)});
  sleepPaint()}
 
@@ -3601,49 +3661,49 @@ function fpxShell(fpc){
   <div class="fpx-frame" aria-hidden="true"></div>
   <div class="fpx-top">
    <div class="fpx-notch">
-    <button class="fpx-ib" id="fpclose" title="${esc(t("fpx.close"))}" aria-label="${esc(t("fpx.close"))}">${fpxI("keyboard_arrow_down",24)}</button>
+    <button class="fpx-ib" id="fpclose" data-i18n-title="fpx.close" title="${esc(t("fpx.close"))}" data-i18n-aria="fpx.close" aria-label="${esc(t("fpx.close"))}">${fpxI("keyboard_arrow_down",24)}</button>
    </div>
    <div class="fpx-mobile-context" id="fpx-mobile-context"><small id="fpx-mobile-kicker"></small><b id="fpx-mobile-source"></b></div>
    <button class="fpx-notch fpx-island" id="fpx-island" type="button" aria-live="polite"></button>
    <div class="fpx-notch">
-    <button class="fpx-ib" id="fp-sleep-btn" title="${esc(t("sleep.t"))}" aria-label="${esc(t("sleep.t"))}">${fpxI("bedtime",19)}</button>
-    <button class="fpx-ib" id="fp-sp-btn" title="${ru?"3D-звук":"3D audio"}" aria-label="3D audio">${fpxI("spatial_audio",19)}</button>
-    <button class="fpx-ib" id="fp-eq-btn" title="${ru?"Эквалайзер и эффекты":"Equalizer & effects"}" aria-label="Equalizer">${fpxI("equalizer",19)}</button>
-    <button class="fpx-ib" id="fp-fullscreen-toggle" title="${ru?"На весь экран (F11)":"Fullscreen (F11)"}" aria-label="fullscreen">${fpxI("fullscreen",20)}</button>
-    <button class="fpx-ib" id="fp-settings-btn" title="${esc(t("fp.set.t"))}" aria-label="settings">${fpxI("tune",19)}</button>
+    <button class="fpx-ib" id="fp-sleep-btn" data-i18n-title="sleep.t" title="${esc(t("sleep.t"))}" data-i18n-aria="sleep.t" aria-label="${esc(t("sleep.t"))}">${fpxI("bedtime",19)}</button>
+    <button class="fpx-ib" id="fp-sp-btn" data-i18n-title="ui.spatial" title="${esc(t("ui.spatial"))}" data-i18n-aria="ui.spatial" aria-label="${esc(t("ui.spatial"))}">${fpxI("spatial_audio",19)}</button>
+    <button class="fpx-ib" id="fp-eq-btn" data-i18n-title="ui.eq" title="${esc(t("ui.eq"))}" data-i18n-aria="ui.eq" aria-label="${esc(t("ui.eq"))}">${fpxI("equalizer",19)}</button>
+    <button class="fpx-ib" id="fp-fullscreen-toggle" data-i18n-title="tb.fs" title="${esc(t("tb.fs"))}" data-i18n-aria="tb.fs" aria-label="${esc(t("tb.fs"))}">${fpxI("fullscreen",20)}</button>
+    <button class="fpx-ib" id="fp-settings-btn" data-i18n-title="fp.set.t" title="${esc(t("fp.set.t"))}" data-i18n-aria="fp.set.t" aria-label="${esc(t("fp.set.t"))}">${fpxI("tune",19)}</button>
    </div>
   </div>
   <div class="fpx-body">
    <section class="fpx-player">
-    <div class="fpx-art"><div class="fpx-cover" id="fpx-cover" role="button" tabindex="0" aria-label="${esc(t("lyrics"))}"></div></div>
+    <div class="fpx-art"><div class="fpx-cover" id="fpx-cover" role="button" tabindex="0" data-i18n-title="lyrics" title="${esc(t("lyrics"))}" data-i18n-aria="lyrics" aria-label="${esc(t("lyrics"))}"></div></div>
     <div class="fpx-panel">
      <div class="fpx-meta">
       <div class="fpx-titles">
-       <h2 class="fpx-title"><span class="fpx-tt"></span><span class="fpx-exp" hidden title="Explicit">E</span></h2>
+       <h2 class="fpx-title"><span class="fpx-tt"></span><span class="fpx-exp" hidden data-i18n-title="ui.explicit" title="${esc(t("ui.explicit"))}">E</span></h2>
        <span class="fpx-artist" id="fpx-artist"></span>
       </div>
       <button class="fpx-like" id="fpx-like" data-fav="" data-svc="" aria-pressed="false" title="${esc(t("act.fav"))}" aria-label="${esc(t("act.fav"))}">${fpxI("favorite",22)}</button>
-      <button class="fpx-ib fpx-more" id="fpx-more" title="${ru?"Ещё":"More"}" aria-label="${ru?"Ещё":"More"}">${fpxI("more_horiz",22)}</button>
+      <button class="fpx-ib fpx-more" id="fpx-more" data-i18n-title="nav.more" title="${esc(t("nav.more"))}" data-i18n-aria="nav.more" aria-label="${esc(t("nav.more"))}">${fpxI("more_horiz",22)}</button>
      </div>
      <div class="fpx-seek">
       <div class="track" id="fptrack"></div>
       <div class="fpx-times"><span class="t" id="fpcur">0:00</span><span class="t" id="fpdur">0:00</span></div>
      </div>
      <div class="fpx-transport">
-      <button class="fpx-tb fpx-tb-sm" data-act="shuffle" aria-pressed="false" title="${esc(t("np.shuffle"))}">${fpxI("shuffle",22)}</button>
-      <button class="fpx-tb" data-act="prev" title="${esc(t("np.prev"))}">${fpxI("skip_previous",32)}</button>
+      <button class="fpx-tb fpx-tb-sm" data-act="shuffle" aria-pressed="false" data-i18n-title="np.shuffle" title="${esc(t("np.shuffle"))}" data-i18n-aria="np.shuffle" aria-label="${esc(t("np.shuffle"))}">${fpxI("shuffle",22)}</button>
+      <button class="fpx-tb" data-act="prev" data-i18n-title="np.prev" title="${esc(t("np.prev"))}" data-i18n-aria="np.prev" aria-label="${esc(t("np.prev"))}">${fpxI("skip_previous",32)}</button>
       <button class="fpx-play" data-act="play" title="${esc(t("np.play"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fpx-pp"/></svg></button>
-      <button class="fpx-tb" data-act="next" title="${esc(t("np.next"))}">${fpxI("skip_next",32)}</button>
-      <button class="fpx-tb fpx-tb-sm" data-act="repeat" aria-pressed="false" title="${esc(t("np.repeat"))}">${fpxI("repeat",22)}</button>
+      <button class="fpx-tb" data-act="next" data-i18n-title="np.next" title="${esc(t("np.next"))}" data-i18n-aria="np.next" aria-label="${esc(t("np.next"))}">${fpxI("skip_next",32)}</button>
+      <button class="fpx-tb fpx-tb-sm" data-act="repeat" aria-pressed="false" data-i18n-title="np.repeat" title="${esc(t("np.repeat"))}" data-i18n-aria="np.repeat" aria-label="${esc(t("np.repeat"))}">${fpxI("repeat",22)}</button>
      </div>
      <div class="fpx-extras">
       <div class="fpx-vol">
-       <button class="fpx-ib" id="fpx-mute" aria-label="volume">${fpxI("volume_up",20)}</button>
-       <input type="range" id="fpx-vol" min="0" max="100" value="80" aria-label="volume">
+       <button class="fpx-ib" id="fpx-mute" data-i18n-title="ui.mute" title="${esc(t("ui.mute"))}" data-i18n-aria="ui.mute" aria-label="${esc(t("ui.mute"))}">${fpxI("volume_up",20)}</button>
+       <input type="range" id="fpx-vol" min="0" max="100" value="80" data-i18n-title="ui.volume" title="${esc(t("ui.volume"))}" data-i18n-aria="ui.volume" aria-label="${esc(t("ui.volume"))}">
       </div>
       <div class="fpx-toggles">
-       <button class="fpx-ib" id="fp-mode" aria-pressed="false" title="${esc(t("lyrics"))} (L)" aria-label="${esc(t("lyrics"))}">${fpxI("lyrics",20)}</button>
-       <button class="fpx-ib" id="fpx-queue-btn" aria-pressed="false" title="${esc(t("queue"))}" aria-label="${esc(t("queue"))}">${fpxI("queue_music",20)}</button>
+       <button class="fpx-ib" id="fp-mode" aria-pressed="false" data-i18n-title="lyrics" title="${esc(t("lyrics"))}" data-i18n-aria="lyrics" aria-label="${esc(t("lyrics"))}">${fpxI("lyrics",20)}</button>
+       <button class="fpx-ib" id="fpx-queue-btn" aria-pressed="false" data-i18n-title="queue" title="${esc(t("queue"))}" data-i18n-aria="queue" aria-label="${esc(t("queue"))}">${fpxI("queue_music",20)}</button>
       </div>
      </div>
     </div>
@@ -3653,10 +3713,10 @@ function fpxShell(fpc){
     <div class="fpx-queue" id="fpq"></div>
    </section>
   </div>
-  <nav class="focus-fp-tabs" role="tablist" aria-label="${ru?"Плеер":"Player"}">
-   <button type="button" role="tab" data-focus-fp="stage" aria-selected="true">${fpxI("album",20)}<span>${ru?"Плеер":"Player"}</span></button>
-   <button type="button" role="tab" data-focus-fp="lyrics" aria-selected="false">${fpxI("lyrics",20)}<span>${ru?"Текст":"Lyrics"}</span></button>
-   <button type="button" role="tab" data-focus-fp="queue" aria-selected="false">${fpxI("queue_music",20)}<span>${ru?"Очередь":"Queue"}</span></button>
+  <nav class="focus-fp-tabs" role="tablist" data-i18n-aria="ui.playerTab" aria-label="${ru?"Плеер":"Player"}">
+   <button type="button" role="tab" data-focus-fp="stage" aria-selected="true">${fpxI("album",20)}<span data-i18n="ui.playerTab">${ru?"Плеер":"Player"}</span></button>
+   <button type="button" role="tab" data-focus-fp="lyrics" aria-selected="false">${fpxI("lyrics",20)}<span data-i18n="ui.lyricsTab">${ru?"Текст":"Lyrics"}</span></button>
+   <button type="button" role="tab" data-focus-fp="queue" aria-selected="false">${fpxI("queue_music",20)}<span data-i18n="queue">${ru?"Очередь":"Queue"}</span></button>
   </nav>
  </div>`;
  FPX.art=null;FPX.lySig="";FPX.titleKey="";FPX.morphT=-1;
@@ -3871,7 +3931,7 @@ function renderFP(){
  fpxArt(tr,swapped&&fpOpen);
  fpxTitle(tr,swapped&&fpOpen);
  const like=document.getElementById("fpx-like");
- if(like){like.dataset.fav=String(tr?.id??"");like.dataset.svc=tr?.s||"";like.setAttribute("aria-pressed",String(!!tr?.fav))}
+ if(like){like.title=t(tr?.fav?"ctx.unfav":"ctx.fav");like.setAttribute("aria-label",like.title);like.dataset.fav=String(tr?.id??"");like.dataset.svc=tr?.s||"";like.setAttribute("aria-pressed",String(!!tr?.fav))}
  document.querySelectorAll('#fpc [data-act="shuffle"]').forEach(b=>b.setAttribute("aria-pressed",String(!!S.shuffle)));
  document.querySelectorAll('#fpc [data-act="repeat"]').forEach(b=>b.setAttribute("aria-pressed",String(!!S.repeat)));
  const effectiveDur=(Number.isFinite(S.dur)&&S.dur>0)?S.dur:(tr?.d||0);
@@ -5036,6 +5096,7 @@ function prev(){
    existing svg costs nothing. */
 function setPlayIcon(btn,name,size){
  if(!btn)return;
+ if(btn.id==="play")btn.setAttribute("aria-label",t(name==="pause"?"np.pause":"np.play"));
  const sym=(window.m3Icons?.toSymbolName?window.m3Icons.toSymbolName(name):(name==="pause"?"pause":"play_arrow"));
  const cur=btn.firstElementChild;
  if(cur&&(cur.dataset?.icon===sym||cur.textContent?.trim()===sym))return;
@@ -5415,7 +5476,7 @@ function setovInit(){
  const tabs=document.getElementById("settabs");if(tabs){side.appendChild(tabs);tabs.setAttribute("aria-orientation","vertical")}
  side.insertAdjacentHTML("beforeend",`<p class="setov-none" id="setov-none" hidden></p>`);
  const main=document.createElement("section");main.className="setov-main";
- main.innerHTML=`<header class="setov-head"><h3 id="setov-title"></h3><button class="ic sm setov-close" id="setov-close" data-i18n-title="close" title="${ru?"Закрыть":"Close"}" aria-label="close"><span class="material-symbols-rounded">close</span></button></header><div class="setov-body" id="setov-body"></div>`;
+ main.innerHTML=`<header class="setov-head"><h3 id="setov-title"></h3><button class="ic sm setov-close" id="setov-close" data-i18n-title="close" data-i18n-aria="close" title="${esc(t("close"))}" aria-label="${esc(t("close"))}"><span class="material-symbols-rounded">close</span></button></header><div class="setov-body" id="setov-body"></div>`;
  const body=main.querySelector(".setov-body");
  v.querySelectorAll(":scope>.stab").forEach(p=>body.appendChild(p));
  v.replaceChildren(side,main);
@@ -6933,8 +6994,8 @@ var OB_READY=true;
 function obOpen(){if(!OB_READY)return false;const o=document.getElementById("ob");return !!o&&!o.hidden}
 function obLang(){
  const box=document.getElementById("oblang");if(!box)return;
- box.innerHTML=[["ru","Русский","Интерфейс на русском"],["en","English","English interface"]].map(([v,n,d],i)=>
-  `<button class="ob-pick" role="radio" aria-checked="${LANG===v}" data-v="${v}" style="--i:${i+4}"><b>${n}</b><small>${d}</small>${msym("check_circle",20)}</button>`).join("")}
+ box.innerHTML=[["ru","Русский",t("ui.languageRu")],["en","English",t("ui.languageEn")]].map(([v,n,d],i)=>
+  `<button class="ob-pick" role="radio" aria-checked="${LANG===v}" data-v="${v}" style="--i:${i+4}"><b lang="${v}">${n}</b><small>${d}</small>${msym("check_circle",20)}</button>`).join("")}
 function obThemes(){
  const box=document.getElementById("obtheme");if(!box)return;
  box.innerHTML=[["dark",t("th.dark")],["light",t("th.light")],["system",t("th.sys")]]

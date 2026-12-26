@@ -373,7 +373,7 @@ function altInfo(tr:MwTrack|null|undefined,r:M3Alt){
 function altSwitchInit(){
  const panel=$("ytc-panel");if(!panel||$("ytm-alt"))return;
  const f=document.createElement("div");f.className="field";
- f.innerHTML=`<div><label for="ytm-alt" data-i18n="alt.set">${esc(t("alt.set"))}</label><small data-i18n="alt.set.s">${esc(t("alt.set.s"))}</small></div><button class="sw" id="ytm-alt" aria-pressed="true" aria-label="${esc(t("alt.set"))}"></button>`;
+ f.innerHTML=`<div><label for="ytm-alt" data-i18n="alt.set">${esc(t("alt.set"))}</label><small data-i18n="alt.set.s">${esc(t("alt.set.s"))}</small></div><button class="sw" id="ytm-alt" data-i18n-aria="alt.set" aria-pressed="true" aria-label="${esc(t("alt.set"))}"></button>`;
  panel.insertBefore(f,panel.querySelector(".ytc-acts"));
  const sw=f.querySelector("#ytm-alt")!;
  const paint=()=>sw.setAttribute("aria-pressed",String(S.x?.ytmAlt!==false));paint();

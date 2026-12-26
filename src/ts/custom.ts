@@ -403,14 +403,14 @@ const label=(k:string)=>t("cz."+k);
 const visible=(it:CzItem|CzGroup)=>!it.only||it.only();
 function ctlHTML(it:CzItem):string{
  const id="cz-"+it.k;
- if(it.ty==="c")return `<span class="cz-hex" aria-hidden="true"></span><label class="cz-sw"><input type="color" id="${id}" data-cz="${it.k}" aria-label="${esc(label(it.k))}"><i></i></label>`;
- if(it.ty==="r")return `<input type="range" id="${id}" data-cz="${it.k}" min="${it.min}" max="${it.max}" step="${it.step||1}" aria-label="${esc(label(it.k))}"><output class="cz-v" for="${id}"></output>`;
- if(it.ty==="s")return `<div class="seg" id="${id}" role="group" data-cz="${it.k}" aria-label="${esc(label(it.k))}">${it.opts!.map(o=>`<button type="button" data-v="${o}" data-i18n="cz.${it.k}.${o}">${esc(t(`cz.${it.k}.${o}`))}</button>`).join("")}</div>`;
- return `<button type="button" class="sw" id="${id}" data-cz="${it.k}" aria-pressed="false" aria-label="${esc(label(it.k))}"></button>`}
+ if(it.ty==="c")return `<span class="cz-hex" aria-hidden="true"></span><label class="cz-sw"><input type="color" id="${id}" data-cz="${it.k}" data-i18n-aria="cz.${it.k}" aria-label="${esc(label(it.k))}"><i></i></label>`;
+ if(it.ty==="r")return `<input type="range" id="${id}" data-cz="${it.k}" min="${it.min}" max="${it.max}" step="${it.step||1}" data-i18n-aria="cz.${it.k}" aria-label="${esc(label(it.k))}"><output class="cz-v" for="${id}"></output>`;
+ if(it.ty==="s")return `<div class="seg" id="${id}" role="group" data-cz="${it.k}" data-i18n-aria="cz.${it.k}" aria-label="${esc(label(it.k))}">${it.opts!.map(o=>`<button type="button" data-v="${o}" data-i18n="cz.${it.k}.${o}">${esc(t(`cz.${it.k}.${o}`))}</button>`).join("")}</div>`;
+ return `<button type="button" class="sw" id="${id}" data-cz="${it.k}" aria-pressed="false" data-i18n-aria="cz.${it.k}" aria-label="${esc(label(it.k))}"></button>`}
 function rowHTML(it:CzItem):string{
  const hint=it.hint?`<small data-i18n="cz.${it.k}.s">${esc(t(`cz.${it.k}.s`))}</small>`:"";
  return `<div class="field cz-it" data-k="${it.k}" data-ty="${it.ty}"><div><label${it.ty==="c"||it.ty==="r"?` for="cz-${it.k}"`:""} data-i18n="cz.${it.k}">${esc(label(it.k))}</label>${hint}</div>
-  <div class="cz-c">${ctlHTML(it)}<button type="button" class="cz-rs" data-rs="${it.k}" data-i18n-title="cz.reset1" title="${esc(t("cz.reset1"))}" aria-label="${esc(t("cz.reset1"))}"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span></button></div></div>`}
+  <div class="cz-c">${ctlHTML(it)}<button type="button" class="cz-rs" data-rs="${it.k}" data-i18n-aria="cz.reset1" data-i18n-title="cz.reset1" title="${esc(t("cz.reset1"))}" aria-label="${esc(t("cz.reset1"))}"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span></button></div></div>`}
 function groupHTML(gr:CzGroup):string{
  return `<details class="cz-g" data-g="${gr.id}"><summary><span class="cz-gi" aria-hidden="true"><span class="material-symbols-rounded">${gr.ic}</span></span>
   <span class="cz-gt"><b data-i18n="cz.g.${gr.id}">${esc(t("cz.g."+gr.id))}</b><small data-i18n="cz.g.${gr.id}.s">${esc(t(`cz.g.${gr.id}.s`))}</small></span>

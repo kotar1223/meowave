@@ -66,13 +66,13 @@
   </span>
   <span class="tb-fill" data-tauri-drag-region></span>
   <div class="tb-btns">
-    <button class="tb-btn" id="tb-min" aria-label="minimize" title="—"><span class="material-symbols-rounded" style="font-size:14px">remove</span></button>
-    <button class="tb-btn" id="tb-fs" aria-label="fullscreen" data-i18n-title="tb.fs" title="Полноэкранный режим (F11)"><span class="material-symbols-rounded" style="font-size:14px">fit_screen</span></button>
-    <button class="tb-btn" id="tb-max" aria-label="maximize" data-i18n-title="tb.max" title="Развернуть"><span class="material-symbols-rounded" style="font-size:14px">crop_square</span></button>
+    <button class="tb-btn" id="tb-min" data-i18n-aria="ui.minimize" aria-label="minimize" title="—"><span class="material-symbols-rounded" style="font-size:14px">remove</span></button>
+    <button class="tb-btn" id="tb-fs" data-i18n-aria="tb.fs" aria-label="fullscreen" data-i18n-title="tb.fs" title="Полноэкранный режим (F11)"><span class="material-symbols-rounded" style="font-size:14px">fit_screen</span></button>
+    <button class="tb-btn" id="tb-max" data-i18n-aria="tb.max" aria-label="maximize" data-i18n-title="tb.max" title="Развернуть"><span class="material-symbols-rounded" style="font-size:14px">crop_square</span></button>
     <!-- tb-close, not "close": the bare .close class is the fullscreen
          player's absolute-positioned button and dragged this one out of the
          row (the "кривой заголовок" bug). -->
-    <button class="tb-btn tb-close" id="tb-close" aria-label="close" data-i18n-title="close" title="Закрыть"><span class="material-symbols-rounded" style="font-size:14px">close</span></button>
+    <button class="tb-btn tb-close" id="tb-close" data-i18n-aria="close" aria-label="close" data-i18n-title="close" title="Закрыть"><span class="material-symbols-rounded" style="font-size:14px">close</span></button>
   </div>
 </div>
 
@@ -96,7 +96,7 @@
         <span class="ob-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <h1 data-i18n="ob.hi.t">Добро пожаловать в Meowave</h1>
         <p class="lead" data-i18n="ob.hi.s">YouTube Music, Яндекс Музыка, SoundCloud, Spotify, Apple Music и ваши файлы — в одном плеере.</p>
-        <div class="ob-lang" id="oblang" role="radiogroup" aria-label="Language"></div>
+        <div class="ob-lang" id="oblang" data-i18n-aria="set.lang" role="radiogroup" aria-label="Language"></div>
       </section>
       <section class="obstep" data-step="1">
         <h1 data-i18n="ob.look.t">Внешний вид</h1>
@@ -150,12 +150,12 @@
       <button class="navbtn" data-nav="home" aria-current="true"><span class="nav-icon-box"><span class="material-symbols-rounded">graphic_eq</span></span><span data-i18n="nav.home">Волна</span></button>
       <button class="navbtn" data-nav="search"><span class="nav-icon-box"><span class="material-symbols-rounded">search</span></span><span data-i18n="nav.search">Поиск</span></button>
       <button class="navbtn" data-nav="library"><span class="nav-icon-box"><span class="material-symbols-rounded">queue_music</span></span><span data-i18n="nav.library">Медиа</span></button>
-      <button class="navbtn navbtn-more" id="nav-more-btn" aria-label="Ещё вкладки" title="Ещё"><span class="nav-icon-box"><span class="material-symbols-rounded">more_horiz</span></span><span data-i18n="nav.more">Ещё</span></button>
+      <button class="navbtn navbtn-more" id="nav-more-btn" data-i18n-title="nav.more" data-i18n-aria="nav.more" aria-label="Ещё вкладки" title="Ещё"><span class="nav-icon-box"><span class="material-symbols-rounded">more_horiz</span></span><span data-i18n="nav.more">Ещё</span></button>
     </div>
 
     <!-- Stage 2 (Дополнительная панель) -->
     <div class="rail-group rail-group-extra">
-      <button class="navbtn navbtn-back" id="nav-back-btn" aria-label="Назад к основным" title="Назад"><span class="nav-icon-box"><span class="material-symbols-rounded">arrow_back</span></span><span data-i18n="nav.back">Назад</span></button>
+      <button class="navbtn navbtn-back" id="nav-back-btn" data-i18n-title="nav.back" data-i18n-aria="nav.back" aria-label="Назад к основным" title="Назад"><span class="nav-icon-box"><span class="material-symbols-rounded">arrow_back</span></span><span data-i18n="nav.back">Назад</span></button>
       <button class="navbtn" data-nav="people"><span class="nav-icon-box"><span class="material-symbols-rounded">group</span></span><span data-i18n="nav.people">Люди</span><b class="navbadge" id="friend-badge" hidden></b></button>
       <button class="navbtn" data-nav="chats"><span class="nav-icon-box"><span class="material-symbols-rounded">chat</span></span><span data-i18n="nav.msgs">Чаты</span><b class="navbadge" id="msg-badge" hidden></b></button>
       <button class="navbtn" data-nav="rooms"><span class="nav-icon-box"><span class="material-symbols-rounded">podcasts</span></span><span data-i18n="nav.rooms">Комнаты</span></button>
@@ -168,13 +168,13 @@
   <section class="main">
     <header class="top">
       <button type="button" class="focus-mobile-brand" id="focus-mobile-brand"><img src="./icons/icon.png" alt="" width="34" height="34"><b>meowave</b></button>
-      <button type="button" class="focus-top-search" id="focus-top-search" data-i18n-title="nav.search" aria-label="Поиск"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>
-      <button type="button" class="focus-top-settings" id="focus-top-settings" data-i18n-title="nav.settings" aria-label="Настройки"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
+      <button type="button" class="focus-top-search" id="focus-top-search" data-i18n-aria="nav.search" data-i18n-title="nav.search" aria-label="Поиск"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>
+      <button type="button" class="focus-top-settings" id="focus-top-settings" data-i18n-aria="nav.settings" data-i18n-title="nav.settings" aria-label="Настройки"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
       <div class="search" id="search-bar">
         <span class="search-leading-icon"><span class="material-symbols-rounded">search</span></span>
         <div class="search-placeholder-flow" id="search-flow" aria-hidden="true"></div>
         <input id="q" type="search" autocomplete="off" placeholder="Поиск по всем сервисам" data-i18n-ph="top.ph">
-        <button class="search-clear-btn" id="search-clear" aria-label="Clear search" data-i18n-title="search.clear" title="Очистить"><span class="material-symbols-rounded">close</span></button>
+        <button class="search-clear-btn" id="search-clear" data-i18n-aria="search.clear" aria-label="Clear search" data-i18n-title="search.clear" title="Очистить"><span class="material-symbols-rounded">close</span></button>
       </div>
       <span id="focus-comm-trigger-host"></span>
     <div class="srv-dropdown-wrap" id="srv-dd-wrap">
@@ -220,7 +220,7 @@
           <div class="row2">
             <button class="primary hero-go" id="start"><span class="material-symbols-rounded" style="font-size:20px">graphic_eq</span><span>Запустить волну</span></button>
             <button class="m3b m3b-tonal wv-tune" id="wv-tune" aria-expanded="false" aria-haspopup="dialog" aria-controls="wvs" data-i18n-title="wv.sheet" title="Регулировка волны"><span class="material-symbols-rounded" style="font-size:20px">tune</span><span data-i18n="wv.tune">Регулировка</span></button>
-            <button class="m3i m3i-tonal" id="hero-skip" hidden data-i18n-title="np.next" title="Следующий" aria-label="next"><span class="material-symbols-rounded" style="font-size:22px">skip_next</span></button>
+            <button class="m3i m3i-tonal" id="hero-skip" data-i18n-aria="np.next" hidden data-i18n-title="np.next" title="Следующий" aria-label="next"><span class="material-symbols-rounded" style="font-size:22px">skip_next</span></button>
           </div>
             </div>
           </div>
@@ -235,7 +235,7 @@
                 </button>
               </div>
               <div id="hs-content" hidden inert>
-                <div class="hs-tabs" id="hs-tabs" role="tablist" aria-label="Сервисы"></div>
+                <div class="hs-tabs" id="hs-tabs" data-i18n-aria="srv.btn" role="tablist" aria-label="Сервисы"></div>
                 <div class="hs-body" id="hs-body" inert></div>
               </div>
             </section>
@@ -261,7 +261,7 @@
 
       <div class="view" id="v-search">
         <div class="vh"><h2 data-i18n="nav.search">Поиск</h2><span id="scount"></span></div>
-        <div class="s-scope" id="s-scope" role="group" hidden></div>
+        <div class="s-scope" id="s-scope" data-i18n-aria="s.scope" role="group" hidden></div>
         <div id="sres"></div>
       </div>
 
@@ -309,7 +309,7 @@
       <div class="view" id="v-quests">
         <div class="vh">
           <div style="display:flex;align-items:center;gap:10px">
-            <button class="btn sm" id="quests-back-btn" title="Назад в профиль"><span class="material-symbols-rounded" style="font-size:18px">arrow_back</span> <span data-i18n="ob.back">Назад</span></button>
+            <button class="btn sm" id="quests-back-btn" data-i18n-title="ui.backProfile" title="Назад в профиль"><span class="material-symbols-rounded" style="font-size:18px">arrow_back</span> <span data-i18n="ob.back">Назад</span></button>
             <h2 data-i18n="nav.quests">Квесты и Значки</h2>
           </div>
           <span id="questsum"></span>
@@ -380,10 +380,10 @@
           <p class="ph" data-i18n="set.sp.s">PannerNode в режиме HRTF: источник летает вокруг головы по орбите и проходит над ней. Плюс ConvolverNode для комнаты.</p>
           <div class="field">
             <div><label data-i18n="set.sp.on">Движение вокруг головы</label><small data-i18n="set.sp.hint">Только в наушниках</small></div>
-            <button class="sw" id="sp-on" aria-pressed="false" aria-label="3D"></button>
+            <button class="sw" id="sp-on" data-i18n-aria="set.sp.on" aria-pressed="false" aria-label="3D"></button>
           </div>
           <div class="field">
-            <div><label data-i18n="set.sp.speed">Скорость оборота</label><small><span id="sp-speed-v">0.10</span> Гц</small></div>
+            <div><label data-i18n="set.sp.speed">Скорость оборота</label><small><span id="sp-speed-v">0.10</span> <span data-i18n="ui.hz">Гц</span></small></div>
             <input type="range" id="sp-speed" min="2" max="50" value="10">
           </div>
           <div class="field">
@@ -401,15 +401,15 @@
           <p class="ph" data-i18n="lc.s">Мягкие паузы, ровная громкость и плавные переходы между треками.</p>
           <div class="field">
             <div><label data-i18n="lc.fade">Плавная пауза</label><small data-i18n="lc.fade.s">Звук затихает и возвращается за доли секунды, без щелчка</small></div>
-            <button class="sw" id="lc-fade" aria-pressed="true" aria-label="fade"></button>
+            <button class="sw" id="lc-fade" data-i18n-aria="lc.fade" aria-pressed="true" aria-label="fade"></button>
           </div>
           <div class="field">
             <div><label data-i18n="lc.norm">Выравнивание громкости</label><small data-i18n="lc.norm.s">Тихие и громкие треки звучат ровно; уровень запоминается для каждого трека</small></div>
-            <button class="sw" id="lc-norm" aria-pressed="false" aria-label="normalize"></button>
+            <button class="sw" id="lc-norm" data-i18n-aria="lc.norm" aria-pressed="false" aria-label="normalize"></button>
           </div>
           <div class="field">
             <div><label data-i18n="lc.trans">Мягкий переход</label><small><span id="lc-trans-v">Выключен</span> · <span data-i18n="lc.trans.s">затухание в конце трека и плавный старт следующего</span></small></div>
-            <input type="range" id="lc-trans" min="0" max="12" value="0" aria-label="transition">
+            <input type="range" id="lc-trans" data-i18n-aria="lc.trans" min="0" max="12" value="0" aria-label="transition">
           </div>
           <div class="field">
             <div><label data-i18n="sleep.t">Таймер сна</label><small id="lc-sleep-v">Выключен</small></div>
@@ -430,7 +430,7 @@
             <div><label data-i18n="set.q.l">Поток</label></div>
             <div class="seg" id="quality" role="group">
               <button data-v="low" data-i18n="q.low">Низкое</button><button data-v="mid" data-i18n="q.mid">Среднее</button>
-              <button data-v="high" aria-pressed="true" data-i18n="q.high">Высокое</button><button data-v="lossless">Lossless</button>
+              <button data-v="high" aria-pressed="true" data-i18n="q.high">Высокое</button><button data-v="lossless" data-i18n="q.lossless">Без потерь</button>
             </div>
           </div>
           <div class="field" id="eng-field">
@@ -452,7 +452,7 @@
           <div class="field"><div><label data-i18n="pulse.wave.settings">Настройка волны</label><small data-i18n="pulse.wave.settings.s">Режим, источники, характер и предпочтения.</small></div><button id="settings-wave-tune" class="btn" type="button" data-i18n="pulse.configure">Настроить</button></div>
           <div class="field">
             <div><label data-i18n="set.lite">Экономный режим</label><small data-i18n="set.lite.s">Для слабых ПК: меньше частиц, без блюра и дымки</small></div>
-            <button class="sw" id="lite" aria-pressed="false" aria-label="lite"></button>
+            <button class="sw" id="lite" data-i18n-aria="set.lite" aria-pressed="false" aria-label="lite"></button>
           </div>
           <div class="field">
             <div><label data-i18n="set.theme">Тема</label></div>
@@ -468,7 +468,7 @@
           </div>
           <div class="field">
             <div><label data-i18n="set.cbg">Фон по обложке</label><small data-i18n="set.cbg.s">Фон приложения мягко принимает цвета текущей обложки</small></div>
-            <button class="sw on" id="cbg" aria-pressed="true" aria-label="cover background"></button>
+            <button class="sw on" id="cbg" data-i18n-aria="set.cbg" aria-pressed="true" aria-label="cover background"></button>
           </div>
           <div class="field field-wall" id="cbg-box">
             <div class="wallsl"><label data-i18n="set.cbg.k">Насыщенность</label><input type="range" id="cbg-k" min="10" max="100" value="35"><span id="cbg-k-v">35%</span></div>
@@ -511,12 +511,12 @@
           </div>
           <div class="field">
             <div><label data-i18n="set.wall">Обои приложения</label><small data-i18n="set.wall.s">Картинка, GIF или видео за всем интерфейсом</small></div>
-            <button class="sw" id="wall-app" aria-pressed="false" aria-label="wallpaper"></button>
+            <button class="sw" id="wall-app" data-i18n-aria="set.wall" aria-pressed="false" aria-label="wallpaper"></button>
           </div>
           <div class="field field-wall" id="wall-app-box">
             <div class="wallrow">
               <span class="material-symbols-rounded" style="font-size:18px;opacity:.7">wallpaper</span>
-              <span class="wallname" id="wall-app-name" data-i18n="wall.none">Не выбраны</span>
+              <span class="wallname" id="wall-app-name">Не выбраны</span>
               <button class="btn" id="wall-app-pick" data-i18n="wall.file">Файл</button>
               <button class="btn" id="wall-app-url" data-i18n="wall.url">По ссылке</button>
               <button class="btn ghost" id="wall-app-clear" data-i18n="wall.clear">Убрать</button>
@@ -526,7 +526,7 @@
           </div>
           <div class="field">
             <div><label data-i18n="set.covf">Обложка следует за курсором</label><small data-i18n="set.covf.s">Лёгкий наклон обложки в полноэкранном плеере</small></div>
-            <button class="sw on" id="cov-follow" aria-pressed="true" aria-label="cover follow"></button>
+            <button class="sw on" id="cov-follow" data-i18n-aria="set.covf" aria-pressed="true" aria-label="cover follow"></button>
           </div>
           <div class="field">
             <div><label data-i18n="set.lang">Язык</label></div>
@@ -558,7 +558,7 @@
             <div class="field">
               <div><label id="choice-label-ly-font-select" data-i18n="fp.set.font">Шрифт текста песен</label></div>
               <select class="fpset-select" id="ly-font-select" data-choice="choice-label-ly-font-select" data-choice-font>
-                <option value="">Golos Text (по умолчанию)</option>
+                <option value="" data-i18n="ui.fontDefault">Golos Text (по умолчанию)</option>
                 <option value="Inter Tight">Inter Tight</option>
                 <option value="Roboto">Roboto</option>
                 <option value="Montserrat">Montserrat</option>
@@ -581,7 +581,7 @@
             <div class="field">
               <div><label id="choice-label-ui-font-select" data-i18n="set.font.ui">Шрифт интерфейса (UI Font)</label></div>
               <select class="fpset-select" id="ui-font-select" data-choice="choice-label-ui-font-select" data-choice-font>
-                <option value="">Golos Text (Кириллица M3)</option>
+                <option value="" data-i18n="ui.fontM3">Golos Text (Кириллица M3)</option>
                 <option value="Roboto">Roboto (Material 3)</option>
                 <option value="Montserrat">Montserrat</option>
                 <option value="Manrope">Manrope</option>
@@ -605,19 +605,19 @@
             </div>
             <div class="field">
               <div><label data-i18n="dl.ask">Спрашивать каждый раз</label><small data-i18n="dl.ask.s">Иначе всё идёт в папку выше</small></div>
-              <button class="sw" id="dl-ask" aria-pressed="false" aria-label="ask"></button>
+              <button class="sw" id="dl-ask" data-i18n-aria="dl.ask" aria-pressed="false" aria-label="ask"></button>
             </div>
             <div class="field">
               <div><label data-i18n="dl.autofav">Скачивать избранное</label><small data-i18n="dl.autofav.s">Копия при добавлении в избранное</small></div>
-              <button class="sw" id="dl-autofav" aria-pressed="false" aria-label="auto fav"></button>
+              <button class="sw" id="dl-autofav" data-i18n-aria="dl.autofav" aria-pressed="false" aria-label="auto fav"></button>
             </div>
             <div class="field">
               <div><label data-i18n="dl.autopl">Скачивать в плейлисты</label><small data-i18n="dl.autopl.s">Подпапка с именем плейлиста</small></div>
-              <button class="sw" id="dl-autopl" aria-pressed="false" aria-label="auto playlist"></button>
+              <button class="sw" id="dl-autopl" data-i18n-aria="dl.autopl" aria-pressed="false" aria-label="auto playlist"></button>
             </div>
             <div class="field">
               <div><label data-i18n="dl.play">Играть скачанное с диска</label><small data-i18n="dl.play.s">Скачанный трек играет из файла: сразу, без трафика и без сети</small></div>
-              <button class="sw" id="dl-play" aria-pressed="true" aria-label="play downloads from disk"></button>
+              <button class="sw" id="dl-play" data-i18n-aria="dl.play" aria-pressed="true" aria-label="play downloads from disk"></button>
             </div>
             <div class="field">
               <div><label data-i18n="off.find.t">Найти скачанные раньше</label><small data-i18n="off.find.s">Треки из библиотеки, уже лежащие в папке загрузок</small></div>
@@ -709,7 +709,7 @@
             </div>
             <div class="field">
               <div><label data-i18n="pv.board">Участвовать в топе</label><small data-i18n="pv.board.s">Иначе вас не будет в лидерборде часов</small></div>
-              <button class="sw" id="pv-board" aria-pressed="true" aria-label="leaderboard"></button>
+              <button class="sw" id="pv-board" data-i18n-aria="pv.board" aria-pressed="true" aria-label="leaderboard"></button>
             </div>
           </div>
           <div class="panel pane">
@@ -763,7 +763,7 @@
             <p class="ph" data-i18n="dc.s">Друзья в Discord увидят, что вы слушаете: трек, исполнителя, обложку и время. Нужно только запущенное приложение Discord на этом компьютере.</p>
             <div class="field">
               <div><label data-i18n="dc.on">Показывать в Discord, что я слушаю</label><small class="dc-status"><i id="dc-dot" data-s="off"></i><span id="dc-state">—</span></small></div>
-              <button class="sw" id="dc-on" aria-pressed="false" aria-label="discord"></button>
+              <button class="sw" id="dc-on" data-i18n-aria="dc.on" aria-pressed="false" aria-label="discord"></button>
             </div>
             <div class="dc-prev-wrap">
               <small data-i18n="dc.prev">Так это увидят друзья</small>
@@ -810,15 +810,15 @@
               </div>
               <div class="field">
                 <div><label data-i18n="dc.o.art">Обложка трека</label></div>
-                <button class="sw" id="dc-o-art" aria-pressed="true" aria-label="cover"></button>
+                <button class="sw" id="dc-o-art" data-i18n-aria="dc.o.art" aria-pressed="true" aria-label="cover"></button>
               </div>
               <div class="field">
                 <div><label data-i18n="dc.o.time">Время и полоса прогресса</label></div>
-                <button class="sw" id="dc-o-time" aria-pressed="true" aria-label="time"></button>
+                <button class="sw" id="dc-o-time" data-i18n-aria="dc.o.time" aria-pressed="true" aria-label="time"></button>
               </div>
               <div class="field">
                 <div><label data-i18n="dc.o.btn">Кнопка «Слушать»</label><small data-i18n="dc.o.btn.s">Открывает трек на его площадке</small></div>
-                <button class="sw" id="dc-o-btn" aria-pressed="true" aria-label="button"></button>
+                <button class="sw" id="dc-o-btn" data-i18n-aria="dc.o.btn" aria-pressed="true" aria-label="button"></button>
               </div>
               <div class="field">
                 <div><label data-i18n="dc.pause">На паузе</label></div>
@@ -904,18 +904,18 @@
     <div class="barmain">
       <div class="np" id="np"></div>
       <div class="ctrls">
-        <button class="ic" id="shuffle" aria-pressed="false" aria-label="shuffle"><span class="material-symbols-rounded">shuffle</span></button>
-        <button class="ic" id="prev" aria-label="prev"><span class="material-symbols-rounded">skip_previous</span></button>
+        <button class="ic" id="shuffle" data-i18n-aria="np.shuffle" aria-pressed="false" aria-label="shuffle"><span class="material-symbols-rounded">shuffle</span></button>
+        <button class="ic" id="prev" data-i18n-aria="np.prev" aria-label="prev"><span class="material-symbols-rounded">skip_previous</span></button>
         <button class="play" id="play" aria-label="play"><span class="material-symbols-rounded">play_arrow</span></button>
-        <button class="ic" id="next" aria-label="next"><span class="material-symbols-rounded">skip_next</span></button>
-        <button class="ic" id="repeat" aria-pressed="false" aria-label="repeat"><span class="material-symbols-rounded">repeat</span></button>
+        <button class="ic" id="next" data-i18n-aria="np.next" aria-label="next"><span class="material-symbols-rounded">skip_next</span></button>
+        <button class="ic" id="repeat" data-i18n-aria="np.repeat" aria-pressed="false" aria-label="repeat"><span class="material-symbols-rounded">repeat</span></button>
       </div>
       <div class="right">
         <button class="eqbtn" id="eqbtn" aria-expanded="false">EQ</button>
         <button class="ic" id="sp3d" aria-pressed="false" aria-label="3D"><span class="material-symbols-rounded">spatial_audio</span></button>
-        <button class="ic" id="mute" aria-label="volume"><span class="material-symbols-rounded">volume_up</span></button>
-        <input type="range" id="vol" min="0" max="100" value="80" aria-label="volume">
-        <button class="ic" id="expand" aria-label="fullscreen"><span class="material-symbols-rounded">fullscreen</span></button>
+        <button class="ic" id="mute" data-i18n-aria="ui.mute" aria-label="volume"><span class="material-symbols-rounded">volume_up</span></button>
+        <input type="range" id="vol" data-i18n-aria="ui.volume" min="0" max="100" value="80" aria-label="volume">
+        <button class="ic" id="expand" data-i18n-aria="ui.fullscreen" aria-label="fullscreen"><span class="material-symbols-rounded">fullscreen</span></button>
       </div>
     </div>
   </footer>
@@ -929,7 +929,7 @@
   <aside class="fp-settings-popover fpset" id="fp-settings-popover" hidden data-open="false" role="dialog" aria-labelledby="fpset-title">
     <div class="fpset-head">
       <div class="fpset-title" id="fpset-title" data-i18n="fp.set.t">Настройки плеера</div>
-      <button class="fpx-ib" id="fpset-close" aria-label="close"><span class="material-symbols-rounded">close</span></button>
+      <button class="fpx-ib" id="fpset-close" data-i18n-aria="close" aria-label="close"><span class="material-symbols-rounded">close</span></button>
     </div>
     <div class="fpset-body">
       <section class="fpset-group">
@@ -982,7 +982,7 @@
           <div class="fpset-row">
             <div class="fpset-label"><b id="choice-label-fp-font-select" data-i18n="fps.font">Шрифт плеера</b><small data-i18n="fps.font_sub">Название, артист и текст песни</small></div>
             <select class="fpset-select" id="fp-font-select" data-choice="choice-label-fp-font-select" data-choice-font>
-              <option value="">Golos Text (по умолчанию)</option>
+              <option value="" data-i18n="ui.fontDefault">Golos Text (по умолчанию)</option>
               <option value="Inter Tight">Inter Tight</option>
               <option value="Roboto">Roboto</option>
               <option value="Montserrat">Montserrat</option>
@@ -1065,7 +1065,7 @@
       <span class="material-symbols-rounded">equalizer</span>
       <span data-i18n="eq.title">Эквалайзер и Звук</span>
     </div>
-    <button class="ic sm dock-close" id="dock-close" aria-label="close"><span class="material-symbols-rounded">close</span></button>
+    <button class="ic sm dock-close" id="dock-close" data-i18n-aria="close" aria-label="close"><span class="material-symbols-rounded">close</span></button>
   </div>
 
   <div class="dock-sp-card">
@@ -1083,7 +1083,7 @@
   <div class="fx">
     <div class="fxrow">
       <label for="rate" data-i18n="snd.rate">Скорость</label>
-      <input type="range" id="rate" min="50" max="150" value="100" aria-label="speed">
+      <input type="range" id="rate" data-i18n-aria="snd.rate" min="50" max="150" value="100" aria-label="speed">
       <output id="rate-v">1.00×</output>
     </div>
     <div class="rchips" id="ratechips">
@@ -1095,19 +1095,19 @@
     </div>
     <div class="fxrow">
       <label for="boost" data-i18n="snd.boost">Громче</label>
-      <input type="range" id="boost" min="100" max="300" value="100" aria-label="boost">
+      <input type="range" id="boost" data-i18n-aria="snd.boost" min="100" max="300" value="100" aria-label="boost">
       <output id="boost-v">—</output>
     </div>
     <div class="fxrow fxsw">
       <label for="dock-norm" data-i18n="lc.norm">Выравнивание громкости</label>
-      <button class="sw" id="dock-norm" aria-pressed="false" aria-label="normalize"></button>
+      <button class="sw" id="dock-norm" data-i18n-aria="lc.norm" aria-pressed="false" aria-label="normalize"></button>
     </div>
   </div>
   <div class="dock-rv" id="dock-rv" data-on="false">
     <div class="dock-rv-head">
       <span class="material-symbols-rounded" aria-hidden="true">blur_on</span>
       <b data-i18n="rv.t">Реверберация</b>
-      <button class="sw" id="rv-sw" aria-pressed="false" aria-label="reverb"></button>
+      <button class="sw" id="rv-sw" data-i18n-aria="rv.t" aria-pressed="false" aria-label="reverb"></button>
     </div>
     <div class="rv-rooms" id="rv-rooms" role="group">
       <button data-rv="room" aria-pressed="false" data-i18n="rv.room">Комната</button>
@@ -1117,17 +1117,17 @@
     </div>
     <div class="fxrow">
       <label for="rv-mix" data-i18n="rv.mix">Смесь</label>
-      <input type="range" id="rv-mix" min="0" max="80" value="25" aria-label="mix">
+      <input type="range" id="rv-mix" data-i18n-aria="rv.mix" min="0" max="80" value="25" aria-label="mix">
       <output id="rv-mix-v">25%</output>
     </div>
     <div class="fxrow">
       <label for="rv-size" data-i18n="rv.size">Хвост</label>
-      <input type="range" id="rv-size" min="3" max="60" value="24" aria-label="decay">
+      <input type="range" id="rv-size" data-i18n-aria="rv.size" min="3" max="60" value="24" aria-label="decay">
       <output id="rv-size-v">2.4 с</output>
     </div>
     <div class="fxrow">
       <label for="rv-tone" data-i18n="rv.tone">Тон</label>
-      <input type="range" id="rv-tone" min="0" max="100" value="52" aria-label="tone">
+      <input type="range" id="rv-tone" data-i18n-aria="rv.tone" min="0" max="100" value="52" aria-label="tone">
       <output id="rv-tone-v">тёплый</output>
     </div>
   </div>
@@ -1152,7 +1152,7 @@
     </div>
     <div class="fxrow" style="margin-top:14px">
       <label for="crop-zoom" data-i18n="crop.zoom">Масштаб</label>
-      <input type="range" id="crop-zoom" min="100" max="300" value="100" aria-label="zoom">
+      <input type="range" id="crop-zoom" data-i18n-aria="crop.zoom" min="100" max="300" value="100" aria-label="zoom">
       <button class="btn" id="crop-reset" data-i18n="crop.reset">Сброс</button>
     </div>
     <p class="ph" style="margin:8px 0 0" data-i18n="crop.hint">Перетащите изображение, колесо мыши — масштаб.</p>
@@ -1172,16 +1172,16 @@
         <h3 id="import-title" data-i18n="import.t">Импорт плейлиста</h3>
         <p class="ph" data-i18n="import.s" style="margin:2px 0 0">Вставьте ссылку на плейлист или альбом из Spotify, YouTube Music, Яндекс Музыки или SoundCloud</p>
       </div>
-      <button class="ic close modalclose" id="import-close" aria-label="close"><span class="material-symbols-rounded">close</span></button>
+      <button class="ic close modalclose" id="import-close" data-i18n-aria="close" aria-label="close"><span class="material-symbols-rounded">close</span></button>
     </div>
     <div class="import-body">
       <div class="import-svcs" id="import-svcs" aria-hidden="true">
-        <span data-svc="sp">Spotify</span><span data-svc="ytm">YouTube Music</span><span data-svc="ym">Яндекс Музыка</span><span data-svc="sc">SoundCloud</span><span data-svc="dz">Deezer</span>
+        <span data-svc="sp">Spotify</span><span data-svc="ytm">YouTube Music</span><span data-svc="ym" data-i18n="svc.ym.name">Яндекс Музыка</span><span data-svc="sc">SoundCloud</span><span data-svc="dz">Deezer</span>
       </div>
       <div class="import-input-wrap">
         <span class="material-symbols-rounded import-link-ic">link</span>
         <input type="text" id="import-url" data-i18n-ph="import.ph" placeholder="Spotify, YouTube Music, music.yandex.ru/users/.../playlists/... или SoundCloud" autocomplete="off" spellcheck="false">
-        <button class="ic sm" id="import-paste" aria-label="paste"><span class="material-symbols-rounded">content_paste</span></button>
+        <button class="ic sm" id="import-paste" data-i18n-aria="ui.paste" aria-label="paste"><span class="material-symbols-rounded">content_paste</span></button>
         <button class="btn" id="import-fetch-btn"><span class="import-spin" aria-hidden="true"></span><span class="import-fetch-l" data-i18n="import.check">Проверить</span></button>
       </div>
       <p class="import-err" id="import-err" hidden></p>
@@ -1244,7 +1244,7 @@
     <div class="tf" id="modal-field">
       <input id="modal-input" autocomplete="off" spellcheck="false" maxlength="60" placeholder=" ">
       <label class="tf-l" id="modal-label" for="modal-input"></label>
-      <button type="button" class="tf-x" id="modal-clear" tabindex="-1" aria-label="clear"><span class="material-symbols-rounded">close</span></button>
+      <button type="button" class="tf-x" id="modal-clear" data-i18n-aria="search.clear" tabindex="-1" aria-label="clear"><span class="material-symbols-rounded">close</span></button>
     </div>
     <div class="tf-foot" id="modal-foot"><span id="modal-hint"></span><span id="modal-count"></span></div>
     <div class="modalact">
@@ -1282,7 +1282,7 @@
   <div class="choice-sheet-inner">
     <header class="choice-sheet-header">
       <h2 id="choice-sheet-title"></h2>
-      <button class="choice-sheet-close" type="button" data-choice-close aria-label="Закрыть">×</button>
+      <button class="choice-sheet-close" type="button" data-choice-close data-i18n-aria="close" aria-label="Закрыть">×</button>
     </header>
     <div class="choice-list" role="listbox" aria-labelledby="choice-sheet-title"></div>
   </div>
