@@ -123,10 +123,10 @@ with sync_playwright() as pw:
         page.locator("#pulse-current-cover" if mobile else "#expand").click()
         page.wait_for_function("document.querySelector('#fp').dataset.open==='true'")
         if mobile:
-            assert page.locator("#mfp-tabs [data-pane]").count()==3
+            assert page.locator("#mfp-tabs [data-pane]").count()==2
             page.locator("#mfp-tabs [data-pane=queue]").click()
             page.wait_for_function("document.querySelector('#fpc .fpx').dataset.pane==='queue'")
-            page.locator("#mfp-tabs [data-pane=player]").click()
+            page.locator("#mfp-tabs [data-pane=queue]").click()
         shot(page,width,"player")
         page.evaluate("closeFP()")
         # No clipped content at document/viewport level. Horizontal tabs may

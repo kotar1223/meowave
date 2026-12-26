@@ -5,7 +5,7 @@
    the desktop player and the phone player stay one player.
 
    What it adds:
-   · full-screen player: a bottom tab bar Плеер · Текст · Очередь — the way
+   · full-screen player: two compact top toggles Lyrics / Queue — the way
      back out of the lyrics and the queue, which on a phone had none;
    · swipe down on the full-screen player closes it;
    · swipe left / right on the cover changes track;
@@ -20,10 +20,7 @@
  /* ── full-screen player tabs ── */
  function setPane(which){
   if(typeof S==="undefined")return;
-  if(which==="player")S.fpMode="stage";
-  else{S.fpMode="lyric";S.x.fpPane=which==="queue"?"queue":"lyrics"}
-  try{save()}catch{}
-  try{renderFP()}catch{}
+  try{fpxTogglePane(which)}catch{}
   syncTabs();haptic()}
  function current(){
   const x=document.querySelector("#fpc .fpx");
@@ -32,16 +29,21 @@
  function syncTabs(){
   const bar=document.getElementById("mfp-tabs");if(!bar)return;
   const cur=current();
-  bar.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.pane===cur)));
+  bar.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pane===cur)));
   bar.style.setProperty("--i",String(["player","lyrics","queue"].indexOf(cur)))}
  function ensureTabs(){
   const x=document.querySelector("#fpc .fpx");if(!x||x.querySelector("#mfp-tabs"))return;
   const bar=document.createElement("nav");
-  bar.id="mfp-tabs";bar.className="mfp-tabs";bar.setAttribute("role","tablist");
-  bar.innerHTML=["player","lyrics","queue"].map(p=>
-   `<button type="button" role="tab" data-pane="${p}">${labels()[p]}</button>`).join("")+"<i aria-hidden=\"true\"></i>";
+  bar.id="mfp-tabs";bar.className="mfp-tabs";bar.setAttribute("role","group");bar.setAttribute("aria-label",russian()?"Панели плеера":"Player panels");
+  bar.innerHTML=["lyrics","queue"].map(p=>{
+   const label=labels()[p],ic=playerIcon(p,20);
+   return `<button type="button" aria-controls="fpx-side" data-pane="${p}" aria-label="${label}" title="${label}">${ic}<span class="fpx-visually-hidden">${label}</span></button>`;
+  }).join("");
   bar.addEventListener("click",e=>{const b=e.target.closest("button[data-pane]");if(b)setPane(b.dataset.pane)});
-  x.appendChild(bar);
+  bar.addEventListener("keydown",e=>{if(!["Home","End","ArrowLeft","ArrowRight"].includes(e.key))return;
+   const bs=[...bar.querySelectorAll("button")];if(!bs.includes(document.activeElement))return;
+   e.preventDefault();bs[e.key==="Home"?0:e.key==="End"?bs.length-1:1-bs.indexOf(document.activeElement)]?.focus({preventScroll:true});});
+  (x.querySelector("#fpx-pane-nav-host")||x).appendChild(bar);
   /* layout changes come from app.js too (tapping the cover, keyboard) */
   new MutationObserver(syncTabs).observe(x,{attributes:true,attributeFilter:["data-layout","data-pane"]});
   syncTabs();
@@ -103,7 +105,8 @@
  /* the player is (re)built by renderFP(): add the tabs whenever it appears */
  new MutationObserver(()=>{
   const words=labels();
-  de.querySelectorAll("#mfp-tabs [data-pane]").forEach(b=>b.textContent=words[b.dataset.pane]);
+  document.getElementById("mfp-tabs")?.setAttribute("aria-label",russian()?"Панели плеера":"Player panels");
+  de.querySelectorAll("#mfp-tabs [data-pane]").forEach(b=>{const label=words[b.dataset.pane];b.setAttribute("aria-label",label);b.title=label;const txt=b.querySelector(".fpx-visually-hidden");if(txt)txt.textContent=label});
  }).observe(de,{attributes:true,attributeFilter:["lang"]});
  const fpcEl=document.getElementById("fpc");
  if(fpcEl){new MutationObserver(ensureTabs).observe(fpcEl,{childList:true});ensureTabs()}

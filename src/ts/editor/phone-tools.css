@@ -2,10 +2,10 @@
  * local editing action reachable without squeezing the full desktop row onto
  * a phone. Reserve space below text instead of overlaying tappable lines. */
 @media(max-width:700px){
-  html[data-mobile] .fpx[data-layout=lyrics][data-pane=lyrics] .fpx-side:has(>#fplyr[data-empty=false])>#fplyr{
+  html[data-mobile] .fpx:not([data-sleeve=true])[data-layout=lyrics][data-pane=lyrics] .fpx-side:has(>#fplyr[data-empty=false])>#fplyr{
     bottom:48px
   }
-  html[data-mobile] .fpx[data-layout=lyrics][data-pane=lyrics] .fpx-side>.lyr-header{
+  html[data-mobile] .fpx:not([data-sleeve=true])[data-layout=lyrics][data-pane=lyrics] .fpx-side>.lyr-header{
     display:flex;left:auto;right:2px;bottom:0;justify-content:flex-end;max-width:100%;
   }
   html[data-mobile] .fpx[data-layout=lyrics][data-pane=lyrics] .fpx-side>.lyr-header :is(.lyr-badge,.lyr-offset-ctrl,#lyr-sync-alt,#lygenius-alt){

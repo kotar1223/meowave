@@ -91,7 +91,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
             p.wait_for_function("Number(getComputedStyle(document.getElementById('fp')).opacity)>=.95 && S.current?.s==='local' && document.getElementById('fpx-mobile-source')?.innerText==='Мои файлы' && ['Сейчас играет','Пауза'].includes(document.getElementById('fpx-mobile-kicker')?.innerText)",timeout=1800)
             assert p.locator('#fpx-mobile-source').inner_text()=='Мои файлы' and p.locator('#fpx-mobile-kicker').inner_text() in ['Сейчас играет','Пауза']
             assert p.evaluate("(()=>{const a=document.querySelector('#fpclose').getBoundingClientRect(),b=document.querySelector('#fpx-mobile-context').getBoundingClientRect(),d=document.querySelector('#fpx-cover').getBoundingClientRect();return b.bottom<=d.top+1&&(a.right<=b.left+1||a.bottom<=b.top+1)&&document.getElementById('fpclose').contains(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2))})()")
-            p.locator('#mfp-tabs [data-pane=queue]').click();p.wait_for_function("document.querySelector('#fpc .fpx').dataset.pane==='queue'");p.locator('#mfp-tabs [data-pane=player]').click()
+            p.locator('#mfp-tabs [data-pane=queue]').click();p.wait_for_function("document.querySelector('#fpc .fpx').dataset.pane==='queue'");p.locator('#mfp-tabs [data-pane=queue]').click()
         p.locator('#fpclose').click();p.wait_for_function("document.querySelector('#fp').dataset.open!=='true'")
         # Rapid navigation remains immediate; visual entrance cues can't
         # appear on stale views. Explicit user gates cancel all new motion.

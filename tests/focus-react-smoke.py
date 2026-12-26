@@ -86,10 +86,10 @@ def run(browser,w,h,mobile):
     pg.locator('[data-nav=home]').click()
     if mobile:
         pg.locator('#np-open').click()
-        pg.wait_for_selector('#mfp-tabs[role=tablist]'); assert pg.locator('#mfp-tabs button').count()==3
+        pg.wait_for_selector('#mfp-tabs[role=group]'); assert pg.locator('#mfp-tabs button').count()==2
         pg.locator('#mfp-tabs [data-pane=queue]').click()
         pg.wait_for_selector('.fpx[data-layout=lyrics][data-pane=queue]')
-        pg.locator('#mfp-tabs [data-pane=queue]').focus();pg.keyboard.press('Home')
+        pg.locator('#mfp-tabs [data-pane=queue]').focus();pg.keyboard.press('Enter')
         pg.wait_for_selector('.fpx[data-layout=stage]')
     else:
         pg.wait_for_selector('.focus-side-content')

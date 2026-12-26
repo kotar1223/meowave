@@ -9,6 +9,7 @@ import { Choices } from "./ChoiceSheet";
 import { MobilePlayer } from "./MobilePlayer";
 import { label, navigate, useAccount, useRoute } from "./store";
 import { mountDesktopShell } from "./desktop-shell";
+import { mountDesktopAmbient } from "./desktop-ambient";
 
 const WidePlayer=lazy(()=>import("./DesktopNowPlaying").then(({DesktopNowPlayingIsland})=>({default:DesktopNowPlayingIsland})));
 function DesktopPanel({host}:{host:HTMLElement}){
@@ -63,7 +64,7 @@ export function mountFocusShell():void {
   let more=document.getElementById("v-more");
   if(!more){more=document.createElement("div");more.className="view";more.id="v-more";views.append(more);}
   const aside=document.getElementById("focus-desktop-aside")||document.getElementById("focus-side");
-  if(aside&&!document.documentElement.hasAttribute("data-mobile"))mountDesktopShell(aside);
+  if(aside&&!document.documentElement.hasAttribute("data-mobile")){mountDesktopAmbient();mountDesktopShell(aside);}
   const desktopSettings=document.getElementById("focus-desktop-settings-host");
   if(desktopSettings&&!document.documentElement.hasAttribute("data-mobile"))desktopSettings.hidden=false;
   const hosts:Fields={nav,more,aside,desktopSettings,q:document.querySelector<HTMLInputElement>("#q"),flow:document.getElementById("search-flow"),lib:document.getElementById("libtabs"),settings:document.getElementById("settabs"),

@@ -284,7 +284,7 @@ def run(browser,w,h,mobile=True,large=False):
         if mobile:
             for pane in ['lyrics','queue']:
                 b=p.locator('#mfp-tabs [data-pane='+pane+']')
-                b.click();assert b.get_attribute('aria-selected')=='true'
+                b.click();assert b.get_attribute('aria-pressed')=='true'
                 snap(p,label+'-'+pane)
             assert p.locator('#fpq').inner_text().find(TITLES[2])>=0
         else:

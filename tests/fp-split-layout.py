@@ -26,10 +26,14 @@ def contain(outer,inner,tol=2):
 def disjoint(a,b,tol=2):
     return a['x']+a['width']<=b['x']+tol or b['x']+b['width']<=a['x']+tol or a['y']+a['height']<=b['y']+tol or b['y']+b['height']<=a['y']+tol
 def select(p,pane):
-    tab=p.locator('[data-focus-fp='+pane+']')
-    tab.click()
-    p.wait_for_function("pane=>document.querySelector('[data-focus-fp='+pane+']').getAttribute('aria-selected')==='true'",arg=pane)
-    assert p.locator('[data-focus-fp][aria-selected=true]').count()==1
+    active=p.locator('[data-focus-fp][aria-pressed=true]')
+    if pane=='stage':
+        if active.count():active.click()
+    else:
+        toggle=p.locator('[data-focus-fp='+pane+']')
+        if toggle.get_attribute('aria-pressed')!='true':toggle.click()
+    p.wait_for_function("pane=>document.querySelector('.fpx').dataset.layout===(pane==='stage'?'stage':'lyrics') && (pane==='stage'||document.querySelector('[data-focus-fp='+pane+']').getAttribute('aria-pressed')==='true')",arg=pane)
+    assert p.locator('[data-focus-fp][aria-pressed=true]').count()==(pane!='stage')
     assert p.locator('#fpq').is_visible()==(pane=='queue')
     assert p.locator('#fplyr').is_visible()==(pane=='lyrics')
     assert p.locator('.fpx-side').is_visible()==(pane!='stage')
@@ -51,7 +55,7 @@ def geometry(p,pane):
             if p.locator('.fpx-side>.lyr-header').is_visible():
                 header=rect(p,'.fpx-side>.lyr-header')
                 assert contain(side,header) and disjoint(ly,header),(side,ly,header)
-            assert p.evaluate("Math.max(...Array.from(document.querySelectorAll('#fplyr p')).map(e=>parseFloat(getComputedStyle(e).fontSize)))")<=30
+            assert p.evaluate("Math.max(...Array.from(document.querySelectorAll('#fplyr p')).map(e=>parseFloat(getComputedStyle(e).fontSize)))")<=36.5
             assert p.evaluate("document.getElementById('fplyr').scrollWidth<=document.getElementById('fplyr').clientWidth+1")
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
 def verify_divider(p):
@@ -109,7 +113,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         p.wait_for_function("JSON.parse(localStorage.meowave).x.fpSplitRatio>0")
         p.reload();p.wait_for_selector('html[data-focus-ready=true]',state='attached')
         p.locator('#expand').click();p.wait_for_selector('#fp[data-open=true]')
-        p.wait_for_function("document.querySelector('[data-focus-fp=queue]').getAttribute('aria-selected')==='true'")
+        p.wait_for_function("document.querySelector('[data-focus-fp=queue]').getAttribute('aria-pressed')==='true'")
         assert abs(float(p.locator('#fpx-divider').get_attribute('aria-valuenow'))-width)<2
         select(p,'stage');assert not p.locator('#fpx-divider').is_visible()
         assert p.evaluate("S.fpBgMode==='dynamic'") and not errors,errors

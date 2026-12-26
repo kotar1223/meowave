@@ -426,7 +426,7 @@ Object.assign(I18N.ru,{
  "ui.paletteSurface":"Оттенок поверхности",
  "ui.paletteAccent":"Акцент",
  "ui.playerTab":"Плеер","ui.fpResize":"Размер боковой панели",
- "ui.lyricsTab":"Текст",
+ "ui.lyricsTab":"Текст","ui.closePane":"Закрыть панель","ui.playerTools":"Дополнительные действия","ui.fpPanes":"Панели плеера","fps.divider":"Линия изменения размера","fps.divider_sub":"Показывать разделитель при наведении, фокусе или перетаскивании",
  "ui.languageRu":"Интерфейс на русском",
  "ui.languageEn":"Интерфейс на английском"});
 Object.assign(I18N.en,{
@@ -449,7 +449,7 @@ Object.assign(I18N.en,{
  "ui.paletteSurface":"Surface tint",
  "ui.paletteAccent":"Accent",
  "ui.playerTab":"Player","ui.fpResize":"Side panel width",
- "ui.lyricsTab":"Lyrics",
+ "ui.lyricsTab":"Lyrics","ui.closePane":"Close panel","ui.playerTools":"More player actions","ui.fpPanes":"Player panels","fps.divider":"Resize divider line","fps.divider_sub":"Show the divider on hover, focus or drag",
  "ui.languageRu":"Russian interface",
  "ui.languageEn":"English interface"});
 function applyI18n(){
@@ -637,7 +637,7 @@ eq:[...PRESETS[0].g],preset:"flat",custom:[],fpTab:"queue",listen:0,stab:"acc",
 sp:{on:false,speed:.10,rad:.7,elev:.55},
 eqMode:"global",preamp:0,
 /* Newer preferences live in one object so save()/load stay one line each. */
-x:{glow2:true,fpPane:"lyrics",flowSpeed:100,lyAlign:"left",lyBlur:true,beat:false,shrink:true,idle:true,
+x:{glow2:true,fpPane:"lyrics",flowSpeed:100,lyAlign:"left",lyBlur:true,beat:false,shrink:true,idle:true,dividerLine:true,
  fadePP:true,trans:0,norm:false,rvOn:false,rvMix:25,rvSize:2.4,rvTone:52,rvPre:22,rvRoom:"hall"}};
 window.S=S;
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`};
@@ -3581,6 +3581,28 @@ function fpxRememberPane(x=document.querySelector("#fpc .fpx")){
   if(lyrics&&lyrics.dataset.empty==="false")FPX.lyScroll={key:FPX.key,top:lyrics.scrollTop};
  }}
 const fpxI=(n,sz)=>`<span class="material-symbols-rounded" aria-hidden="true"${sz?` style="font-size:${sz}px"`:""}>${n}</span>`;
+function fpxAuxOpen(){return document.getElementById("fpx-aux-tools")?.dataset.open==="true"}
+function fpxAux(open,restore=false){
+ const tools=document.getElementById("fpx-aux-tools"),btn=document.getElementById("fpx-aux-toggle");
+ if(!tools||!btn)return;
+ tools.dataset.open=String(!!open);btn.setAttribute("aria-expanded",String(!!open));
+ if(restore)btn.focus({preventScroll:true});
+}
+function fpxClosePane(restore=false){
+ if(S.fpMode!=="lyric")return false;
+ const pane=S.x.fpPane==="queue"?"queue":"lyrics";
+ S.fpMode="stage";save();renderFP();
+ if(restore)requestAnimationFrame(()=>{
+  const target=document.querySelector(document.documentElement.hasAttribute("data-mobile")?`#mfp-tabs [data-pane=${pane}]`:`[data-focus-fp=${pane}]`);
+  target?.focus({preventScroll:true});
+ });
+ return true;
+}
+function fpxTogglePane(pane){
+ if(!["lyrics","queue"].includes(pane))return;
+ const want=S.fpMode!=="lyric"||S.x.fpPane!==pane;
+ S.fpMode=want?"lyric":"stage";S.x.fpPane=pane;save();renderFP();
+}
 function fpxTransportIcon(playing){
  setPlayIcon(document.querySelector("#fpc .fpx-play"),playing?"pause":"play",32);
 }
@@ -3588,19 +3610,25 @@ function fpxTransportIcon(playing){
 function fpxShell(fpc){
  const ru=LANG==="ru";
  fpc.innerHTML=`
- <div class="fpx" data-layout="stage" data-pane="lyrics">
+ <div class="fpx" data-sleeve="true" data-layout="stage" data-pane="lyrics">
   <div class="fpx-frame" aria-hidden="true"></div>
   <div class="fpx-top">
    <div class="fpx-notch">
     <button class="fpx-ib" id="fpclose" data-i18n-title="fpx.close" title="${esc(t("fpx.close"))}" data-i18n-aria="fpx.close" aria-label="${esc(t("fpx.close"))}">${fpxI("keyboard_arrow_down",24)}</button>
    </div>
    <div class="fpx-mobile-context" id="fpx-mobile-context"><small id="fpx-mobile-kicker"></small><b id="fpx-mobile-source"></b></div>
-   <button class="fpx-notch fpx-island" id="fpx-island" type="button" aria-live="polite"></button>
-   <div class="fpx-notch">
+   <div class="fpx-notch fpx-actions">
+    <div id="fpx-pane-nav-host"><nav class="focus-fp-tabs" role="group" data-i18n-aria="ui.fpPanes" aria-label="${esc(t("ui.fpPanes"))}">
+   <button id="fp-mode" type="button" data-focus-fp="lyrics" aria-pressed="false" aria-controls="fpx-side" data-i18n-title="ui.lyricsTab" data-i18n-aria="ui.lyricsTab" title="${esc(t("ui.lyricsTab"))}" aria-label="${esc(t("ui.lyricsTab"))}">${playerIcon("lyrics",20)}<span class="fpx-visually-hidden" data-i18n="ui.lyricsTab">${ru?"Текст":"Lyrics"}</span></button>
+   <button id="fpx-queue-btn" type="button" data-focus-fp="queue" aria-pressed="false" aria-controls="fpx-side" data-i18n-title="queue" data-i18n-aria="queue" title="${esc(t("queue"))}" aria-label="${esc(t("queue"))}">${playerIcon("queue",20)}<span class="fpx-visually-hidden" data-i18n="queue">${ru?"Очередь":"Queue"}</span></button>
+  </nav></div>
+    <div id="fpx-aux-tools" class="fpx-aux-tools">
     <button class="fpx-ib" id="fp-sleep-btn" data-i18n-title="sleep.t" title="${esc(t("sleep.t"))}" data-i18n-aria="sleep.t" aria-label="${esc(t("sleep.t"))}">${fpxI("bedtime",19)}</button>
     <button class="fpx-ib" id="fp-sp-btn" data-i18n-title="ui.spatial" title="${esc(t("ui.spatial"))}" data-i18n-aria="ui.spatial" aria-label="${esc(t("ui.spatial"))}">${fpxI("spatial_audio",19)}</button>
-    <button class="fpx-ib" id="fp-eq-btn" data-i18n-title="ui.eq" title="${esc(t("ui.eq"))}" data-i18n-aria="ui.eq" aria-label="${esc(t("ui.eq"))}">${fpxI("equalizer",19)}</button>
     <button class="fpx-ib" id="fp-fullscreen-toggle" data-i18n-title="tb.fs" title="${esc(t("tb.fs"))}" data-i18n-aria="tb.fs" aria-label="${esc(t("tb.fs"))}">${fpxI("fullscreen",20)}</button>
+    </div>
+    <button class="fpx-ib" id="fpx-aux-toggle" type="button" aria-controls="fpx-aux-tools" aria-expanded="false" data-i18n-title="ui.playerTools" title="${esc(t("ui.playerTools"))}" data-i18n-aria="ui.playerTools" aria-label="${esc(t("ui.playerTools"))}">${playerIcon("more",20)}</button>
+    <button class="fpx-ib" id="fp-eq-btn" data-i18n-title="ui.eq" title="${esc(t("ui.eq"))}" data-i18n-aria="ui.eq" aria-label="${esc(t("ui.eq"))}">${fpxI("equalizer",19)}</button>
     <button class="fpx-ib" id="fp-settings-btn" data-i18n-title="fp.set.t" title="${esc(t("fp.set.t"))}" data-i18n-aria="fp.set.t" aria-label="${esc(t("fp.set.t"))}">${fpxI("tune",19)}</button>
    </div>
   </div>
@@ -3608,6 +3636,7 @@ function fpxShell(fpc){
    <section class="fpx-player">
     <div class="fpx-art"><div class="fpx-cover" id="fpx-cover" role="button" tabindex="0" data-i18n-title="lyrics" title="${esc(t("lyrics"))}" data-i18n-aria="lyrics" aria-label="${esc(t("lyrics"))}"></div></div>
     <div class="fpx-panel">
+   <button class="fpx-notch fpx-island" id="fpx-island" type="button" aria-live="polite"></button>
      <div class="fpx-meta">
       <div class="fpx-titles">
        <h2 class="fpx-title"><span class="fpx-tt"></span><span class="fpx-exp" hidden data-i18n-title="ui.explicit" title="${esc(t("ui.explicit"))}">E</span></h2>
@@ -3632,53 +3661,37 @@ function fpxShell(fpc){
        <button class="fpx-ib" id="fpx-mute" data-i18n-title="ui.mute" title="${esc(t("ui.mute"))}" data-i18n-aria="ui.mute" aria-label="${esc(t("ui.mute"))}">${playerIcon("volume",20)}</button>
        <input type="range" id="fpx-vol" min="0" max="100" value="80" data-i18n-title="ui.volume" title="${esc(t("ui.volume"))}" data-i18n-aria="ui.volume" aria-label="${esc(t("ui.volume"))}">
       </div>
-      <div class="fpx-toggles">
-       <button class="fpx-ib" id="fp-mode" aria-pressed="false" data-i18n-title="lyrics" title="${esc(t("lyrics"))}" data-i18n-aria="lyrics" aria-label="${esc(t("lyrics"))}">${fpxI("lyrics",20)}</button>
-       <button class="fpx-ib" id="fpx-queue-btn" aria-pressed="false" data-i18n-title="queue" title="${esc(t("queue"))}" data-i18n-aria="queue" aria-label="${esc(t("queue"))}">${fpxI("queue_music",20)}</button>
-      </div>
      </div>
     </div>
    </section>
    <div id="fpx-divider" class="fpx-divider" role="separator" aria-orientation="vertical" aria-controls="fpx-side" data-i18n-aria="ui.fpResize" aria-label="${esc(t("ui.fpResize"))}" tabindex="-1" hidden></div>
-   <section class="fpx-side" id="fpx-side">
+   <section class="fpx-side" id="fpx-side" aria-labelledby="fpx-pane-title">
+    <div class="fpx-pane-head"><h2 id="fpx-pane-title"></h2>
+      <button class="fpx-ib" id="fpx-pane-close" type="button" data-i18n-title="ui.closePane" title="${esc(t("ui.closePane"))}" data-i18n-aria="ui.closePane" aria-label="${esc(t("ui.closePane"))}">${playerIcon("close",20)}</button>
+    </div>
     <div class="lyr lyr-big" id="fplyr" data-synced="true"></div>
     <div class="fpx-queue" id="fpq"></div>
    </section>
   </div>
-  <nav class="focus-fp-tabs" role="tablist" data-i18n-aria="ui.playerTab" aria-label="${ru?"Плеер":"Player"}">
-   <button type="button" role="tab" data-focus-fp="stage" aria-selected="true">${fpxI("album",20)}<span data-i18n="ui.playerTab">${ru?"Плеер":"Player"}</span></button>
-   <button type="button" role="tab" data-focus-fp="lyrics" aria-selected="false">${fpxI("lyrics",20)}<span data-i18n="ui.lyricsTab">${ru?"Текст":"Lyrics"}</span></button>
-   <button type="button" role="tab" data-focus-fp="queue" aria-selected="false">${fpxI("queue_music",20)}<span data-i18n="queue">${ru?"Очередь":"Queue"}</span></button>
-  </nav>
  </div>`;
  FPX.art=null;FPX.lySig="";FPX.titleKey="";
  const on=(id,fn)=>document.getElementById(id)?.addEventListener("click",fn);
  const desktopTabs=fpc.querySelector(".focus-fp-tabs");
+ on("fpx-aux-toggle",()=>fpxAux(!fpxAuxOpen()));
+ on("fpx-pane-close",()=>fpxClosePane(true));
  fpxBindDivider(fpc.querySelector(".fpx"));
- const toggleLyrics=()=>{
-  const want=!(S.fpMode==="lyric"&&S.x.fpPane!=="queue");
-  S.fpMode=want?"lyric":"stage";S.x.fpPane="lyrics";save();renderFP();
-  const tr=S.current,L=lyricsFor(tr);
-  if(want&&document.documentElement.hasAttribute("data-mobile")&&tr&&L&&L.state==="done"&&!L.lines?.length)searchGeniusPrompt(tr)};
+ const toggleLyrics=()=>fpxTogglePane("lyrics");
  desktopTabs?.addEventListener("click",e=>{
-  const b=e.target.closest("[data-focus-fp]");if(!b)return;const pane=b.dataset.focusFp;
-  if(pane==="lyrics"){
-   if(!(S.fpMode==="lyric"&&S.x.fpPane!=="queue"))toggleLyrics();return
-  }
-  S.fpMode=pane==="stage"?"stage":"lyric";if(pane!=="stage")S.x.fpPane=pane;save();renderFP()
+  const b=e.target.closest("[data-focus-fp]");if(b)fpxTogglePane(b.dataset.focusFp);
  });
  desktopTabs?.addEventListener("keydown",e=>{
   const all=[...desktopTabs.querySelectorAll("[data-focus-fp]")],i=all.indexOf(document.activeElement);
   if(i<0)return;const direction=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
   const next=e.key==="Home"?0:e.key==="End"?all.length-1:direction?(i+direction+all.length)%all.length:-1;
-  if(next<0||!all[next])return;e.preventDefault();all[next].focus({preventScroll:true});all[next].click()
+  if(next<0||!all[next])return;e.preventDefault();all[next].focus({preventScroll:true});
  });
- on("fp-mode",toggleLyrics);
  on("fpx-cover",toggleLyrics);
  document.getElementById("fpx-cover")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();toggleLyrics()}});
- on("fpx-queue-btn",()=>{
-  const want=!(S.fpMode==="lyric"&&S.x.fpPane==="queue");
-  S.fpMode=want?"lyric":"stage";S.x.fpPane="queue";save();renderFP()});
  on("fp-fullscreen-toggle",toggleAppFullscreen);
  on("fp-sp-btn",()=>{
   initAudio();S.sp.on=!S.sp.on;applySpatial();save();updateSpButtons();
@@ -3822,7 +3835,7 @@ let fpxFitObserver=null,fpxFitFrame=0;
 function fpxSplitBounds(x){
  const w=x.querySelector(".fpx-body").clientWidth;
  const available=w-12;
- return {available,min:Math.min(260,Math.floor(available*.5)),max:Math.floor(Math.min(available*.5,available-300))};
+ return {available,min:Math.min(288,Math.floor(available*.5)),max:Math.floor(Math.min(available*.5,available-300))};
 }
 function fpxFitDesktop(x){
  if(!x||document.documentElement.hasAttribute("data-mobile")||fp.dataset.open!=="true")return;
@@ -3833,16 +3846,15 @@ function fpxFitDesktop(x){
  x.dataset.fpCompact=String(body.clientHeight<390);
  divider.hidden=!split;divider.tabIndex=split?0:-1;
  if(split){
-  const {available,min,max}=fpxSplitBounds(x),ratio=typeof S.x.fpSplitRatio==="number"&&Number.isFinite(S.x.fpSplitRatio)?S.x.fpSplitRatio:.4;
-  const px=Math.round(Math.max(min,Math.min(max,available*ratio)));
+  const {available,min,max}=fpxSplitBounds(x),ratio=typeof S.x.fpSplitRatio==="number"&&Number.isFinite(S.x.fpSplitRatio)?S.x.fpSplitRatio:null;
+  const px=Math.round(Math.max(min,Math.min(max,ratio===null?344:available*ratio)));
   x.style.setProperty("--fp-side-px",px+"px");
   divider.setAttribute("aria-valuemin",String(min));divider.setAttribute("aria-valuemax",String(max));divider.setAttribute("aria-valuenow",String(px));
  }
  // Limit art by the real remaining space after the actual metadata/control
  // panel, including zoom, language and titlebar height. Keep the sleeve square.
  const availableH=player.clientHeight,availableW=player.clientWidth;
- const compact=!side&&x.dataset.fpCompact==="true";
- const square=compact?Math.min(availableW*.38,availableH-8):Math.min(availableW-12,availableH-panel.offsetHeight-24);
+ const square=!side?Math.min(availableW*.44,availableH-12):split?Math.min(availableW-20,availableH-panel.offsetHeight-18):48;
  x.style.setProperty("--fp-art-fit",Math.max(0,Math.floor(square))+"px");
 }
 function fpxScheduleFit(x){
@@ -3892,7 +3904,8 @@ function fpxSide(force){
  x.dataset.focusStageQueue="false";
  fpxFitDesktop(x);
  const active=x.dataset.layout==="stage"?"stage":x.dataset.pane;
- x.querySelectorAll("[data-focus-fp]").forEach(b=>{const selected=b.dataset.focusFp===active;b.setAttribute("aria-selected",String(selected));b.tabIndex=selected?0:-1});
+ const heading=document.getElementById("fpx-pane-title");if(heading)heading.textContent=t(active==="queue"?"queue":"lyrics");
+ x.querySelectorAll("[data-focus-fp]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.focusFp===active)));
  if(x.dataset.layout!=="lyrics")return;
  if(x.dataset.pane==="queue"){
   renderFPBody();
@@ -5480,7 +5493,8 @@ document.getElementById("pulse-current-cover").onclick=()=>{if(S.current&&S.curr
    name and a close button. The #v-settings node is moved into a body-level
    layer at boot — the views are transformed, and a transformed ancestor would
    trap a fixed overlay inside the page. */
-const SETOV={t:0,focus:null,mo:null};
+const SETOV={t:0,focusTimer:0,focus:null,mo:null};
+const settingsMotionAllowed=()=>!motionMedia.matches&&!document.hidden&&!document.documentElement.hasAttribute("data-lite")&&document.documentElement.dataset.bg!=="off"&&document.documentElement.dataset.r7Motion!=="off";
 function setovInit(){
  if(document.getElementById("setov"))return;
  const v=document.getElementById("v-settings");if(!v)return;
@@ -5543,26 +5557,30 @@ function settingsIsOpen(){const ov=document.getElementById("setov");return !!ov&
 function openSettings(tab){
  setovInit();
  const ov=document.getElementById("setov"),v=document.getElementById("v-settings");if(!ov||!v)return;
- clearTimeout(SETOV.t);
+ clearTimeout(SETOV.t);clearTimeout(SETOV.focusTimer);
  if(tab)S.stab=tab;
- if(!settingsIsOpen())SETOV.focus=document.activeElement;
- ov.hidden=false;void ov.offsetWidth;ov.dataset.open="true";v.dataset.active="true";
+ const wasOpen=settingsIsOpen();
+ if(!wasOpen)SETOV.focus=document.activeElement;
+ ov.hidden=false;ov.inert=false;
+ // Flush the dialog's own starting state, not just its parent box.
+ if(!wasOpen)void v.offsetWidth;
+ ov.dataset.open="true";v.dataset.active="true";
  document.documentElement.dataset.setov="open";
  showSettingsTab(S.stab||"acc");
  if(document.getElementById("rail")?.dataset.focusReact!=="true")document.querySelectorAll(".navbtn").forEach(b=>b.setAttribute("aria-current",b.dataset.nav==="settings"));
  paintRail();
- if(FINE)setTimeout(()=>document.getElementById("setov-q")?.focus({preventScroll:true}),80)}
+ if(FINE&&!wasOpen)SETOV.focusTimer=setTimeout(()=>{if(settingsIsOpen())document.getElementById("setov-q")?.focus({preventScroll:true})},settingsMotionAllowed()?70:0)}
 function closeSettings(instant){
  const ov=document.getElementById("setov"),v=document.getElementById("v-settings");
  if(!ov||ov.hidden)return;
- clearTimeout(SETOV.t);
- ov.dataset.open="false";if(v)v.dataset.active="false";
+ clearTimeout(SETOV.t);clearTimeout(SETOV.focusTimer);
+ ov.dataset.open="false";ov.inert=true;if(v)v.dataset.active="false";
  delete document.documentElement.dataset.setov;
  if(document.getElementById("rail")?.dataset.focusReact!=="true")document.querySelectorAll(".navbtn").forEach(b=>b.setAttribute("aria-current",b.dataset.nav===S.view));
  paintRail();
  const q=document.getElementById("setov-q");if(q&&q.value){q.value="";setovSearch("")}
- if(instant||RM)ov.hidden=true;
- else SETOV.t=setTimeout(()=>{if(ov.dataset.open!=="true")ov.hidden=true},280);
+ if(instant||!settingsMotionAllowed())ov.hidden=true;
+ else SETOV.t=setTimeout(()=>{if(ov.dataset.open!=="true")ov.hidden=true},210);
  const f=SETOV.focus;SETOV.focus=null;
  if(f&&f.isConnected&&!instant)try{f.focus({preventScroll:true})}catch(_){}}
 /* Search: sections without a match leave the rail, the first matching one
@@ -5939,7 +5957,9 @@ function closeTopLayer(){
  if(srvDdSheet&&!srvDdSheet.hidden){toggleSrvDropdown(false);srvDdBtn?.focus();return true}
  if(fpSettingsOpen()){fpSettings(false);return true}
  if(dock?.dataset.open==="true"){openDockSheet(false);return true}
+ if(fpxAuxOpen()){fpxAux(false,true);return true}
  if(settingsIsOpen()){closeSettings();return true}
+ if(fp.dataset.open==="true"&&fpxClosePane(true))return true;
  return false}
 /* The equaliser closes on a press anywhere outside it (its own buttons
    excepted, which toggle it). Menus opened from inside it live in <body>, so
@@ -6201,7 +6221,7 @@ function fpWake(){
  if(!S.playing||S.x.idle===false||fpSettingsOpen())return;
  fpIdleTimer=setTimeout(()=>{
   if(fp.dataset.open!=="true"||!S.playing||S.x.idle===false||fpSettingsOpen())return;
-  if(document.querySelector("#sleep-pop,#src-pop")||c.querySelector(".fpx-panel:hover,.fpx-top:hover,.fpx-divider:focus,.fpx-side:hover")){fpWake();return}
+  if(document.querySelector("#sleep-pop,#src-pop")||c.querySelector(".fpx-panel:hover,.fpx-top:hover,.fpx-divider:focus-visible,.fpx-side:hover")){fpWake();return}
   c.dataset.active="false"},3500)}
 /* Beat pulse: the cover breathes with the low end. A fast and a slow average
    of the bass; only the part of the fast one above the slow one (an onset)
@@ -6226,6 +6246,7 @@ function applyFPSettings(){
  if(!fpEl)return;
  const X=S.x,d=fpEl.dataset;
  d.bgMode=S.fpBgMode||"dynamic";
+ document.documentElement.dataset.dividerLine=String(X.dividerLine!==false);
  d.shrink=String(X.shrink!==false);
  d.beat=String(!!X.beat);
  d.lyAlign=["left","center","right"].includes(X.lyAlign)?X.lyAlign:"left";
@@ -6266,7 +6287,12 @@ function syncFPSettingsUI(){
  fpRangePaint("fp-speed-range",X.flowSpeed??100,`${X.flowSpeed??100}%`);
  fpRangePaint("fp-blur-range",S.fpBlur??75,`${S.fpBlur??75}px`);
  fpRangePaint("fp-glow-range",S.fpGlow??100,`${S.fpGlow??100}%`);
- fpRangePaint("fp-lysize-range",S.ly.size,`${S.ly.size}px`);
+ // Preserve the saved 24–88 size preference, but display the actual Sleeve size.
+ const mobile=document.documentElement.hasAttribute("data-mobile");
+ const actual=Math.round(Math.max(24,Math.min(88,Number(S.ly.size)||44))*(mobile ? .273 : .32)+8);
+ fpRangePaint("fp-lysize-range",S.ly.size,`${actual}px`);
+ document.getElementById("fp-lysize-range")?.setAttribute("aria-valuetext",`${actual}px`);
+ fpSwPaint("fp-divider-line-sw",X.dividerLine!==false);
  fpSwPaint("fp-lyblur-sw",X.lyBlur!==false);
  fpSwPaint("fp-drift-sw",X.shrink!==false);
  fpSwPaint("fp-wobble-sw",!!X.beat);
@@ -6312,6 +6338,7 @@ function initFPSettings(){
  rangew("fp-glow-range",v=>{S.fpGlow=v});
  rangew("fp-lysize-range",v=>{S.ly.size=v;applyLyVars();paintLyPanel?.()});
  sww("fp-lyblur-sw",()=>{S.x.lyBlur=!(S.x.lyBlur!==false)});
+ sww("fp-divider-line-sw",()=>{S.x.dividerLine=!(S.x.dividerLine!==false)});
  sww("fp-drift-sw",()=>{S.x.shrink=!(S.x.shrink!==false)});
  sww("fp-wobble-sw",()=>{S.x.beat=!S.x.beat});
  sww("fp-idle-sw",()=>{S.x.idle=!(S.x.idle!==false)});
@@ -6578,7 +6605,7 @@ function openFP(){
  window.MWFX?.flow.kick();window.MWFX?.wall.render();
  if(from)window.MWFX?.cover.flyFrom(from,{k:200,c:19})}
 function closeFP(){
- fpCover(false);
+ fpxAux(false);fpCover(false);
  const to=npArtRect();
  if(to&&fp.dataset.open==="true")window.MWFX?.cover.flyTo(to);
  clearTimeout(fpCloseTimer);fpCloseTimer=setTimeout(()=>window.MWFX?.cover.reset(),420);
@@ -8864,8 +8891,11 @@ function artBgBake(img){
   return c.toDataURL("image/png")}catch(_){return ""}}
 function artBg(tr){
  /* No track: keep the last cover, so the shell never drops to a flat void. */
- let raw=tr?.art||"";
- try{if(raw)localStorage.setItem("mw.lastArt",String(raw));else raw=localStorage.getItem("mw.lastArt")||""}catch{}
+ const desktop=!document.documentElement.hasAttribute("data-mobile"),local=tr?.s==="local";
+ let raw=(desktop?window.mwPresentationArt?.(tr):"")||tr?.art||"";
+ // The embedded local-art cache is ephemeral. Never persist its blob URL
+ // or show another song's old remote art while local artwork is pending.
+ try{if(raw&&!local&&!/^blob:/i.test(raw))localStorage.setItem("mw.lastArt",String(raw));else if(!raw&&!local)raw=localStorage.getItem("mw.lastArt")||""}catch{}
  const u=raw?cssUrlRaw(raw):"";
  if(u===AB_URL)return;AB_URL=u;
  const de=document.documentElement;
@@ -8892,7 +8922,8 @@ function artBg(tr){
 setTimeout(()=>{try{if(!AB_URL)artBg(typeof S!=="undefined"?S.current:null)}catch{}},0);
 function adaptAccent(tr){
  artBg(tr);
- if(!tr||!tr.art){coverTint(null);return}
+ const raw=(!document.documentElement.hasAttribute("data-mobile")?window.mwPresentationArt?.(tr):"")||tr?.art||"";
+ if(!tr||!raw){coverTint(null);return}
  const hit=accentAdaptCache[trackKey(tr)];
  if(hit){
   fpTint(hit.raw,hit.raw2);
@@ -8908,7 +8939,7 @@ function adaptAccent(tr){
    const g=c.getContext("2d",{willReadFrequently:true});
    g.drawImage(img,0,0,16,16);
    const d=g.getImageData(0,0,16,16).data;
-   window.MWPulsePalette?.remember(String(tr.art||""),d);
+   window.MWPulsePalette?.remember(String(raw),d);
    let best=null,bestScore=-1;
    let secondBest=null,secondScore=-1;
    for(let i=0;i<d.length;i+=4){
@@ -8944,7 +8975,7 @@ function adaptAccent(tr){
   img.onerror=()=>{};
   /* Through the relay when available: same-origin bytes keep the canvas
      untainted, and blocked cover hosts are bypassed. */
-  img.src=cssUrlRaw(tr.art)||tr.art}
+  img.src=cssUrlRaw(raw)||raw}
 
 /* Pushes a colour towards a lightness that works as an accent on either theme,
    keeping its hue. A muted album cover otherwise produces an accent too dim to
@@ -9035,7 +9066,8 @@ function coverBgPrefs(){
  de.dataset.coverbg=on?"on":"off";
  const k=Math.max(0,Math.min(100,+(S.x?.cbgK??CBG_K)))/100;
  de.style.setProperty("--cv-k",String(on?k:0));
- de.style.setProperty("--cv-fade",Math.round(colorFadeMs()*1.6)+"ms")}
+ de.style.setProperty("--cv-fade",Math.round(colorFadeMs()*1.6)+"ms");
+ window.dispatchEvent(new Event("mw:shell-tone"))}
 /* Two stacked glow layers (.cvbg i): the new colours go on the hidden one,
    which then fades in over the other — an opacity transition the compositor
    runs alone. */
@@ -9049,9 +9081,14 @@ function coverTint(a,b){
  CV_LAST=a?[a,b||a]:null;
  const st=document.documentElement.style;
  const ca=a?`rgb(${bgTone(a).join(" ")})`:"rgb(0 0 0 / 0)",cb=a?`rgb(${bgTone(b||a).join(" ")})`:"rgb(0 0 0 / 0)";
- const key=ca+cb;if(key===CV_KEY)return;CV_KEY=key;
+ // Keep the actual sampled hues for a contrast-bounded shell tone. The
+ // existing moving glow still uses its separately softened colors.
+ const shellColor=x=>x?`rgb(${x.map(v=>Math.max(0,Math.min(255,Math.round(v)))).join(" ")})`:"transparent";
+ st.setProperty("--focus-cover-a",shellColor(a));st.setProperty("--focus-cover-b",shellColor(b||a));
+ const key=ca+cb;if(key===CV_KEY){window.dispatchEvent(new Event("mw:shell-tone"));return}CV_KEY=key;
  /* The glass tint is a few percent of these: switched in one step. */
  st.setProperty("--cv-a",ca);st.setProperty("--cv-b",cb);
+ window.dispatchEvent(new Event("mw:shell-tone"));
  const L=cvLayers();if(L.length<2)return;
  const next=L[CV_FRONT^1],cur=L[CV_FRONT];
  next.style.setProperty("--c1",ca);next.style.setProperty("--c2",cb);

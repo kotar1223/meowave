@@ -1,39 +1,29 @@
 /* Desktop geometry depends on the window, not the existence of a mouse or
    a particular DPR. Phone/Android remains on its own shell. */
 #focus-side-toggle[hidden],#focus-side-resize[hidden],#focus-desktop-aside[hidden]{display:none!important}
-html:not([data-mobile]) #app {
-  --focus-panel-size:282px;
-  --focus-reading:rgba(13,13,16,.82);
-  --focus-chrome:#19191b;
-  --focus-top-height:64px;
+/* Safe first-frame palette. The desktop controller derives these from the
+   user's theme and already decoded colors; no extra image request. */
+html:not([data-mobile]){
+  --focus-reading:rgba(22,22,25,.82);--focus-chrome:#161619;
+  --focus-shell-fg:#f4f4f4;--focus-shell-muted:#c4c4c6;--focus-popup-panel:#1c1c1f;
 }
-html:not([data-mobile])[data-theme=light] #app {
-  --focus-reading:rgba(248,248,250,.89);
-  --focus-chrome:#f4f4f6;
+html:not([data-mobile])[data-theme=light]{
+  --focus-reading:rgba(244,244,246,.89);--focus-chrome:#f4f4f6;
+  --focus-shell-fg:#202024;--focus-shell-muted:#55555a;--focus-popup-panel:#eeeef0;
 }
-@supports (color:color-mix(in srgb,black,transparent)){
-  html:not([data-mobile]) #app{
-    --focus-reading:color-mix(in srgb,var(--bg) 82%,transparent);
-    --focus-chrome:color-mix(in srgb,var(--bg) 88%,var(--surf));
-  }
-  html:not([data-mobile])[data-theme=light] #app{
-    --focus-reading:color-mix(in srgb,var(--bg) 89%,transparent);
-    --focus-chrome:color-mix(in srgb,var(--bg) 93%,var(--surf));
-  }
-}
-/* The moving cover/physics/wallpaper remains live behind the reading layer;
-   dark text on light covers and light text on bright covers both keep their
-   chosen theme instead of relying on the picture's current brightness. */
-html:not([data-mobile]) #app>.main {
-  background:var(--focus-reading);
-  isolation:isolate;
-}
-html:not([data-mobile]) #app>.rail.pane,
-html:not([data-mobile]) #app>footer.bar {
-  background:var(--focus-chrome);
-}
-html:not([data-mobile])[data-theme=dark][data-coverbg=on]:not([data-wall]) #app>.main{
-  text-shadow:none;
+html:not([data-mobile]) #app{--focus-panel-size:282px;--focus-top-height:64px}
+html:not([data-mobile]) :is(#app,.titlebar,#setov),
+html:not([data-mobile]) #app>.main{--text:var(--focus-shell-fg);--mute:var(--focus-shell-muted)}
+html:not([data-mobile]) #app>.main{background:var(--focus-reading);isolation:isolate;text-shadow:none}
+html:not([data-mobile]) .titlebar,html:not([data-mobile]) #app>.rail.pane,
+html:not([data-mobile]) #app>footer.bar{background:var(--focus-chrome)}
+html[data-theme][data-max=true]:not([data-mobile]) .titlebar{background:var(--focus-chrome)}
+html:not([data-mobile])[data-theme=dark][data-coverbg=on]:not([data-wall]) #app>.main{--text:var(--focus-shell-fg);--mute:var(--focus-shell-muted);text-shadow:none}
+html:not([data-mobile]) #setov{--studio-surface:var(--focus-chrome);--studio-edge:var(--line-2)}
+html:not([data-mobile]) #setov #v-settings.setov-box{background:var(--focus-chrome);backdrop-filter:none;-webkit-backdrop-filter:none}
+html:not([data-mobile]) #setov .setov-body>.stab>.panel{background:var(--focus-popup-panel);border-color:var(--line)}
+html:not([data-mobile]) :is(#wvs .wvs,#pulse-wave-settings,.srv-dropdown-sheet.pane,[data-comm-panel=true]){
+  background:var(--focus-chrome);color:var(--focus-shell-fg);--text:var(--focus-shell-fg);--mute:var(--focus-shell-muted);
 }
 /* Real desktop panel shared by ordinary routes, including More/profile.
    Overlay on small desktops so the reader can still use the full view area. */
@@ -293,3 +283,10 @@ html:not([data-mobile]) .titlebar .tb-brand b{text-transform:none;letter-spacing
   html:not([data-mobile]) #v-more .focus-more-heading h1{font-size:1.75rem;line-height:1.15;letter-spacing:-.04em}
   html:not([data-mobile]) #v-more .focus-more-section-title{font-size:.82rem;font-weight:650;letter-spacing:.045em;color:var(--mute);margin:14px 0 5px}
 }
+
+/* Keep the accessible separator hit target even with its decorative line disabled. */
+html[data-divider-line=false]:not([data-mobile]) #focus-side-resize::before{background:transparent!important}
+/* The shared tint changes in one style update. The older titlebar-only
+   background transition otherwise flashed a different colored strip while
+   the rail and transport had already adopted the new cover. */
+html:not([data-mobile]):not([data-fullscreen=true]) .titlebar{transition-property:opacity,transform}

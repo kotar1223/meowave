@@ -6,6 +6,7 @@ declare function renderFP():void;
 declare function fpxArt(tr:MwTrack|null|undefined,animate:boolean):void;
 declare const renderOn:boolean;
 declare function focusPlayerRefresh():void;
+declare function adaptAccent(tr:MwTrack):void;
 /** No account/sidebar/persistence media is changed: only local screen paint. */
 export function mountLocalArt():void{
   if(window.MWLocalArt)return;
@@ -20,6 +21,7 @@ export function mountLocalArt():void{
     if(currentChanged){
       renderNP();
       if(playerOpen)renderFP();
+      if(S.current&&!document.documentElement.hasAttribute("data-mobile"))adaptAccent(S.current);
       document.dispatchEvent(new Event("mw:pulsepalette"));
     }else{
       // Only presentation changed: don't reopen/reset the transport or force

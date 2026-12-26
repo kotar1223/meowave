@@ -1,21 +1,14 @@
-import { useMemo, useEffect, useSyncExternalStore, type CSSProperties } from "react";
+import { useMemo, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { moveButton } from "./Navigation";
 import { bindMobileGestures, bindCoverSwipe } from "./mobile-gestures";
 import { lang } from "./store";
-
-const names=[
-  ["player","Плеер","Player"],["lyrics","Текст","Lyrics"],["queue","Очередь","Queue"]
-] as const;
-type Pane=typeof names[number][0];
-declare function renderFP():void;
-function select(which:Pane):void {
-  if(which==="player")S.fpMode="stage";
-  else{ S.fpMode="lyric";S.x.fpPane=which==="queue"?"queue":"lyrics"; }
-  save();renderFP();
-  if (typeof navigator.vibrate==="function") {
-    try {navigator.vibrate(8);} catch { /* Optional haptics, e.g. sandboxed WebView. */ }
-  }
+const names=[["lyrics","Текст","Lyrics"],["queue","Очередь","Queue"]] as const;
+type Pane=typeof names[number][0]|"player";
+declare function fpxTogglePane(which:"lyrics"|"queue"):void;
+function select(which:"lyrics"|"queue"):void {
+  fpxTogglePane(which);
+  if (typeof navigator.vibrate==="function") {try {navigator.vibrate(8);} catch { /* Optional haptics. */ }}
 }
 function PaneTabs({shell}:{shell:HTMLElement}){
   const read=():Pane=>shell.dataset.layout==="lyrics"?(shell.dataset.pane==="queue"?"queue":"lyrics"):"player";
@@ -29,13 +22,12 @@ function PaneTabs({shell}:{shell:HTMLElement}){
     const cover=shell.querySelector<HTMLElement>("#fpx-cover");
     return cover?bindCoverSwipe(cover):undefined;
   },[shell]);
-  return <nav id="mfp-tabs" className="mfp-tabs" role="tablist"
-    aria-label={lang()==="ru"?"Раздел плеера":"Player view"}
-    style={{"--i":names.findIndex(([id])=>id===current)} as CSSProperties}>
-    {names.map(([id,ru,en])=><button type="button" role="tab" data-pane={id} key={id}
-      aria-selected={current===id} tabIndex={current===id?0:-1}
-      onKeyDown={e=>moveButton(e,true)} onClick={()=>select(id)}>{lang()==="ru"?ru:en}</button>)}
-    <i aria-hidden="true"/>
+  return <nav id="mfp-tabs" className="mfp-tabs" role="group" aria-label={lang()==="ru"?"Панели плеера":"Player panels"}>
+    {names.map(([id,ru,en])=><button type="button" data-pane={id} key={id}
+      aria-pressed={current===id} aria-controls="fpx-side" title={lang()==="ru"?ru:en} aria-label={lang()==="ru"?ru:en}
+      onKeyDown={e=>moveButton(e,false)} onClick={()=>select(id)}>
+        <svg className="mw-player-icon" aria-hidden="true" focusable="false" width={20} height={20} viewBox="0 0 24 24"><use href={"#mw-player-"+id}/></svg>
+        <span className="fpx-visually-hidden">{lang()==="ru"?ru:en}</span></button>)}
   </nav>;
 }
 export function MobilePlayer({frame,card,bar}:{frame:HTMLElement;card:HTMLElement;bar:HTMLElement|null}){
@@ -47,5 +39,6 @@ export function MobilePlayer({frame,card,bar}:{frame:HTMLElement;card:HTMLElemen
   },[card]);
   const shell=useSyncExternalStore(subscribe,read);
   useEffect(()=>bindMobileGestures(frame,card,bar),[frame,card,bar]);
-  return shell?createPortal(<PaneTabs shell={shell}/>,shell):null;
+  const host=shell?.querySelector<HTMLElement>("#fpx-pane-nav-host");
+  return shell&&host?createPortal(<PaneTabs shell={shell}/>,host):null;
 }

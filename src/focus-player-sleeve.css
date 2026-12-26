@@ -1,0 +1,141 @@
+/* Compact sleeve: geometry only; the existing Album/wallpaper/OLED backdrop,
+ * transport, settings, and audio remain authoritative. */
+#fpc .fpx[data-sleeve=true] .fpx-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+#fpc .fpx[data-sleeve=true] .fpx-frame{display:none}
+#fpc .fpx[data-sleeve=true] .fpx-top{position:absolute;display:flex;align-items:center;justify-content:space-between;height:42px;left:16px;right:16px;top:8px;gap:8px;z-index:8}
+#fpc .fpx[data-sleeve=true] .fpx-top>.fpx-notch{position:relative;inset:auto;top:auto;left:auto;right:auto;display:flex;align-items:center;gap:4px;padding:0;background:none;border-radius:0;height:auto}
+#fpc .fpx[data-sleeve=true] .fpx-top>.fpx-notch::before,#fpc .fpx[data-sleeve=true] .fpx-top>.fpx-notch::after{display:none}
+#fpc .fpx[data-sleeve=true] .fpx-actions{margin-left:auto;justify-content:flex-end;min-width:0}
+#fpc .fpx[data-sleeve=true] #fpx-pane-nav-host{flex:none;display:flex}
+#fpc .fpx[data-sleeve=true] .fpx-top .fpx-ib,#fpc .fpx[data-sleeve=true] #fpx-pane-nav-host :is(.focus-fp-tabs,.mfp-tabs) button{position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--t2)}
+#fpc .fpx[data-sleeve=true] #fpx-pane-nav-host :is(.focus-fp-tabs,.mfp-tabs){position:static;inset:auto;transform:none;width:auto;height:auto;min-height:0;display:flex;gap:2px;align-items:center;border:0;padding:0;margin:0;border-radius:0;background:none;box-shadow:none}
+#fpc .fpx[data-sleeve=true] #fpx-pane-nav-host :is(.focus-fp-tabs,.mfp-tabs)>i,#fpc .fpx[data-sleeve=true] #fpx-pane-nav-host :is(.focus-fp-tabs,.mfp-tabs) button::before{display:none}
+#fpc .fpx[data-sleeve=true] #fpx-pane-nav-host :is(.focus-fp-tabs,.mfp-tabs) button[aria-pressed=true],#fpc .fpx[data-sleeve=true] .fpx-top .fpx-ib[aria-pressed=true]{color:#fff;background:rgb(255 255 255/.14);box-shadow:none}
+#fpc .fpx[data-sleeve=true] :is(#fpx-pane-nav-host button,.fpx-ib):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+#fpc .fpx[data-sleeve=true] #fpx-pane-nav-host button .material-symbols-rounded{font-size:20px}
+#fpc .fpx[data-sleeve=true] #fpx-aux-tools{display:flex;gap:2px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true] #fpx-aux-toggle{display:none}
+#fpc .fpx[data-sleeve=true] .fpx-pane-head{flex:0 0 auto;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px 8px}
+#fpc .fpx[data-sleeve=true] .fpx-pane-head h2{margin:0;font-size:20px;font-weight:650;letter-spacing:-.02em;color:#fff}
+#fpc .fpx[data-sleeve=true] #fpx-pane-close{width:36px;height:36px;flex:none;border-radius:8px}
+#fpc .fpx[data-sleeve=true] .fpx-player{min-width:0;min-height:0}
+#fpc .fpx[data-sleeve=true] .fpx-cover{border-radius:8px;box-shadow:0 14px 44px -24px rgb(0 0 0/.6)}
+#fpc .fpx[data-sleeve=true] .fpx-island{position:relative;inset:auto;left:auto;transform:none;align-self:flex-start;max-width:100%;border-radius:0;height:22px;gap:6px;padding:0;background:none;font-size:12px;line-height:1.35;color:var(--t2)}
+#fpc .fpx[data-sleeve=true] .fpx-island::before,#fpc .fpx[data-sleeve=true] .fpx-island::after{display:none}
+#fpc .fpx[data-sleeve=true] .fpx-meta{gap:4px}
+#fpc .fpx[data-sleeve=true] .fpx-title{font-size:27px;font-weight:650;line-height:1.2;letter-spacing:-.027em}
+#fpc .fpx[data-sleeve=true] .fpx-artist{font-size:15px;line-height:1.4;color:var(--t2)}
+#fpc .fpx[data-sleeve=true] .fpx-tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fpc .fpx[data-sleeve=true] .fpx-times{font-size:12px;line-height:1.2}
+#fpc .fpx[data-sleeve=true] .fpx-like,#fpc .fpx[data-sleeve=true] .fpx-more{width:36px;height:36px;flex:none}
+#fpc .fpx[data-sleeve=true] .fpx-transport{display:flex;gap:4px;padding:0;justify-content:space-between;align-items:center}
+#fpc .fpx[data-sleeve=true] .fpx-transport .fpx-tb{width:40px;height:40px;min-width:40px;min-height:40px}
+#fpc .fpx[data-sleeve=true] .fpx-transport .mw-player-icon{width:22px;height:22px}
+#fpc .fpx[data-sleeve=true] .fpx-transport .fpx-play{width:48px;height:48px;min-width:48px;min-height:48px;border-radius:13px;color:#121318;background:#f1f0ee;box-shadow:none}
+#fpc .fpx[data-sleeve=true] .fpx-transport .fpx-play .mw-player-icon{width:24px;height:24px}
+#fpc .fpx[data-sleeve=true] .fpx-toggles{display:none!important}
+#fpc .fpx[data-sleeve=true] .fpx-vol{max-width:190px}
+#fpc .fpx[data-sleeve=true] #fpx-mute{width:36px;height:36px;flex:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq{position:relative;inset:auto;flex:1 1 0;min-height:0;width:100%;overflow:auto;padding:0 4px 8px;gap:8px;animation:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-head b{display:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-head{padding:0 4px;gap:4px;flex-wrap:wrap}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq :is(.fpq-now,.fpq-row){min-height:50px;border-radius:8px;padding:6px;gap:8px}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-art{width:38px;height:38px;border-radius:6px;flex:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-tx b{font-size:14px;font-weight:600;line-height:1.2}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-tx em{font-size:12px;line-height:1.2}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-tx small{font-size:11px;line-height:1.2;letter-spacing:0;text-transform:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-list{min-height:60px;flex:1;overflow:auto;mask-image:none;-webkit-mask-image:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fplyr.lyr-big{position:relative;inset:auto;flex:1 1 0;min-height:0;min-width:0;width:100%;height:auto;padding:12px 8px;overflow-y:auto;overflow-x:hidden;mask-image:none;-webkit-mask-image:none;gap:14px;align-content:start;grid-auto-rows:max-content;animation:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fplyr p{font-size:clamp(14px,calc(8px + var(--ly-size,44) * .32px),36.5px);line-height:1.45;letter-spacing:0;overflow-wrap:anywhere;white-space:normal}
+#fpc .fpx[data-sleeve=true] .fpx-side #fplyr p[data-on=true]{transform:none}
+#fpc .fpx[data-sleeve=true] .fpx-side #fplyr[data-empty=true]{align-content:center;align-items:center;justify-content:center;text-align:center;padding:8px}
+#fpc .fpx[data-sleeve=true] .fpx-side>.lyr-header{position:relative;inset:auto;display:flex;width:auto;min-width:0;max-width:100%;flex:0 0 auto;padding:4px 6px;gap:4px;flex-wrap:wrap;justify-content:flex-start}
+#fpc .fpx[data-sleeve=true] .fpx-side>.lyr-header>div{flex-wrap:wrap;min-width:0}
+#fpc .fpx[data-sleeve=true][data-pane=queue] :is(#fplyr,.fpx-side>.lyr-header),#fpc .fpx[data-sleeve=true][data-pane=lyrics] #fpq{display:none!important}
+/* Desktop: compact album plus metadata, with a separate bounded pane. */
+html:not([data-mobile]) #fpc[data-zoom=normal] .fpx[data-sleeve=true]{--cov:320px}
+html:not([data-mobile]) #fpc[data-zoom=large] .fpx[data-sleeve=true]{--cov:390px}
+html:not([data-mobile]) #fpc[data-zoom=full] .fpx[data-sleeve=true]{--cov:460px}
+html:not([data-mobile]) #fpc[data-zoom=normal] .fpx[data-sleeve=true][data-layout=lyrics]{--cov:280px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true] .fpx-body{inset:56px clamp(12px,2vw,28px) 18px;gap:0;align-items:stretch}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=stage] .fpx-player{flex-direction:row;align-items:center;justify-content:center;gap:clamp(16px,3vw,40px);width:100%}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=stage] .fpx-panel{flex:0 1 360px;width:360px;min-width:0;max-width:360px;gap:12px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=true] .fpx-player{flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:4px 12px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=true] .fpx-panel{width:min(340px,100%);gap:8px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-side{display:flex;flex-direction:column;min-width:0;min-height:0;background:rgb(15 16 22/.76);border-radius:10px;padding:8px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-player{flex:0 0 auto;max-width:100%;height:auto;order:2;min-height:0;display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;padding:6px 12px;background:rgb(15 16 22/.78);border-radius:10px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-art,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-art{display:block;width:48px;height:48px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-fp-compact=true] .fpx-title{font-size:clamp(18px,2.4vw,25px)}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-fp-compact=true] .fpx-panel{gap:6px}
+/* Mobile: 44px targets, bounded sleeve and genuine compact pane transport. */
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-top{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:"back actions" "context context";align-items:center;left:max(4px,env(safe-area-inset-left,0px));right:max(4px,env(safe-area-inset-right,0px));top:max(6px,var(--m-st,30px));height:auto;gap:0}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-top>.fpx-notch:first-child{grid-area:back}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-actions{grid-area:actions;justify-self:end;gap:0;margin:0}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-mobile-context{grid-area:context;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:6px;height:20px;padding:0 8px;text-align:center;font-size:11px;line-height:1.2}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-mobile-context small,html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-mobile-context b{font-size:11px;line-height:1.25;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-top .fpx-ib,html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-pane-nav-host .mfp-tabs button{min-width:44px;width:44px;min-height:44px;height:44px;border-radius:10px}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-pane-nav-host .mfp-tabs{gap:0}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-pane-nav-host .focus-fp-tabs{display:none!important}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-aux-tools{display:none;position:absolute;top:46px;right:0;z-index:12;gap:4px;padding:6px;border-radius:10px;background:rgb(18 19 25/.97);box-shadow:0 10px 24px rgb(0 0 0/.4)}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-aux-tools[data-open=true]{display:flex}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fp-fullscreen-toggle{display:none}
+html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-island{display:none!important}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-body{top:calc(max(6px,var(--m-st,30px)) + 70px);bottom:max(12px,var(--m-sb,16px));left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px))}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=stage]{--cov:min(calc(100vw - 42px),280px,max(100px,calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px) - 260px)))!important}
+html[data-mobile] #fpc[data-zoom=large] .fpx[data-sleeve=true][data-layout=stage],html[data-mobile] #fpc[data-zoom=full] .fpx[data-sleeve=true][data-layout=stage]{--cov:min(calc(100vw - 34px),300px,max(100px,calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px) - 260px)))!important}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=stage] .fpx-player{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%;height:100%}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=stage] .fpx-panel{width:100%;max-width:340px;gap:8px}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-title{font-size:21px;line-height:1.2;font-weight:650}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-tt{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-artist{font-size:14px;line-height:1.35}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-transport .fpx-tb{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:10px}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-like,html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-more,html[data-mobile] #fpc .fpx[data-sleeve=true] #fpx-pane-close{width:44px;height:44px;min-width:44px;min-height:44px}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-body{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-side{display:flex;flex-direction:column;order:1;flex:1 1 0;min-height:0;overflow:hidden;width:100%;background:rgb(15 16 22/.70);border-radius:10px;padding:4px 4px 6px}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-side #fplyr p{font-size:clamp(14px,calc(8px + var(--ly-size,44)*.273px),32.5px);line-height:1.5}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-side #fpq .fpq-row{min-height:52px}
+html[data-mobile] #fpc .fpx[data-sleeve=true] .fpq-row .qrm{opacity:1;width:44px;height:44px}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-player{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:6px;order:2;flex:0 0 auto;min-height:0;height:auto;width:100%;max-width:none;padding:6px 8px;background:rgb(15 16 22/.82);border-radius:10px;border:1px solid rgb(255 255 255/.08)}
+/* Narrow pane dock: same actual play, title, art and seek elements. */
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-panel,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-panel{display:grid;grid-template-columns:minmax(0,1fr) 48px;grid-template-areas:"meta transport" "seek seek";width:100%;max-width:none;min-width:0;align-items:center;gap:2px 6px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] :is(#fpx-island,.fpx-like,.fpx-more,.fpx-tb,.fpx-extras),html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] :is(.fpx-like,.fpx-more,.fpx-tb,.fpx-extras){display:none!important}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-meta,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-meta{grid-area:meta;min-width:0}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-transport,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-transport{grid-area:transport;display:flex;justify-content:center;transform:none;margin:0;padding:0}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-seek,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-seek{grid-area:seek;display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-title,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-title{font-size:14px;line-height:1.2}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-artist,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-artist{font-size:12px;line-height:1.2}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] #fptrack,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fptrack{height:18px}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics][data-fp-split=false] .fpx-times,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-times{font-size:10px}
+@media (max-width:359px){html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-top{left:4px;right:4px}html[data-mobile] #fpc .fpx[data-sleeve=true] .fpx-top>.fpx-notch{gap:0}}
+@media (orientation:landscape){html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=stage] .fpx-player{flex-direction:row;gap:16px}html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=stage]{--cov:min(220px,max(90px,calc(var(--mw-viewport-height,100vh) - 122px)))!important}}
+/* Explicit size preference scales smoothly across the range, no preset cap. */
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-side #fplyr p{font-size:clamp(14px,calc(8px + var(--ly-size,44) * .32px),36.5px);line-height:1.45}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-side #fplyr p{font-size:clamp(14px,calc(8px + var(--ly-size,44) * .273px),32.5px);line-height:1.5}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fpq .fpq-row{min-height:50px;height:50px;flex-shrink:0}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fpq .fpq-row{min-height:54px;height:54px;flex-shrink:0}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fpq .fpq-row .fpq-art,html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fpq .fpq-row .fpq-art{width:38px;height:38px}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-side #fplyr.lyr-big{position:relative;inset:auto}
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-pane-head{position:relative;z-index:2}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-player{grid-template-columns:44px minmax(0,1fr);padding:4px 8px;gap:6px}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-art{width:44px;height:44px}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-panel{grid-template-columns:minmax(0,1fr) 44px}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-play{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-seek{grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;gap:4px}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fptrack{grid-column:2;grid-row:1;height:18px}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] .fpx-times{display:contents}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fpcur{grid-column:1;grid-row:1;font-size:10px}
+html[data-mobile][data-orient=port] #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fpdur{grid-column:3;grid-row:1;font-size:10px;text-align:right}
+/* Readable inactive lines, current distinction, existing blur and karaoke. */
+#fpc .fpx[data-sleeve=true] #fplyr[data-synced=true] p:not([data-on=true]){opacity:.82}
+#fpc .fpx[data-sleeve=true] #fplyr[data-synced=true] p[data-near="1"]:not([data-on=true]){opacity:.90}
+#fpc .fpx[data-sleeve=true] #fplyr[data-synced=true] p[data-near="2"]:not([data-on=true]){opacity:.82}
+#fpc .fpx[data-sleeve=true] #fplyr[data-synced=true] p[data-near=far]:not([data-on=true]){opacity:.74}
+#fpc .fpx[data-sleeve=true] #fplyr[data-synced=true] p[data-at]:not([data-on=true]):is(:hover,:focus-visible){opacity:.96;filter:none}
+#fpc .fpx[data-sleeve=true] #fplyr[data-synced=true][data-karaoke=off] p:not([data-on=true]){color:#fff!important;-webkit-text-fill-color:#fff!important}
+#fpc .fpx[data-sleeve=true] #fplyr[data-synced=true]:not([data-karaoke=off]) p[data-on=true]{background-image:linear-gradient(90deg,#fff calc(var(--karaoke-pct,0%) - 3%),rgb(255 255 255/.78) calc(var(--karaoke-pct,0%) + 3%))}
+/* The hit area is always usable; the decorative line is not permanent. */
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true] .fpx-divider::before{opacity:0;transition:opacity .15s ease}
+html:not([data-mobile]) #fpc .fpx[data-sleeve=true] .fpx-divider:is(:hover,:focus-visible)::before,html:not([data-mobile]) #fpc .fpx[data-sleeve=true][data-fp-dragging=true] .fpx-divider::before{opacity:1}
+html[data-divider-line=false] #fpc .fpx[data-sleeve=true] .fpx-divider::before{opacity:0!important}
+html[data-mobile] .fpset-divider-setting{display:none}
+@media (prefers-reduced-motion:reduce){html:not([data-mobile]) #fpc .fpx[data-sleeve=true] .fpx-divider::before{transition:none}}

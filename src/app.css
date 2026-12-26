@@ -6584,3 +6584,19 @@ html[data-mobile] .app.ready[data-onboarding-handoff="static"] .hero .row2{anima
   background:linear-gradient(90deg,#fff var(--fill,50%),rgba(255,255,255,.52) var(--fill,50%));
 }
 #fp[data-bg-mode="dynamic"] #fpx-vol::-moz-range-track{background:rgba(255,255,255,.52)}
+
+/* Settings uses one restrained compositor-only entrance/exit, not a spring
+   zoom on a complex page. Keep platform geometry and the existing focus trap. */
+#setov .setov-scrim{transition:opacity 180ms cubic-bezier(.2,.8,.2,1)}
+#setov #v-settings.setov-box{
+  transform:translateY(7px);
+  transition:opacity 180ms cubic-bezier(.2,.8,.2,1),transform 180ms cubic-bezier(.2,.8,.2,1);
+}
+#setov[data-open=true] #v-settings.setov-box{transform:none}
+#setov[data-open=false]{pointer-events:none}
+html:is([data-lite],[data-r7-motion=off],[data-bg=off]) #setov :is(#v-settings.setov-box,.setov-scrim){
+  transition:none!important;animation:none!important;transform:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #setov :is(#v-settings.setov-box,.setov-scrim){transition:none!important;animation:none!important;transform:none!important}
+}
