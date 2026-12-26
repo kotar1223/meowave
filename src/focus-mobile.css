@@ -317,7 +317,7 @@ html[data-mobile][data-orient=port] .app>.bar .seek{
 }
 html[data-mobile][data-orient=port] .app>.bar .seek .t{display:none}
 html[data-mobile][data-orient=port] .app>.bar .seek #btrack{width:100%;height:11px;min-width:0}
-html[data-mobile][data-orient=port] .app>.bar .seek #btrack .m3w-thumb{display:none}
+html[data-mobile][data-orient=port] .app>.bar .seek #btrack .h{display:none}
 html[data-mobile][data-orient=port] .app>.bar .barmain{
  display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;padding-top:1px;
 }

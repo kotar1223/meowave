@@ -205,14 +205,10 @@ const G:CzGroup[]=[
  {id:"bar",ic:"play_circle",items:[
   {k:"barBg",ty:"c",th:1,pv:[".app>footer.bar","background-color"],css:(v:string,P:string,c:CzCtx)=>`${P} .app>footer.bar{background:${mix(v,c.A)}!important}`},
   {k:"barR",ty:"r",min:0,max:36,step:1,def:24,u:"px",css:(v:number,P:string)=>`${P} .app>footer.bar{border-radius:${px(v)}!important}`},
-  {k:"seekC",ty:"c",th:1,pv:"var(--accent)",css:(v:string,P:string)=>`${P} #btrack .m3w{color:${v}!important}${P} #btrack .m3w-rest{background:${mix(v,24)}!important}${P} #btrack .f,${P} #btrack .h{background:${v}!important}`},
+  {k:"seekC",ty:"c",th:1,pv:"var(--accent)",css:(v:string,P:string)=>`${P} #btrack::before{background:${mix(v,24)}!important}${P} #btrack .f,${P} #btrack .h{background:${v}!important}`},
   // Legacy toggle is retained in the validator only, to migrate old themes.
   {k:"seekWave",ty:"t",def:1,only:()=>false},
-  {k:"seekStyle",ty:"s",def:"wave",opts:["wave","classic","thin"],css:(v:string,P:string)=>{
-   if(v==="wave")return "";
-   const sel=`${P} :is(#btrack,#fptrack)`,stroke=v==="thin"?2:4,knob=v==="thin"?7:11;
-   return `${sel} .m3w-path{stroke-width:${stroke}px!important}${sel} .m3w-rest{height:${stroke}px!important;margin-top:${-stroke/2}px!important}${sel} .m3w-stop{display:none!important}${sel} .m3w-thumb{width:${knob}px!important;height:${knob}px!important;left:${-knob/2}px!important;margin-top:${-knob/2}px!important;border-radius:50%!important}${sel}.track:hover .m3w-thumb,${sel}.track:active .m3w-thumb{transform:scale(1.13)!important}`;
-  }},
+  {k:"seekStyle",ty:"s",def:"thin",opts:["classic","thin"],css:(v:string,P:string)=>v==="classic"?`${P} :is(#btrack,#fptrack){--seek-height:4px!important;--seek-knob:10px!important}`:""},
   {k:"playBg",ty:"c",th:1,pv:[".app>footer.bar .play","background-color"],css:(v:string,P:string)=>`${P} .app>footer.bar .play{background:${v}!important;color:${onC(v)}!important}${P} .app>footer.bar .play .material-symbols-rounded{color:${onC(v)}!important}`},
   {k:"barIc",ty:"c",th:1,pv:[".app>footer.bar .ctrls .ic","color"],css:(v:string,P:string)=>`${P} .app>footer.bar .ic:not([aria-pressed="true"]):not(:hover){color:${v}!important}${P} .app>footer.bar .seek .t{color:${v}!important}`},
   {k:"artR",ty:"r",min:0,max:21,step:1,def:10,u:"px",css:(v:number,P:string)=>`${P} .app>footer.bar .np .art{border-radius:${px(v)}!important}`}]},
@@ -240,7 +236,7 @@ const G:CzGroup[]=[
   {k:"fieldA",ty:"r",min:0,max:100,step:5,def:100,u:"%",css:(v:number,P:string)=>`${P}{--cz-fa:${v/100}!important}`}]},
  {id:"fp",ic:"fullscreen",items:[
   {k:"fpTitleAlign",ty:"s",def:"left",opts:["left","center"],css:(v:string,P:string)=>v==="center"?`${P} #fpc .fpx-titles{align-items:center!important;text-align:center!important}${P} #fpc .fpx-title{justify-content:center!important;max-width:100%!important}${P} #fpc .fpx-artist{align-self:center!important;text-align:center!important}`:""},
-  {k:"fpStageQueue",ty:"t",def:1,hint:1,only:()=>!de.hasAttribute("data-mobile")},
+  {k:"fpStageQueue",ty:"t",def:1,hint:1,only:()=>false},
   {k:"fpCovR",ty:"r",min:0,max:48,step:1,def:null,ph:22,u:"px",css:(v:number,P:string)=>`${P} .fpx-cover{border-radius:${px(v)}!important}`},
   {k:"lyA",ty:"c",pv:"#ffffff",css:(v:string,P:string)=>`${P} #fplyr[data-synced="true"] p[data-on="true"]{background:linear-gradient(90deg,${v} calc(var(--karaoke-pct,0%) - 3%),${mix(v,42)} calc(var(--karaoke-pct,0%) + 3%))!important;-webkit-background-clip:text!important;background-clip:text!important}${P} :is(#fplyr[data-synced="false"] p,#fplyr[data-karaoke="off"] p[data-on="true"]){color:${v}!important;-webkit-text-fill-color:${v}!important}`},
   {k:"lyI",ty:"c",pv:"#ffffff",css:(v:string,P:string)=>`${P} :is(#fplyr[data-synced="true"] p:not([data-on="true"]),#fplyr[data-karaoke="off"] p:not([data-on="true"])){color:${v}!important;-webkit-text-fill-color:${v}!important;background:none!important}`}]},
@@ -300,9 +296,11 @@ function clean(o:unknown):MwCzStore|null{
  for(const it of ITEMS)for(const s of it.th?["d","l"] as const:["a"] as const){
   const v=valid(it,(o as CzIn)[s]?.[it.k]);
   if(v!==undefined&&v!==it.def)out[s][it.k]=v}
+ if((o as CzIn).a?.seekStyle==="wave"||(o as CzIn).a?.seekStyle==="thin")delete out.a.seekWave;
  return migrateSeek(out)}
 function migrateSeek(c:MwCzStore):MwCzStore{
- if(c.a.seekWave===0&&c.a.seekStyle===undefined)c.a.seekStyle="classic";
+ if(c.a.seekStyle==="wave"||c.a.seekStyle==="thin")delete c.a.seekStyle;
+ else if(c.a.seekWave===0&&c.a.seekStyle===undefined)c.a.seekStyle="classic";
  delete c.a.seekWave;
  return c;
 }
@@ -366,7 +364,7 @@ function apply(persist:boolean):void{
  let st=$("cz-style");
  if(!st){st=document.createElement("style");st.id="cz-style";document.head.appendChild(st)}
  if(st.textContent!==css)st.textContent=css;
- window.CZ_FLAT=c.a.seekStyle==="classic"||c.a.seekStyle==="thin";
+ window.CZ_FLAT=true; // compatibility flag; the renderer is always straight
  const fc=c[TK()].fieldC;window.CZ_FIELD=fc?rgbOf(fc as string):null;
  zoomApply();
  if(persist)try{css?localStorage.setItem("meowave_cz_css",css):localStorage.removeItem("meowave_cz_css")}catch(_){}

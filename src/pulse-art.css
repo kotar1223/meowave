@@ -13,56 +13,26 @@
  --pulse-energy:0;--pulse-beat:0;--pulse-glow:.4;
 }
 #hero:is([data-state=track],[data-state=wave]) .mw-pulse-art{opacity:1}
-.mw-pulse-svg{display:block;width:100%;height:100%;max-width:950px;overflow:visible;pointer-events:none}
-.mw-pulse-pointer,.mw-pulse-beat,.mw-pulse-breathe,.mw-pulse-drift,.mw-pulse-glow{
- transform-box:view-box;transform-origin:50% 50%;
-}
-.mw-pulse-pointer{transition-property:transform;transition-duration:260ms;transition-timing-function:cubic-bezier(.15,.7,.25,1)}
-/* Gentle, measured local response. Idle animation below is decorative. */
-.mw-pulse-beat{
- transform:scaleY(calc(1 + .042 * var(--pulse-energy) + .027 * var(--pulse-beat)));
- opacity:calc(.94 + .035 * var(--pulse-energy) + .025 * var(--pulse-beat));
- transition:transform 150ms ease-out,opacity 140ms ease-out;
-}
-.mw-pulse-glow{
- opacity:calc(var(--pulse-glow) * (1.60 + .18 * var(--pulse-energy) + .18 * var(--pulse-beat)));
- transition:opacity 140ms ease-out;
-}
-.mw-pulse-mist{
- opacity:calc(var(--pulse-glow) * 1.12);
- transition:opacity 180ms ease-out;
-}
+/* Fixed viewport for a frame-budgeted, locally deforming filament field.
+ * There are no full-layer translates, CSS transform animations or blur
+ * surfaces. The SVG clips at its own boundaries and never intercepts UI. */
+.mw-pulse-svg{display:block;width:100%;height:100%;max-width:950px;overflow:hidden;pointer-events:none}
+.mw-pulse-beat{opacity:calc(.94 + .035 * var(--pulse-energy) + .025 * var(--pulse-beat))}
+.mw-pulse-glow{opacity:calc(var(--pulse-glow) * (.9 + .12 * var(--pulse-energy) + .12 * var(--pulse-beat)))}
 .mw-pulse-svg stop{transition:stop-color 650ms ease}
-.mw-pulse-art[data-motion=on] .mw-pulse-breathe{animation:mw-impulse-breathe 16s ease-in-out infinite alternate}
-.mw-pulse-art[data-motion=on] .mw-pulse-drift-0{animation:mw-impulse-thread 17s ease-in-out infinite alternate}
-.mw-pulse-art[data-motion=on] .mw-pulse-drift-1{animation:mw-impulse-shimmer 20s ease-in-out infinite alternate}
-.mw-pulse-art[data-motion=on] .mw-pulse-drift-2{animation:mw-impulse-crest 18s ease-in-out infinite alternate}
-@keyframes mw-impulse-breathe{from{transform:translateY(-1px) scaleY(.986)}to{transform:translateY(1px) scaleY(1.026)}}
-@keyframes mw-impulse-thread{from{transform:translateX(-1.6px) scaleY(.985)}to{transform:translateX(1.8px) scaleY(1.018)}}
-@keyframes mw-impulse-shimmer{from{transform:translateY(-1.1px) scaleY(.989);opacity:.83}to{transform:translateY(1.2px) scaleY(1.018);opacity:1}}
-@keyframes mw-impulse-crest{from{opacity:.88}to{opacity:1}}
-.mw-pulse-art[data-motion=off] :is(.mw-pulse-pointer,.mw-pulse-beat,.mw-pulse-breathe,.mw-pulse-drift,.mw-pulse-glow,.mw-pulse-mist,.mw-pulse-svg stop){
- animation:none!important;transition:none!important;transform:none!important;
-}
+.mw-pulse-art[data-motion=off] .mw-pulse-svg stop{transition:none!important}
 #hero .mw-pulse-art[data-bg-off=true],html:is([data-bg=off],[data-bg=aura]) #hero .mw-pulse-art{display:none!important}
-.mw-pulse-art[data-motion=on][data-budget=low] :is(.mw-pulse-breathe,.mw-pulse-drift){animation-timing-function:steps(360,end)}
-html[data-theme=light] #hero .mw-pulse-art{filter:invert(.9);opacity:.82}
+html[data-theme=light] #hero .mw-pulse-art{filter:brightness(.58);opacity:.90}
+html[data-theme=light] #hero .mw-pulse-art[data-color-mode=white],
+html[data-theme=light] #hero .mw-pulse-art[data-color-mode=artwork]:not([data-palette-status=ready]){filter:invert(.9)}
 @media(max-width:700px){
  #hero .mw-pulse-art{width:calc(100% + 40px);margin:0 -20px;height:176px;max-width:none}
  .mw-pulse-svg{max-width:100%}
- .mw-pulse-art[data-motion=on] .mw-pulse-breathe{animation-duration:18s}
- .mw-pulse-art[data-motion=on] .mw-pulse-drift-0{animation-duration:20s}
- .mw-pulse-art[data-motion=on] .mw-pulse-drift-1{animation-duration:24s}
- .mw-pulse-art[data-motion=on] .mw-pulse-drift-2{animation-duration:21s}
 }
 @media(max-width:349px),(max-height:680px) and (orientation:portrait){
  #hero .mw-pulse-art{height:clamp(126px,44vw,154px)}
 }
-@media(prefers-reduced-motion:reduce){
- .mw-pulse-art :is(.mw-pulse-breathe,.mw-pulse-drift,.mw-pulse-pointer,.mw-pulse-beat,.mw-pulse-glow,.mw-pulse-mist,.mw-pulse-svg stop){
-  animation:none!important;transition:none!important;transform:none!important;
- }
-}
+@media(prefers-reduced-motion:reduce){.mw-pulse-svg stop{transition:none!important}}
 /* Wave appearance mini panel (independent of sources and recommendations). */
 .pulse-wave-settings-host{flex:none;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 .pulse-look-button{
@@ -128,14 +98,7 @@ html[data-theme=light] #hero .mw-pulse-art{filter:invert(.9);opacity:.82}
  .pulse-look-close{min-width:44px;min-height:44px}
 }
 
-/* Optional Lines style. Same palette, glow, analyser and motion authority;
- * independent authored shape with no panel, backdrop or extra animation. */
-.mw-pulse-art[data-variant="lines"] .mw-pulse-mist{opacity:calc(var(--pulse-glow) * .68)}
-.mw-pulse-art[data-variant="lines"] .mw-pulse-glow{opacity:calc(var(--pulse-glow) * (1.25 + .16 * var(--pulse-energy) + .18 * var(--pulse-beat)))}
-.mw-pulse-art[data-variant="lines"][data-motion="on"] .mw-pulse-drift-0{animation-name:mw-lines-drift-a}
-.mw-pulse-art[data-variant="lines"][data-motion="on"] .mw-pulse-drift-1{animation-name:mw-lines-drift-b}
-@keyframes mw-lines-drift-a{from{transform:translateY(-1px) scaleY(.99)}to{transform:translateY(.6px) scaleY(1.014)}}
-@keyframes mw-lines-drift-b{from{transform:translateY(-.8px) scaleY(.992)}to{transform:translateY(.5px) scaleY(1.012)}}
+/* The three styles share the same bounded frame sampler and palette. */
 .pulse-look-style-head,.pulse-look-color-head{font-size:12px;color:#ceced0;font-weight:650;margin:12px 0 7px}
 .pulse-look-styles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .pulse-look-styles button{position:relative;display:grid;gap:3px;place-items:center;min-width:0;min-height:73px;padding:4px 7px 8px;border:1px solid #ffffff17;border-radius:12px;background:#242426;color:#dedee0;font-family:inherit;font-weight:600;font-size:12px;line-height:1.1}

@@ -208,6 +208,16 @@ def run(browser,mobile):
         select_track(p,mobile,'Multicolor A')
         choose(p,'artwork',mobile,keyboard=True)
         a=check_palette(p,COVER_A,label+' A')
+        # Cover colors should actually travel along the visible strands,
+        # not just change when a different track is selected.
+        get_stops=lambda: p.locator(PULSE).evaluate("e=>[...e.querySelectorAll('linearGradient stop')].map(n=>n.getAttribute('offset'))")
+        p.emulate_media(reduced_motion='no-preference')
+        p.wait_for_function("document.querySelector('#hero .mw-pulse-art').dataset.motion==='on'")
+        first=get_stops();p.wait_for_timeout(1450);second=get_stops()
+        assert first!=second and [first[0],first[5],first[6],first[11]]==[second[0],second[5],second[6],second[11]],(first,second)
+        p.emulate_media(reduced_motion='reduce')
+        p.wait_for_function("document.querySelector('#hero .mw-pulse-art').dataset.motion==='off'")
+
         assert current_accent(p)==baseaccent,'Artwork Wave mode changed the app chrome accent'
         snap(p,label+'-artwork-wave')
         chrome_neutral(p,label+' Artwork Wave')

@@ -53,7 +53,14 @@ with sync_playwright() as pw:
         assert pg.locator('#v-'+under).evaluate('n=>n.inert&&n.dataset.commUnder==="true"')
         panel=pg.locator('.view[data-comm-panel=true]');rect=panel.bounding_box()
         assert rect and rect['width']<=width and rect['x']>=-1 and rect['y']>=-1,rect
-        if not mobile:assert rect['width']<=340.5 and rect['x']>width*.65,rect
+        if not mobile:
+            # Now Playing is a persistent dock in the desktop shell. The chat
+            # stays compact and right-aligned in the remaining music viewport;
+            # it must not overlap the separate playback sidebar.
+            viewbox=pg.locator('#app>.main>.views').bounding_box()
+            asidebox=pg.locator('#focus-desktop-aside').bounding_box()
+            assert rect['width']<=340.5 and abs(rect['x']+rect['width']-(viewbox['x']+viewbox['width']))<=12,rect
+            assert rect['x']+rect['width']<=asidebox['x']+1,(rect,asidebox)
         assert pg.evaluate('document.documentElement.scrollWidth===innerWidth')
         assert pg.locator('.comm-tabs button').count()==4
         pg.locator('#msgr-set').click();pg.wait_for_selector('.cs-dlg[role=dialog]')

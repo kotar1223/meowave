@@ -6,7 +6,7 @@ is used. The production UI controls are the entry points under test.
 """
 import json,time,traceback,os
 from interface import *
-CFG='mw.wave.settings.v1'; FB='mw.wave.feedback.v1'
+CFG='mw.wave.settings.v2'; FB='mw.wave.feedback.v1'
 NAMES=['First Light QA','Second Window QA','Quiet Room QA','Far Shore QA','Last Lantern QA','Cloud Test QA','Wide Field QA','Night Test QA']
 FILES=[{'name':'Synthetic Artist '+str(i%4)+' - '+name+'.wav','mimeType':'audio/wav','buffer':silence(6)} for i,name in enumerate(NAMES)]
 MODE_KEY='[data-wvk="mode"][data-wvv="{mode}"]'
@@ -79,8 +79,9 @@ def service_unavailable(p,label):
     if visible(p,'#wvs'):sheet_close(p)
     print('PASS',label,'service unavailable without silent local fallback:',reason,flush=True)
 def pick(p):
+    p.locator('[data-nav=library]').click();p.locator('#libtabs [data-tab=loc]').click()
     with p.expect_file_chooser(timeout=6500) as ft:
-        p.locator('#start').click()
+        p.locator('#pulse-add-files').click()
     ft.value.set_files(FILES)
     p.wait_for_function("TRACKS.filter(t=>t.s==='local').length>="+str(len(FILES)))
     if not p.evaluate("document.querySelector('#v-home').dataset.active==='true'"):

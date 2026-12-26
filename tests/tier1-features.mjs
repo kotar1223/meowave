@@ -1146,10 +1146,12 @@ export function buildTier1Suite() {
     const ef = fnSrc(js, "explainFailure");
     assert.match(ef, /navigator\.onLine===false&&tr\?\.s!=="local"&&!offId\(tr\)/);
     assert.match(ef, /await offBoot\(\)/, "files may be confirmed after the track started");
-    // Preserve both access/offline predicates, and require the newer Wave
-    // generation gate in the same queue-selection condition, not instead of
-    // either pre-existing safeguard.
-    assert.match(fnSrc(js, "next"), /playOn\(c\.s\)\s*&&\s*offOk\(c\)\s*&&\s*\(PLAYCTX\.key\s*!==\s*"wave"\s*\|\|\s*window\.MWOwnWave\?\.canAdvance\(c\)\s*!==\s*false\)\s*\)\s*nx=c/);
+    // Keep service enablement and offline readiness, plus the shared Wave /
+    // personal-collection eligibility gate. Ordinary queues are not subject
+    // to the recommendation filters (canAdvance returns true outside them).
+    assert.match(fnSrc(js, "next"), /playOn\(c\.s\)\s*&&\s*offOk\(c\)\s*&&\s*window\.MWOwnWave\?\.canAdvance\(c\)\s*!==\s*false\s*\)\s*nx=c/);
+    const ownWave=fs.readFileSync(path.join(PATHS.root,"src/ts/wave-local-runtime.ts"),"utf8");
+    assert.match(ownWave,/return personalContext\(\)\?collectionReady\(tr\):!active\(\)\|\|ready\(tr\)/);
     assert.match(fnSrc(js, "prefetchNextSoon"), /\|\|offId\(nx\)\)return/);
   });
   suite.test("F31-04: [Edge Case] Earlier downloads are matched by the exact download name only", () => {

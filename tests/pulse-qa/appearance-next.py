@@ -7,7 +7,8 @@ def check_wave(browser,w,h,mobile,reduced='reduce'):
         art=p.locator(PULSE)
         art.wait_for(state='visible')
         assert art.get_attribute('data-variant')=='ribbon'
-        assert art.locator('.mw-ribbon-face').count()==3
+        assert art.locator('.mw-pulse-drift path').count()==16
+        assert art.locator('.mw-pulse-drift path[fill=none]').count()==16
         wave_appearance_open(p,mobile)
         p.locator('[data-pulse-color=accent]').click()
         key=p.locator('#pulse-glow');key.focus();key.press('End');key.press('ArrowLeft')

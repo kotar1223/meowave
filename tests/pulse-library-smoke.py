@@ -60,7 +60,7 @@ with sync_playwright() as pw:
             page.locator("#obnext").click()
         # Real disconnected source state, not a mock track or network adapter.
         page.evaluate("SERVICES.filter(x=>!x.local).forEach(x=>x.on=false); renderWaveHint()")
-        page.wait_for_function("['Добавить музыку','Add music'].some(x=>document.querySelector('#start').textContent.includes(x))")
+        page.wait_for_function("['Источники волны','Wave sources'].some(x=>document.querySelector('#start').textContent.includes(x))")
         shot(page,width,"wave-idle")
         assert page.locator("#wv-tune").is_visible() and not page.locator("#pulse-wave-settings-button").is_visible()
         assert page.locator("#focus-sources,#focus-wave-tune,#v-home [data-focus-character]").count()==0
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
         page.wait_for_function("document.querySelector('#wvs')?.dataset.open==='true'")
         # Every recommendation and appearance setting is reachable here.
         page.locator('#wvs [data-wvk=mode][data-wvv=service]').click()
-        assert page.locator('#start').is_disabled()
+        assert page.locator('#wvs-go').is_disabled()
         page.locator('#wvs [data-wvk=mode][data-wvv=meowave]').click()
         page.locator('#wvs [data-focus-character="100"]').click()
         assert page.locator('#wave-discovery').input_value()=='100'
@@ -80,8 +80,9 @@ with sync_playwright() as pw:
         assert page.locator('#wvs').get_attribute('data-open')=='true'
         page.keyboard.press("Escape")
         page.wait_for_function("document.querySelector('#wvs')?.dataset.open==='false' && document.activeElement?.id==='wv-tune'")
+        page.locator("[data-nav=library]").click();page.locator("#libtabs [data-tab=loc]").click()
         with page.expect_file_chooser() as picker:
-            page.locator("#start").click()
+            page.locator("#pulse-add-files").click()
         picker.value.set_files([
             {"name":"Fixture - First.wav","mimeType":"audio/wav","buffer":silent_wav(24)},
             {"name":"Fixture - Second.wav","mimeType":"audio/wav","buffer":silent_wav(30)},
@@ -135,6 +136,6 @@ with sync_playwright() as pw:
         page.wait_for_function("document.querySelector('#hs-toggle').getAttribute('aria-expanded')==='true'")
         page.locator("#hs-toggle").click()
         page.wait_for_function("document.querySelector('#hs-toggle').getAttribute('aria-expanded')==='false'")
-        print(f"PASS {width}x{height}: empty wave picker, tabs, files, real playback, keyboard/row menu, queue, shuffle, recent, player, collection disclosure")
+        print(f"PASS {width}x{height}: empty wave sources and separate media picker, tabs, files, real playback, keyboard/row menu, queue, shuffle, recent, player, collection disclosure")
         ctx.close()
     browser.close()

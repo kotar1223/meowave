@@ -15,7 +15,7 @@ export function label(key: string, ru: string, en: string): string {
 }
 const routeSnapshot = (): string => {
   const {view="home",setov} = document.documentElement.dataset;
-  return [view, lang(), currentPrimary(view,setov === "open")].join("|");
+  return [view, lang(), currentPrimary(view,setov === "open"), setov==="open"?"open":"closed"].join("|");
 };
 const routeEvents = (notify: () => void): (()=>void) => {
   const observer = new MutationObserver(notify);
@@ -25,8 +25,8 @@ const routeEvents = (notify: () => void): (()=>void) => {
 export function useRoute() {
   const state = useSyncExternalStore(routeEvents, routeSnapshot);
   return useMemo(()=>{
-    const [view,language,primary]=state.split("|");
-    return {view,language:language as Language,primary};
+    const [view,language,primary,settings]=state.split("|");
+    return {view,language:language as Language,primary,settingsOpen:settings==="open"};
   },[state]);
 }
 export interface AccountSnapshot { signedIn:boolean; name:string; people:number; chats:number }

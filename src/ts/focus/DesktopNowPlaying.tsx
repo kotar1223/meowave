@@ -172,7 +172,7 @@ export const DesktopNowPlaying = memo(function DesktopNowPlaying(props: DesktopN
   const preview = upcoming.slice(0, MAX_PREVIEW_TRACKS);
 
   return (
-    <section className="focus-side-content" aria-labelledby="focus-side-now-title">
+    <section className="focus-side-content" data-current={String(!!current)} aria-labelledby="focus-side-now-title">
       <div className="focus-side-head">
         <h2 id="focus-side-now-title">{l.now}</h2>
         {current && (

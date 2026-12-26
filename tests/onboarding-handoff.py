@@ -53,8 +53,8 @@ def run(browser,w,h,mobile,lang,legacy=False,reduced=False):
     for step in range(5):
         wait(p,"n=>document.querySelector('#ob').dataset.step===String(n)&&document.querySelector('#obprog').getAttribute('aria-valuenow')===String(n+1)",arg=step)
         pulse('off');assert p.locator('#app').get_attribute('aria-hidden')=='true'
-        animations=p.locator(PULSE).evaluate("n=>n.getAnimations({subtree:true}).map(a=>[a.playState,a.currentTime])");p.wait_for_timeout(175)
-        assert animations==p.locator(PULSE).evaluate("n=>n.getAnimations({subtree:true}).map(a=>[a.playState,a.currentTime])")
+        animations=p.locator(PULSE).evaluate("n=>[...n.querySelectorAll('path')].map(p=>p.getAttribute('d'))");p.wait_for_timeout(175)
+        assert animations==p.locator(PULSE).evaluate("n=>[...n.querySelectorAll('path')].map(p=>p.getAttribute('d'))")
         if legacy:
             a=counters();p.wait_for_timeout(350);b=counters();assert a['step']==b['step'] and a['draw']==b['draw'],(a,b)
         if step==0:

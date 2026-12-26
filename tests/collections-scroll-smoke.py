@@ -1,4 +1,4 @@
-"""Offline R5 collections: natural page scrolling, square cards and real tabs.
+"""Offline personal collections: natural scrolling, square actual covers and real pages.
 python tests/collections-scroll-smoke.py DIST CHROMIUM
 All audio and artwork are locally generated diagnostics, no external traffic.
 """
@@ -22,7 +22,7 @@ def swipe(cdp,x,y,dy):
     cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
 
 def count(p,tab,n):
-    p.wait_for_function("([tab,n])=>document.querySelector(`[data-collection-tab=${tab}] small`)?.textContent.includes(String(n))",arg=[tab,n])
+    p.wait_for_function("([tab,n])=>document.querySelector(`[data-personal-collection=${tab}] small`)?.textContent.includes(String(n))",arg=[tab,n])
 
 with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
     subprocess.run([sys.executable,str(Path(__file__).with_name('local-art-fixtures.py')),d],check=True)
@@ -32,8 +32,8 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         ctx.route('**/*',serve);p=ctx.new_page();p.set_default_timeout(6500);errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
         p.goto('https://'+host+('/?mobile=1' if mobile else '/'));p.wait_for_selector('html[data-focus-ready=true]',state='attached')
         for _ in range(5):p.locator('#obnext').click()
-        p.wait_for_selector('#focus-collections-grid .focus-collection-card')
-        assert p.locator('#focus-collections-grid .focus-collection-card').count()==4
+        p.wait_for_selector('.focus-personal-empty')
+        assert p.locator('#focus-collections-grid .focus-collection-card').count()==0
         for item in p.locator('#focus-collections-grid .focus-collection-art').all():
             b=item.bounding_box();assert b and abs(b['width']-b['height'])<=1.5,b
         p.wait_for_function("document.querySelector('#focus-wave-next').hidden")
@@ -52,11 +52,8 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         assert 'недоступны' in p.locator('#hs-body').inner_text().lower() and p.locator('#hs-tabs button').count()==0
         assert p.locator('#hsheet').evaluate("el=>getComputedStyle(el).position!=='absolute' && getComputedStyle(el).transform==='none'")
         p.keyboard.press('Space');assert p.locator('#hs-content').is_hidden()
-        # All groups reach actual existing Media tabs, not mocked fake pages.
-        for tab in ['fav','rec','loc','pl']:
-            p.locator('[data-collection-tab='+tab+']').click();p.wait_for_function("S.view==='library' && S.tab===\""+tab+"\"")
-            p.locator('[data-nav=home]').click()
-        p.locator('[data-collection-tab=loc]').click()
+        # File import remains in Media, not Wave.
+        p.locator('[data-nav=library]').click();p.locator('#libtabs [data-tab=loc]').click()
         with p.expect_file_chooser() as picker:p.locator('#pulse-add-files').click()
         picker.value.set_files([str(Path(d)/f) for f in ['Diagnostic - Stripes.mp3','Diagnostic - Front.flac','v24.mp3','plain.mp3']])
         p.wait_for_function("document.querySelectorAll('#libbody .row .art[style*=\"blob:\"]').length===3")
@@ -67,16 +64,17 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         p.locator('#pulse-current-cover' if mobile else '#expand').click();p.wait_for_selector('#fpx-like')
         p.locator('#fpx-like').click();p.keyboard.press('Escape')
         p.wait_for_function("document.querySelector('#fp').dataset.open!=='true'")
-        count(p,'fav',1);count(p,'rec',1);count(p,'loc',4)
-        for tab,n in [('loc',3),('fav',1),('rec',1)]:
-            p.wait_for_function("([tab,n])=>document.querySelector(`[data-collection-tab=${tab}] [data-art-count=\"${n}\"]`)!=null",arg=[tab,n])
-            assert p.locator('[data-collection-tab='+tab+'] .focus-collection-mosaic img').count()==n
-        p.locator('[data-collection-tab=pl]').click();p.locator('#plnew').click();p.locator('#modal-input').fill('Локальная подборка QA');p.locator('#modal-ok').click()
-        p.wait_for_function('PLAYLISTS.some(p=>p.name==="Локальная подборка QA")')
-        p.locator('[data-nav=home]').click();count(p,'pl',1)
-        assert p.evaluate("!Object.keys(localStorage).some(k=>localStorage.getItem(k)?.includes(document.querySelector('[data-collection-tab=loc] img').src))")
+        count(p,'repeat',1);count(p,'discover',3)
+        p.wait_for_function("document.querySelector('[data-personal-collection=repeat] [data-art-count=\"1\"]')!=null")
+        assert p.locator('[data-personal-collection=repeat] .focus-collection-mosaic img').count()==1
+        assert p.locator('[data-personal-collection=discover] .focus-collection-mosaic img').count()==2
+        for item in p.locator('#focus-collections-grid .focus-collection-art').all():
+            b=item.bounding_box();assert b and abs(b['width']-b['height'])<=1.5,b
+        p.locator('[data-personal-collection=repeat]').click();p.wait_for_selector('[data-personal-play]')
+        p.locator('[data-dcback]').click()
+        assert p.evaluate("!Object.keys(localStorage).some(k=>localStorage.getItem(k)?.includes(document.querySelector('[data-personal-collection=repeat] img').src))")
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1') and not errors,errors
-        print(width,'square real library cards, normal scroll, provider disclosure blocked, real file import/art/favorite/history/playlist, no persisted art: PASS')
+        print(width,'square real personal mixes, normal scroll, provider disclosure blocked, real file import/art/favorite/history, no persisted art: PASS')
         ctx.close()
     # Separate inert mocked native bridge proves enabling legacy search flags cannot
     # call an unsupported provider home/open endpoint from the disclosure.

@@ -60,12 +60,12 @@ export function paletteFromPixels(pixels:Uint8ClampedArray):string[]{
  // monochrome cover) cannot supply a distinct gradient without inventing
  // an unsupported second hue, so it intentionally falls back to white.
  if(chosen.length<2)return [];
- // Preserve each extracted hue, gently lift dark samples and temper very
+ // Preserve each extracted hue, lift the stroke toward a luminous pastel and temper very
  // saturated ones so decorative glow on a dark background remains visible
  // without turning the whole UI into a colored wash.
  return chosen.map(c=>{
   const Y=luminance(c);
-  const mix=clamp(.17+Math.max(0,115-Y)/255*.48,.17,.42);
+  const mix=clamp(.40+Math.max(0,115-Y)/255*.30,.40,.54);
   const tone=c.map(v=>Math.round(v+(255-v)*mix));
   return "rgb("+tone[0]+", "+tone[1]+", "+tone[2]+")";
  });

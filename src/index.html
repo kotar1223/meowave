@@ -20,7 +20,7 @@
 <script type="module" src="./ts/main.ts"></script>
 
 <meta name="theme-color" content="#101017">
-<title>Meowave</title>
+<title>meowave</title>
 <link rel="icon" href="./icons/icon.png" type="image/png">
 <!-- Fonts ship with the app: the Google Fonts CDN is unreachable on some
      networks and the fallback metrics shifted every heading. Regenerate with
@@ -48,6 +48,7 @@
 <link rel="stylesheet" href="./pulse-mobile-motion.css">
 <link rel="stylesheet" href="./focus-r7-desktop.css">
 <link rel="stylesheet" href="./focus-r7-mobile.css">
+<link rel="stylesheet" href="./focus-shell.css">
 </head>
 <body>
 
@@ -62,7 +63,7 @@
 <div class="titlebar" id="titlebar" data-tauri-drag-region>
   <span class="tb-brand" data-tauri-drag-region>
     <img src="./icons/icon.png" width="16" height="16" alt="Meowave" class="tb-icon" data-tauri-drag-region>
-    <b data-tauri-drag-region>Meowave</b>
+    <b data-tauri-drag-region>meowave</b>
   </span>
   <span class="tb-fill" data-tauri-drag-region></span>
   <div class="tb-btns">
@@ -163,6 +164,7 @@
       <button class="navbtn railend" data-nav="profile"><span class="nav-icon-box"><span class="material-symbols-rounded">account_circle</span></span><span data-i18n="nav.profile">Профиль</span></button>
       <button class="navbtn" data-nav="settings"><span class="nav-icon-box"><span class="material-symbols-rounded">settings</span></span><span data-i18n="nav.settings">Настройки</span></button>
     </div>
+    <div id="focus-desktop-settings-host" hidden></div>
   </nav>
 
   <section class="main">
@@ -339,11 +341,11 @@
         <div class="stab" data-stab="acc" data-active="true">
         <div class="panel pane">
           <h3 data-i18n="set.acc">Аккаунты</h3>
-          <p class="ph" data-i18n="set.acc.s">Подключите свои аккаунты — лайки и плейлисты переедут в библиотеку, а ваши подборки появятся в шторке. Вход идёт на странице самого сервиса; Meowave хранит только ключ сессии, в системном keychain.</p>
+          <p class="ph" data-i18n="set.acc.s">Подключение аккаунта, импорт библиотеки и воспроизведение — разные возможности. Сейчас официальный вход через OAuth настроен для Spotify (метаданные библиотеки).</p>
           <div class="acc-grid" id="accounts"></div>
           <div class="acc-foot">
             <button class="btn sm" id="acc-link-imp"><span class="material-symbols-rounded" style="font-size:16px">link</span><span data-i18n="acc.link">Импорт по ссылке</span></button>
-            <small data-i18n="acc.link.s">Плейлист или альбом с любой площадки — без входа</small>
+            <small data-i18n="acc.link.s">Поддерживаемые ссылки на плейлисты и альбомы</small>
           </div>
         </div>
         </div>
@@ -892,7 +894,8 @@
         </div>
       </div>
     </div>
-    <aside id="focus-desktop-aside" class="focus-side"></aside>
+    <aside id="focus-desktop-aside" class="focus-side" aria-labelledby="focus-side-now-title" hidden></aside>
+    <div id="focus-side-resize" role="separator" aria-controls="focus-desktop-aside" aria-orientation="vertical" aria-label="Now playing panel width" tabindex="0" hidden></div>
   </section>
 
   <footer class="bar">
@@ -915,6 +918,7 @@
         <button class="ic" id="sp3d" aria-pressed="false" aria-label="3D"><span class="material-symbols-rounded">spatial_audio</span></button>
         <button class="ic" id="mute" data-i18n-aria="ui.mute" aria-label="volume"><span class="material-symbols-rounded">volume_up</span></button>
         <input type="range" id="vol" data-i18n-aria="ui.volume" min="0" max="100" value="80" aria-label="volume">
+        <button class="ic" type="button" id="focus-side-toggle" aria-controls="focus-desktop-aside" aria-pressed="false" aria-expanded="false" aria-label="Now playing panel" hidden><span class="material-symbols-rounded" aria-hidden="true">right_panel_open</span></button>
         <button class="ic" id="expand" data-i18n-aria="ui.fullscreen" aria-label="fullscreen"><span class="material-symbols-rounded">fullscreen</span></button>
       </div>
     </div>

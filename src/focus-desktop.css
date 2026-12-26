@@ -879,30 +879,7 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
   }
 }
 
-@media (min-width:1100px) {
-  /* Right strip only on the ordinary music views and only if a real, visible
-     side element is wired. It lives inside main AFTER views so the existing
-     top bar continues across both the content and the strip. */
-  html:not([data-mobile]):is([data-view="home"],[data-view="search"],[data-view="library"])
-  #app>.main:has(>.focus-side:not([hidden]) .focus-side-content)>.views {
-    margin-inline-end:var(--focus-panel-width);
-  }
-  html:not([data-mobile]):is([data-view="home"],[data-view="search"],[data-view="library"])
-  #app>.main>.focus-side:not([hidden]):has(.focus-side-content) {
-    position:absolute;
-    display:block;
-    top:var(--focus-top-height);
-    bottom:0;
-    inset-inline-end:0;
-    width:var(--focus-panel-width);
-    min-width:0;
-    overflow:auto;
-    overscroll-behavior:contain;
-    scrollbar-width:thin;
-    padding:13px 15px 16px;
-    border-inline-start:1px solid var(--line);
-    background:color-mix(in srgb,var(--bg) 79%,var(--surf));
-  }
+/* Panel content uses the same desktop presentation at every desktop scale. */
   :is(#focus-side,#focus-desktop-aside) .focus-side-head {
     display:flex;
     align-items:center;
@@ -1017,39 +994,11 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
     outline-offset:2px;
   }
 
-  /* Keep a visible desktop stage/lyrics/queue two-column arrangement for
-     normal zoom only when runtime actually renders the stage queue.
-     Explicit large/full zoom and user-specific effects are not touched. */
-  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] {
-    --cov:clamp(180px,min(calc(100vh - var(--tb,0px) - 330px),36vw),400px);
-  }
-  html:not([data-mobile]) #fpc .fpx[data-layout="lyrics"] .fpx-body,
-  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] .fpx-body {
-    left:clamp(30px,8vw,130px);
-    right:clamp(30px,8vw,130px);
-    gap:clamp(18px,4vw,64px);
-  }
-  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] .fpx-player {
-    flex:0 0 48%;
-    max-width:48%;
-  }
-  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] .fpx-side {
-    display:block;
-    min-height:0;
-    flex:1;
-  }
-  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] #fpq {
-    display:flex;
-  }
-  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] :is(#fplyr,.fpx-side>.lyr-header) {
-    display:none;
-  }
-}
+
 
 /* React island content: when bridge is unavailable/hidden it renders nothing,
    so the host takes zero space. It may keep its component mounted at desktop
    widths without reserving a blank strip. */
-@media (min-width:1100px) {
   :is(#focus-side,#focus-desktop-aside) .focus-side-content {
     width:100%;
     min-width:0;
@@ -1163,6 +1112,7 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
     padding:0 12px;min-height:44px;border-radius:22px;background:var(--accent);
     color:var(--md-sys-color-on-primary);font-size:.82rem;font-weight:650;
   }
+@media (min-width:1100px) {
   /* MorePage React classes (no duplicate routes/handlers). */
   #v-more .focus-more-page {width:100%;max-width:860px;margin-inline:auto;min-width:0}
   #v-more .focus-more-list {display:flex;flex-direction:column;gap:0;min-width:0}

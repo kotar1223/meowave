@@ -15,8 +15,10 @@
   if(q)localStorage.setItem("mw.forceMobile",q[1]);
   force=localStorage.getItem("mw.forceMobile");
  }catch(_){}
- var physical=os==="android"||os==="ios",native=physical&&de.getAttribute("data-shell")==="tauri";
- var on=native||force==="1"||(force!=="0"&&physical);
+ var physical=os==="android"||os==="ios",native=de.getAttribute("data-shell")==="tauri";
+ // A native desktop must never switch to a phone shell because of the
+ // browser preview flag, CSS viewport width or desktop scaling.
+ var on=native?physical:(force==="1"||(force!=="0"&&physical));
  if(!on)return;
  de.setAttribute("data-mobile",os==="android"?"android":"ios");
  var last="",maxHeight={},scheduled=0;

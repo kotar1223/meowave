@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         p.wait_for_selector('html[data-focus-ready=true]',state='attached')
         for _ in range(5): p.locator('#obnext').click()
         p.wait_for_selector('#ob',state='hidden')
-        p.locator('[data-collection-tab=loc]').click()
+        p.locator('[data-nav=library]').click();p.locator('#libtabs [data-tab=loc]').click()
         with p.expect_file_chooser() as picker: p.locator('#pulse-add-files').click()
         picker.value.set_files(str(Path(td)/'Diagnostic - Stripes.mp3'))
         p.wait_for_function("TRACKS.some(t=>t.s==='local' && MWLocalArt.get(t)?.startsWith('blob:'))")

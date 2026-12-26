@@ -45,7 +45,9 @@ function Portal({store}:{store:Store}){
   const signed=useSyncExternalStore(accountSub,()=>typeof sbUser!=="undefined"&&!!sbUser);
   const launch=document.getElementById("focus-comm-trigger-host"),host=p?document.getElementById("v-"+routeFor(p.tab)):null;
   const [slot,setSlot]=useState<HTMLElement|null>(null);const lastTab=useRef<CommTab|null>(null);
-  const guest=!!p&&(p.tab==="requests"||p.tab==="friends")&&!signed;
+  const peopleOpen=!!p&&(p.tab==="requests"||p.tab==="friends");
+  const desktop=!document.documentElement.hasAttribute("data-mobile");
+  const guest=peopleOpen&&!signed;
   useLayoutEffect(()=>{
     if(!p||!host){lastTab.current=null;setSlot(null);return;}
     const html=document.documentElement,under=document.getElementById("v-"+p.under),priorRole=host.getAttribute("role"),priorName=host.getAttribute("aria-labelledby");
@@ -75,7 +77,21 @@ function Portal({store}:{store:Store}){
     };
   },[p,host,guest]);
   return <>
-    {launch&&createPortal(<button type="button" className="comm-launch ic" id="focus-comm-open" aria-label={(l?"Open communications":"Открыть общение")+(unreadCount?(l?", unread: ":", непрочитанных: ")+unreadCount:"")} aria-controls={p?"v-"+routeFor(p.tab):"v-chats"} aria-haspopup="dialog" aria-expanded={!!p} onClick={e=>p?store.close():store.open("chats",e.currentTarget)}><span className="material-symbols-rounded" aria-hidden="true">forum</span>{unreadCount&&<span className="comm-unread">{unreadCount}</span>}</button>,launch)}
+    {launch&&createPortal(<>
+      <button type="button" className="comm-launch ic" id="focus-comm-open"
+        aria-label={(l?"Open communications":"Открыть общение")+(unreadCount?(l?", unread: ":", непрочитанных: ")+unreadCount:"")}
+        aria-controls={p&&(!desktop||!peopleOpen)?"v-"+routeFor(p.tab):"v-chats"}
+        aria-haspopup="dialog" aria-expanded={!!p&&(!desktop||!peopleOpen)}
+        onClick={e=>p&&(!desktop||!peopleOpen)?store.close():store.open("chats",e.currentTarget)}>
+        <span className="material-symbols-rounded" aria-hidden="true">forum</span>{unreadCount&&<span className="comm-unread">{unreadCount}</span>}
+      </button>
+      {desktop&&<button type="button" className="comm-launch ic" id="focus-people-open"
+        title={l?"People":"Люди"} aria-label={l?"People":"Люди"} aria-controls="v-people"
+        aria-haspopup="dialog" aria-expanded={peopleOpen}
+        onClick={e=>peopleOpen?store.close():store.open("friends",e.currentTarget)}>
+        <span className="material-symbols-rounded" aria-hidden="true">group</span>
+      </button>}
+    </>,launch)}
     {p&&host&&slot&&slot.parentElement===host&&createPortal(<Header store={store} host={host} guest={guest} tab={p.tab}/>,slot)}
   </>;
 }

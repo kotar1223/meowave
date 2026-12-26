@@ -563,8 +563,8 @@ def ready(c, stage):
 
 def ribbon_geometry(c):
     c.wait("document.querySelector('.mw-pulse-art')?.dataset.variant==='ribbon'",12)
-    art=c.eval("""(()=>{const e=document.querySelector('.mw-pulse-art');return{style:e?.dataset.variant,roots:e?.querySelectorAll('svg').length,faces:e?.querySelectorAll('.mw-ribbon-face').length,closed:[...e.querySelectorAll('.mw-ribbon-face')].every(x=>x.getAttribute('d')?.endsWith('Z')&&!/NaN|Infinity/.test(x.getAttribute('d')||'')),pointer:getComputedStyle(e).pointerEvents}})()""")
-    assert art=={'style':'ribbon','roots':1,'faces':3,'closed':True,'pointer':'none'},art
+    art=c.eval("""(()=>{const e=document.querySelector('.mw-pulse-art');return{style:e?.dataset.variant,roots:e?.querySelectorAll('svg').length,strands:e?.querySelectorAll('.mw-pulse-drift path[fill=none]').length,finite:[...e.querySelectorAll('.mw-pulse-drift path')].every(x=>x.getAttribute('d')?.startsWith('M')&&!/NaN|Infinity/.test(x.getAttribute('d')||'')),pointer:getComputedStyle(e).pointerEvents}})()""")
+    assert art=={'style':'ribbon','roots':1,'strands':16,'finite':True,'pointer':'none'},art
     return art
 
 
@@ -631,7 +631,7 @@ try:
             assert max(samples)-min(samples)>.025,('Idle Wave appears static',samples,idle)
             idle['decorative_opacity_delta']=round(max(samples)-min(samples),4)
         verify('honest idle decorative shimmer and zero fake beat',**idle)
-        verify('native fresh Ribbon singleton finite closed faces',**ribbon_geometry(c))
+        verify('native fresh Ribbon singleton finite unfilled strands',**ribbon_geometry(c))
         c.wait("document.documentElement.dataset.r7Motion==='off'||document.documentElement.dataset.r7Motion==='on'")
         assert c.eval("!matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.r7Motion==='off'")
         compact=collection_geometry(c,'compact')
@@ -715,7 +715,7 @@ try:
         c.wait("document.querySelector('#wvs-go')?.disabled&&document.querySelector('#wave-runtime-status')?.textContent.trim().length>0")
         assert c.eval("S.current?.s==='local'")
         verify('Service Wave honestly unavailable, no silent fallback');screenshot('06-service-unavailable')
-        c.tap('[data-wvk=mode][data-wvv=meowave]');c.tap('#wvs-go')
+        c.tap('[data-wvk=mode][data-wvv=meowave]');c.tap('#wave-source-local');c.tap('#wvs-go')
         c.wait("PLAYCTX.key==='wave'&&S.playing&&S.current?.s==='local'",15)
         verify('actual local Meowave Wave startup');screenshot('07-own-wave')
         c.tap('#nav-more-btn');c.tap('#focus-more-chats');c.wait("document.querySelector('#v-chats')?.dataset.commPanel==='true'",15)

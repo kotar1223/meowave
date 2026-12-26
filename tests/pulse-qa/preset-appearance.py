@@ -31,15 +31,14 @@ def inspect(p,mobile,label):
     # Independent style controls and reset honor existing state.
     p.locator('.cz-g[data-g=bar]>summary').click()
     p.locator('#cz-seekStyle [data-v=thin]').click()
-    assert p.evaluate("MWCZ.get().a.seekStyle==='thin' && CZ_FLAT===true")
-    assert p.evaluate("getComputedStyle(document.querySelector('#btrack .m3w-path')).strokeWidth")=='2px'
-    p.locator('#cz-seekStyle [data-v=wave]').click()
-    assert p.evaluate("!MWCZ.get().a.seekStyle && !CZ_FLAT")
+    assert p.evaluate("!MWCZ.get().a.seekStyle && CZ_FLAT===true")
+    assert p.evaluate("getComputedStyle(document.querySelector('#btrack .f')).height")=='3px'
+    p.locator('#cz-seekStyle [data-v=classic]').click()
+    assert p.evaluate("MWCZ.get().a.seekStyle==='classic' && CZ_FLAT===true")
     p.locator('.cz-g[data-g=fp]>summary').click()
     p.wait_for_function("document.querySelector('#cz-fpTitleAlign [data-v=center]').getAttribute('aria-pressed')==='true'")
     if not mobile:
-        p.locator('#cz-fpStageQueue').click()
-        assert p.evaluate("MWCZ.get().a.fpStageQueue===0")
+        assert not p.locator('#cz-fpStageQueue').is_visible()
     p.locator('#settings-fp-jump').click()
     p.locator('#fp-settings-popover[data-open=true]').wait_for(state='visible')
     assert p.locator('#fp-bg-mode-group').is_visible()

@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Meowave",
+        "title": "meowave",
         "width": 1440,
         "height": 900,
         "minWidth": 360,

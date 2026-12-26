@@ -16,6 +16,8 @@ export interface MorePageProps {
   profileName?: string;
   /** Actual counts, if available; missing/invalid counts render no badge. */
   badges?: Partial<Record<"people" | "chats", number>>;
+  /** The desktop rail has its own persistent settings action. */
+  showSettings?: boolean;
 }
 
 type MoreItem = {
@@ -138,6 +140,7 @@ export function MorePage({
   signedIn = false,
   profileName,
   badges,
+  showSettings = true,
 }: MorePageProps): ReactElement {
   const copy = COPY[language] || COPY.en;
   const name = signedIn && typeof profileName === "string" && profileName.trim()
@@ -179,12 +182,12 @@ export function MorePage({
         </div>
       </section>
 
-      <section className="focus-more-section" aria-labelledby="focus-more-app-heading">
+      {showSettings&&<section className="focus-more-section" aria-labelledby="focus-more-app-heading">
         <h2 className="focus-more-section-title" id="focus-more-app-heading">{copy.application}</h2>
         <div className="focus-more-list">
           <MoreRow item={copy.settings} badges={badges} navigate={navigate} />
         </div>
-      </section>
+      </section>}
 
       {!signedIn ? <p className="focus-more-note">{copy.guestNote}</p> : null}
     </div>

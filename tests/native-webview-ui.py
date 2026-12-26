@@ -50,15 +50,20 @@ with sync_playwright() as pw:
     assert p.evaluate("document.querySelector('meta[name=viewport]').compareDocumentPosition(document.querySelector('script[src*=boot]'))&Node.DOCUMENT_POSITION_FOLLOWING")
     assert p.locator('#focus-compat-alert').count()==0
     assert p.locator('#app[data-player-empty=true]>.bar').is_hidden()
-    # Real CSS running on the small-resource report. A change in the animated
+    # Real bounded rendering on the small-resource report. A change in the animated
     # optical intensity is measured, not just an assertion of a data flag.
     motion(p,True,'low');assert p.locator(PULSE).get_attribute('data-static')=='false'
-    values=[]
-    for _ in range(4):
-        values.append(float(p.locator(PULSE+' .mw-pulse-drift-1').evaluate('n=>getComputedStyle(n).opacity')));p.wait_for_timeout(480)
-    assert max(values)-min(values)>.025,values
-    rate=p.locator(PULSE+' .mw-pulse-drift-1').evaluate("n=>{const c=getComputedStyle(n);return [c.animationTimingFunction,c.animationDuration]} ")
-    steps=int(re.search(r'steps\((\d+)',rate[0]).group(1));assert steps/float(rate[1].rstrip('s'))<=30.1,rate
+    values=[];paths=[]
+    for _ in range(7):
+        values.append(float(p.locator(PULSE+' .mw-pulse-drift-1').evaluate('n=>getComputedStyle(n).opacity')))
+        paths.append(p.locator(PULSE+' .mw-pulse-drift-2 path').first.get_attribute('d'))
+        p.wait_for_timeout(480)
+    assert len(set(paths))>=4 and max(values)-min(values)>.025,values
+    rate=p.locator(PULSE+' .mw-pulse-drift-2 path').first.evaluate("""e=>new Promise(resolve=>{
+      let n=0;const m=new MutationObserver(records=>{n+=records.length});m.observe(e,{attributes:true,attributeFilter:['d']});
+      setTimeout(()=>{m.disconnect();resolve(n/1.2)},1200);
+    })""")
+    assert 5<=rate<=19,rate
     assert p.locator(PULSE).get_attribute('data-energy')=='0.000' and p.locator(PULSE).get_attribute('data-meter-source')=='none'
     assert p.locator(PULSE+' svg stop').first.get_attribute('stop-color')=='#fff'
     # The real native draw gate must stop/resume independently of focus.
@@ -68,7 +73,7 @@ with sync_playwright() as pw:
     p.evaluate('S.lite=true;applyLite()');motion(p,False,'lite');p.evaluate('S.lite=false;applyLite()');motion(p,True,'low')
     p.evaluate('MWAura.set("off")');motion(p,False,'background');p.evaluate('MWAura.set("impulse")');motion(p,True,'low')
     p.locator('#wv-tune').click();p.locator('#wave-look-open').click();assert 'мерцание' in p.locator('.pulse-motion-note').inner_text().lower();p.keyboard.press('Escape');p.keyboard.press('Escape');p.wait_for_selector('#wvs',state='hidden')
-    print('Android-shaped startup: real shimmer intensity delta',round(max(values)-min(values),3),'at steps',steps,'/, explicit reduce/lite/off and native draw events PASS')
+    print('Android-shaped startup: real shimmer intensity delta',round(max(values)-min(values),3),'at path updates/s',rate,'; explicit reduce/lite/off and native draw events PASS')
     # Native screen stays portrait even when IME makes the visible viewport
     # shorter than its width; a genuine physical rotation still works.
     p.locator('[data-nav=search]').click();p.locator('#q').focus();p.set_viewport_size({'width':390,'height':280})
@@ -87,18 +92,19 @@ with sync_playwright() as pw:
     left=p.locator('#s-scope').evaluate('n=>n.scrollLeft');p.evaluate('renderSrv()');p.wait_for_timeout(170)
     assert left>0 and abs(p.locator('#s-scope').evaluate('n=>n.scrollLeft')-left)<2
     print('Real selected search source remains fully visible across metadata repaint: PASS')
-    # Default/fresh order and explicit preference persist, while a genuine
-    # local import can temporarily show its Files tab without changing it.
+    # Default/fresh order and explicit preference persist. After personalized
+    # collections replaced library shortcuts, opening Files via Media is an
+    # explicit tab choice (not a temporary collection-route transition).
     assert p.locator('#libtabs [data-tab]').evaluate_all('es=>es.map(e=>e.dataset.tab)')==['fav','pl','rec','loc','art']
     p.locator('[data-nav=library]').click();tab(p,'fav');p.locator('#libtabs [data-tab=rec]').click();tab(p,'rec')
     assert p.evaluate("localStorage.getItem('mw.library.preferred.v1')")=='rec'
-    p.locator('[data-nav=home]').click();p.locator('[data-collection-tab=loc]').click();tab(p,'loc')
+    p.locator('[data-nav=home]').click();p.locator('[data-nav=library]').click();p.locator('#libtabs [data-tab=loc]').click();tab(p,'loc')
     with p.expect_file_chooser() as picker:p.locator('#pulse-add-files').click()
     picker.value.set_files([{'name':'QA - Android silence.wav','mimeType':'audio/wav','buffer':wav()},{'name':'QA - Second silence.wav','mimeType':'audio/wav','buffer':wav()}]);tab(p,'loc')
     p.locator('#libbody .row').filter(has_text='Android silence').locator('.meta b').click();p.wait_for_function('S.current.s==="local"&&S.playing')
     p.locator('#libbody .row').filter(has_text='Second silence').locator('.pulse-row-menu').click();p.locator('.ctx [data-ctx=qnext]').click()
     p.wait_for_function('queue[0]?.t==="Second silence"')
-    assert p.evaluate("localStorage.getItem('mw.library.preferred.v1')")=='rec'
+    assert p.evaluate("localStorage.getItem('mw.library.preferred.v1')")=='loc'
     assert p.locator('#app[data-player-empty=false]>.bar').is_visible() and p.locator('#expand').is_hidden()
     mini=p.locator('#np-open');assert mini.bounding_box()['height']>=43.5
     mini.locator('.art').tap();p.wait_for_selector('#fp[data-open=true]');p.locator('#fpclose').tap();p.wait_for_function("document.querySelector('#fp').dataset.open!=='true'")
@@ -120,12 +126,12 @@ with sync_playwright() as pw:
     p.wait_for_function('([before,next])=>String(S.current.id)!==before&&String(S.current.id)===next',arg=[first,head])
     assert p.locator('#fp').get_attribute('data-open')!='true' and p.evaluate('S.playing')
     print('Actual cover+title taps, keyboard focus roundtrip, one vertical open and horizontal skip, no duplicate expand button: PASS')
-    p.locator('[data-nav=home]').click();assert p.locator('#focus-collections-grid [data-collection-tab]').evaluate_all('es=>es.map(e=>e.dataset.collectionTab)')==['fav','rec','pl','loc']
-    p.locator('[data-nav=library]').click();tab(p,'rec')
+    p.locator('[data-nav=home]').click();assert p.locator('#focus-collections-grid [data-collection-tab]').count()==0
+    p.locator('[data-nav=library]').click();tab(p,'loc');p.locator('#libtabs [data-tab=rec]').click();tab(p,'rec')
     p.reload();p.wait_for_selector('html[data-focus-ready=true]',state='attached');p.locator('[data-nav=library]').click();tab(p,'rec')
-    p.locator('[data-nav=home]').click();p.locator('#wv-tune').click();p.locator('[data-wvk=mode][data-wvv=service]').click();assert p.locator('#start').is_disabled()
+    p.locator('[data-nav=home]').click();p.locator('#wv-tune').click();p.locator('[data-wvk=mode][data-wvv=service]').click();assert p.locator('#wvs-go').is_disabled()
     assert 'недоступно' in p.locator('#wave-runtime-status').inner_text().lower()
-    assert not errs,errs;print('Fresh Favorites, explicit preference, temporary Files import, local playback, reload, collection order, honest unavailable Service Wave: PASS');ctx.close()
+    assert not errs,errs;print('Fresh Favorites, explicit Files/Recent preference, local playback, reload, no library shortcut masquerading as mix, honest unavailable Service Wave: PASS');ctx.close()
     # Full entry abort, versus static classic parse/asset absence. The recovery
     # text and safe controls appear only for the actual missing component.
     ctx=context(browser,(entry,));p,errs=boot(ctx)

@@ -4044,10 +4044,13 @@ html[data-fpcover="1"] :is(#app,.haze,#field,#fieldgl,#aura,#cvbg){visibility:hi
 .fp[data-bg-mode="dynamic"] .fp-volumetric,
 .fp[data-bg-mode="wallpaper"] .fp-bg,
 .fp[data-bg-mode="wallpaper"] .fp-volumetric{display:none!important}
-/* Soft legibility shade instead of the old heavy vignette: darker at the
-   bottom where the controls are, nearly clear in the middle. */
+/* Keep the Album motion underneath a real reading layer. The brightness
+   setting reaches 150%, so a near-clear area can place white glyphs on a
+   nearly white canvas. A bounded shade over the entire animated backdrop
+   protects the title, secondary text and controls without changing the
+   artwork, stopping the canvas, or forcing another background mode. */
 .fp[data-bg-mode="dynamic"] .fp-vignette{
-  background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.04) 35%,rgba(0,0,0,.10) 65%,rgba(0,0,0,.38) 100%);
+  background:linear-gradient(180deg,rgba(0,0,0,.68) 0%,rgba(0,0,0,.62) 42%,rgba(0,0,0,.66) 72%,rgba(0,0,0,.72) 100%);
   box-shadow:none}
 .fp-grain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.07;mix-blend-mode:overlay;display:none;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
@@ -4529,29 +4532,21 @@ html[data-wall] body{background:#000}
 .mw-pop>button.mw-pop-foot{margin-top:4px;color:rgb(255 255 255/.72)}
 .mw-pop-empty{display:flex;align-items:center;gap:8px;padding:12px;color:rgb(255 255 255/.6)}
 
-/* ─── Material 3 Expressive wavy progress (m3WaveTrack in app.js) ─────────
-   The wave is one periodic path slid sideways by the compositor; only the
-   box widths and the handle position are written from script. */
-#btrack{height:24px}
-.track.has-m3w{background:none!important;box-shadow:none!important}
-.track.has-m3w .f,.track.has-m3w .h{display:none!important}
-.m3w{position:absolute;inset:0;pointer-events:none;color:var(--accent)}
-.m3w-played{position:absolute;left:0;top:0;bottom:0;width:0;overflow:hidden;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 2px,#000 calc(100% - 2px),transparent);
-  mask-image:linear-gradient(90deg,transparent 0,#000 2px,#000 calc(100% - 2px),transparent)}
-.m3w-svg{position:absolute;left:0;top:0;overflow:visible;transform:translate3d(var(--m3w-wl,-34px),0,0)}
-.m3w[data-run="true"] .m3w-svg{animation:m3wSlide 1.15s linear infinite;will-change:transform}
-@keyframes m3wSlide{from{transform:translate3d(var(--m3w-wl,-34px),0,0)}to{transform:translate3d(0,0,0)}}
-.m3w-path{fill:none;stroke:currentColor;stroke-width:var(--m3w-sw,4px);stroke-linecap:round;stroke-linejoin:round}
-.m3w-rest{position:absolute;top:50%;left:0;right:0;height:var(--m3w-sw,4px);margin-top:calc(var(--m3w-sw,4px) / -2);border-radius:99px;
-  background:rgb(var(--accent-rgb)/.22);transition:opacity .2s var(--e)}
-.m3w-stop{position:absolute;top:50%;right:0;width:var(--m3w-sw,4px);height:var(--m3w-sw,4px);margin-top:calc(var(--m3w-sw,4px) / -2);
-  border-radius:50%;background:currentColor;transition:opacity .2s var(--e)}
-.m3w-thumbpos{position:absolute;left:0;top:0;bottom:0;width:0;will-change:transform}
-.m3w-thumb{position:absolute;left:-2px;top:50%;width:4px;height:16px;margin-top:-8px;border-radius:99px;background:currentColor;
-  transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
-#fptrack .m3w-thumb{left:-2.5px;width:5px;height:22px;margin-top:-11px}
-.track:hover .m3w-thumb,.track:active .m3w-thumb{transform:scaleY(1.18)}
+/* Straight progress, 3px visible line inside the original hit area.
+   The rest rail, played fill and hover handle share a single CSS fraction. */
+#btrack,#fptrack {--seek-height:3px;--seek-knob:8px;--seek-progress:0%;touch-action:none}
+:is(#btrack,#fptrack)::before{
+ content:"";position:absolute;inset:auto 0;top:50%;height:var(--seek-height);transform:translateY(-50%);
+ border-radius:99px;background:rgb(var(--accent-rgb)/.25);pointer-events:none;
+}
+:is(#btrack,#fptrack) .f{
+ inset:auto auto auto 0;top:50%;width:var(--seek-progress);height:var(--seek-height);transform:translateY(-50%);pointer-events:none;
+}
+:is(#btrack,#fptrack) .h{
+ top:50%;left:var(--seek-progress);width:var(--seek-knob);height:var(--seek-knob);
+ margin:0;transform:translate(-50%,-50%);pointer-events:none;
+}
+:is(#btrack,#fptrack):active .h{opacity:1}
 
 /* ─── EQ dock: reverb card ─── */
 .dock-rv{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 16px;border-radius:20px;
@@ -4707,7 +4702,7 @@ html[data-lite] .srv-dropdown-sheet{background:var(--bg)}
 html[data-lite] #fplyr.lyr-big{-webkit-mask-image:none;mask-image:none}
 
 @media (prefers-reduced-motion:reduce){
-  .fpx-side,.fpx-img.in,.mw-pop,#fpq,#fplyr,.fpq-row,.fpx-like .material-symbols-rounded,.srv-dropdown-sheet,.fpx-dot.pulse,.lypulse,.m3w-svg{animation:none!important}
+  .fpx-side,.fpx-img.in,.mw-pop,#fpq,#fplyr,.fpq-row,.fpx-like .material-symbols-rounded,.srv-dropdown-sheet,.fpx-dot.pulse,.lypulse{animation:none!important}
   .fpx-art,.fpx-play,.fpx-top,#v-settings.setov-box,#fp-settings-popover.fpset,#fplyr p{transition:none!important}
 }
 
@@ -5449,13 +5444,21 @@ html[data-theme="light"] .appicon{background:oklch(100% 0 0 / .5)}
 .acc-card{position:relative;min-width:0}
 .acc-card+.acc-card{border-top:1px solid var(--line)}
 .acc-line{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 14px 12px 16px;transition:background-color .2s var(--e)}
+.acc-capabilities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:0;padding:0 16px 10px 66px;font-size:.73rem;line-height:1.35;color:var(--mute)}
+.acc-capabilities>div{min-width:0}.acc-capabilities dt{font-weight:600;color:var(--text);margin:0 0 2px}.acc-capabilities dd{margin:0;overflow-wrap:anywhere}
+.acc-provider-guide{margin:0 16px 12px 66px;font-size:.76rem;line-height:1.45;color:var(--mute)}
+.acc-provider-guide summary{color:var(--text);cursor:pointer;padding:6px 0;font-weight:600}
+.acc-provider-guide p{margin:8px 0}.acc-provider-guide ul{padding-left:20px;margin:8px 0}.acc-provider-guide li+li{margin-top:5px}
+.acc-guide-links{display:flex;flex-wrap:wrap;gap:6px}.acc-guide-links .btn{white-space:normal;text-align:left}
+.acc-meta small>span{white-space:normal}
+@media(max-width:700px){.acc-capabilities{padding-left:16px;grid-template-columns:1fr}.acc-provider-guide{margin-left:16px}}
 .acc-card:hover .acc-line{background:oklch(100% 0 0 / .022)}
 .acc-logo{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;color:var(--text);background:oklch(100% 0 0 / .065)}
 .acc-logo .sic{width:20px;height:20px}
 .acc-meta{flex:1;min-width:0;display:grid;gap:2px}
 .acc-meta b{font-size:.92rem;font-weight:600;letter-spacing:-.005em}
 .acc-meta small{display:flex;align-items:center;gap:7px;min-width:0;color:var(--mute);font-size:.76rem;line-height:1.35}
-.acc-meta small>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-meta small>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .acc-card[data-on="true"] .acc-meta small::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--text);opacity:.85}
 .acc-card[data-warn="true"] .acc-meta small::before{background:#d9a441;opacity:1}
 .acc-ava{flex:none;width:18px;height:18px;border-radius:50%;object-fit:cover}
@@ -6561,3 +6564,19 @@ html[data-mobile] .app.ready[data-onboarding-handoff="static"]>.bar,
 html[data-mobile] .app.ready[data-onboarding-handoff="static"] .hero h1,
 html[data-mobile] .app.ready[data-onboarding-handoff="static"] .hero p,
 html[data-mobile] .app.ready[data-onboarding-handoff="static"] .hero .row2{animation:none!important}
+
+
+/* Full-player Album legibility at any cover brightness. Scoped to this
+ * mode, with no change to explicit wallpaper/OLED/ambient preferences,
+ * transport semantics, theme, or the real animated color canvas. */
+#fp[data-bg-mode="dynamic"] .fpx{
+  --t2:rgba(255,255,255,.92);
+  --t3:rgba(255,255,255,.88);
+}
+#fp[data-bg-mode="dynamic"] .fpx-tb-sm:not([aria-pressed="true"]){opacity:.82}
+#fp[data-bg-mode="dynamic"] #fpc :is(.focus-fp-tabs,.mfp-tabs) button:not([aria-selected="true"]){color:var(--t3)}
+#fp[data-bg-mode="dynamic"] #fptrack::before{background:rgba(255,255,255,.52)}
+#fp[data-bg-mode="dynamic"] #fpx-vol::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,#fff var(--fill,50%),rgba(255,255,255,.52) var(--fill,50%));
+}
+#fp[data-bg-mode="dynamic"] #fpx-vol::-moz-range-track{background:rgba(255,255,255,.52)}

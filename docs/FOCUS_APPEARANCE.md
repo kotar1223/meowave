@@ -14,9 +14,9 @@ Open **More → Settings → Appearance** to adjust the existing theme, accent, 
 
 Seven visual preview cards represent the existing appearance presets. When applying a preset would replace customized active/shared appearance values, Meowave asks first. **Undo** restores the previous appearance within the session until the next manual edit. It is not a permanent history. Inactive-theme settings and independent title/seek/queue preferences are retained; the explicit Reset all command remains separate.
 
-- **Seek style:** Wave, Classic or Thin, applied to the mini and full-player transport. A saved legacy disabled-wave preference migrates to Classic.
+- **Seek style:** Thin (default) or Classic, both straight, applied to the mini and full-player transport. Old Wave preferences migrate to Thin; the legacy disabled-wave preference migrates to Classic. The recommendation Wave itself is unchanged.
 - **Title alignment:** left or center for the full-player track and artist title; lyrics alignment stays separate.
-- **Wide player queue:** hide or show the stage queue without removing the dedicated Queue tab or changing what plays next.
+- **Full Player:** Player shows only the player. Select Lyrics or Queue to open the corresponding pane; drag the divider or use its arrow keys to resize on wide windows.
 
 Wallpapers still use the existing local file selection. The preview cards illustrate interface presets; they are not a new downloaded wallpaper catalog or OS glass effect.
 

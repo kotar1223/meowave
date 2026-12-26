@@ -4,18 +4,18 @@
  * A service-wave capability must be wired by a separate approved integration;
  * the existing provider login/search flags are not such a capability.
  */
-import { emptyWaveFeedback, normalizeWaveSettings, planMeowave, readWaveFeedback,
+import { makePersonalCollections, type Collection, type CollectionTrack, emptyWaveFeedback, normalizeWaveSettings, planMeowave, readWaveFeedback,
   readWaveSettings, recordWaveFeedback, resolveWaveDispatch, serializeWaveFeedback,
   serializeWaveSettings, trackKey as waveKey, type FeedbackEvent, type WaveSettings,
   type WaveSource, type WaveTrack } from "./wave-engine";
 
 declare let LOCAL_PATHS: string[];
 declare let trackSelection: number;
-const SETTINGS="mw.wave.settings.v1", FEEDBACK="mw.wave.feedback.v1";
+const OLD_SETTINGS="mw.wave.settings.v1", SETTINGS="mw.wave.settings.v2", FEEDBACK="mw.wave.feedback.v1";
 const read=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
 const store=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{}};
 const word=(ru:string,en:string)=>LANG==="ru"?ru:en;
-type Candidate=WaveTrack&{track:MwTrack};
+type Candidate=CollectionTrack&{track:MwTrack};
 type Listening={ref:Candidate;seconds:number;started:boolean;id:string};
 type Session={id:string;generation:number;offered:Map<string,WaveTrack>;heard:Map<string,WaveTrack>;
  auto:Set<string>;current:Listening|null;ordinal:number};
@@ -25,6 +25,8 @@ export interface OwnWaveRuntime {
  setSettings(patch:Partial<WaveSettings>):void;
  reset():void;
  choices():Candidate[];
+ collections():Collection<Candidate>[];
+ refreshCollectionPaths():Promise<void>;
  hasLibrary():boolean;
  status(compact?:boolean):string;
  modeAvailable():boolean;
@@ -79,7 +81,20 @@ function pickerReady(t:MwTrack):boolean{
  return typeof Blob!=="undefined"&&t.blob instanceof Blob&&typeof t.url==="string"&&t.url.startsWith("blob:");
 }
 export function createLocalWave(paint:()=>void):OwnWaveRuntime{
- let config=readWaveSettings(read(SETTINGS)),feedback=readWaveFeedback(read(FEEDBACK))||emptyWaveFeedback();
+ // The previous default silently opted every user into local Wave. Old
+ // settings do not record explicit source consent; request a fresh opt-in
+ // once while preserving character/seeds. New installations start in Meowave
+ // mode with no playable provider until an authorized adapter exists.
+ const initial=()=>normalizeWaveSettings({...readWaveSettings(read(OLD_SETTINGS)),sources:[]});
+ function readExplicitConfig(){
+  const raw=read(SETTINGS);
+  if(!raw)return initial();
+  try{
+   const saved=JSON.parse(raw);
+   return normalizeWaveSettings({...saved,sources:Array.isArray(saved?.sources)?saved.sources:[]});
+  }catch{return initial()}
+ }
+ let config=readExplicitConfig(),feedback=readWaveFeedback(read(FEEDBACK))||emptyWaveFeedback();
  let generation=0,preferenceSeq=0,session:Session|null=null,phase:Phase="idle",reason="";
  const verified=new Set<string>();
  const timings={current:null as Listening|null};
@@ -102,6 +117,33 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
  const choices=()=>{const paths=allowedPaths();return TRACKS.filter(t=>t&&t.s==="local"&&t.mode!=="empty"&&!!t.id)
   .map(t=>toCandidate(t,ready(t,paths)))};
  const playbackChoices=()=>choices().filter(x=>x.ready&&!x.disliked);
+ function collections():Collection<Candidate>[] {
+  // Only music already saved by the user: favorites, history, playlists,
+  // and explicit local imports. Search results alone never enter here.
+  const all=TRACKS, byKey=new Map(all.filter(t=>t?.id).map(t=>[trackKey(t),t]));
+  const hist=new Map<string,number>(), pool=new Map<string,MwTrack>();
+  const add=(tr:MwTrack|undefined|null)=>{
+   if(!tr?.id||!tr.s||tr.mode==="empty"||pool.size>=2000)return;
+   const key=trackKey(tr), canonical=byKey.get(key);
+   if(tr.s==="local"&&!canonical)return; // a removed picker/path is not available
+   if(!pool.has(key))pool.set(key,canonical||tr);
+  };
+  for(const h of HISTORY){if(h.tr?.id){hist.set(trackKey(h.tr),Number(h.at)||0);add(h.tr)}}
+  all.filter(t=>t.fav).forEach(add);
+  for(const p of PLAYLISTS)for(const tr of p.tracks||[])add(tr);
+  all.filter(t=>t.s==="local").forEach(add);
+  const paths=allowedPaths(), entries:Candidate[]=[];
+  for(const tr of pool.values()){
+   const c=toCandidate(tr,tr.s==="local"&&ready(tr,paths));
+   if(tr.s!=="local"){
+    // Hash only adapter ID metadata; no stream URL or provider credentials.
+    c.source=tr.s!;c.id="saved-"+hash(String(tr.id));c.ready=false;
+   }
+   c.lastSelected=hist.get(trackKey(tr))||0;entries.push(c);
+  }
+  return makePersonalCollections(entries,sourceConfig(),feedback,Math.floor(Date.now()/86400000)*86400000);
+ }
+ async function refreshCollectionPaths(){await refreshPaths();changed()}
  function pendingPaths(){
   if(!TAURI)return [];
   const paths=allowedPaths();
@@ -129,9 +171,9 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
  }
  function status(compact=false){
   if(config.mode==="service")
-   return word("Официальное радио сервисов пока недоступно. Meowave использует доступную локальную библиотеку.","Official provider radio is not available yet. Meowave uses the available local library.");
+   return word("Радио сервисов пока недоступно. Сохранённые треки можно просмотреть в подборках, но метаданные не дают доступ к звуку.","Provider radio is not available yet. Browse saved tracks in collections; metadata does not grant playback.");
   if(!config.sources.includes("local")||!playOn("local"))
-   return word("Выберите доступный источник","Select an available source");
+   return word("Нет доступных источников звука для волны. Сохранённые треки можно просмотреть в подборках.","No playback sources for Wave yet. Browse saved tracks in collections.");
   if(phase==="planning")return word("Проверяем локальную библиотеку…","Checking local library…");
   if(phase==="exhausted"&&here())return word("Волна закончилась. Начните заново или добавьте файлы.","Wave exhausted. Restart or add files.");
   const n=playbackChoices().length;
@@ -140,7 +182,7 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
    return word("Волна Meowave · доступно: "+n,"Meowave Wave · available: "+n)
   }
   if(pendingPaths().length)return word("Файлы будут проверены перед запуском","Files will be checked before playback");
-  return word("Добавьте музыку с устройства или проверьте доступные источники в регулировке","Add music from your device or check available sources in Wave settings");
+  return word("В выбранной локальной библиотеке нет доступных треков. Проверьте источники в регулировке.","The selected local library has no playable tracks. Check Wave settings.");
  }
  function saveFeedback(e:FeedbackEvent){
   feedback=recordWaveFeedback(feedback,e);
@@ -257,7 +299,7 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
   if(serializeWaveSettings(next)===serializeWaveSettings(config))return;
   config=next;persist();retune();
  }
- function reset(){config=normalizeWaveSettings(null);persist();retune()}
+ function reset(){config=normalizeWaveSettings({mode:"meowave",sources:[]});persist();retune()}
  function noteSelection(tr:MwTrack|null|undefined){
   if(!session||!here()||!tr||tr.s!=="local")return;
   if(session.current){finish(session.current,false);session.current=null}
@@ -297,14 +339,20 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
   for(const entry of Object.values(feedback.tracks))if(entry.liked===false)entry.liked=null;
   feedback.blocked=Object.create(null);store(FEEDBACK,serializeWaveFeedback(feedback));if(active())retune();
  }
+ const personalContext=()=>String(PLAYCTX.key||"").startsWith("x:personal:");
+ const collectionReady=(tr:MwTrack)=>ready(tr)&&playOn(tr.s)&&TRACKS.some(x=>sameTrack(x,tr)&&ready(x));
  function allowManual(tr:MwTrack){
+  if(personalContext()){
+   if(collectionReady(tr))return true;
+   toast(word("Трек недоступен для этой подборки.","Track is not available for this mix."));return false
+  }
   if(!active())return true;
   if(ready(tr))return true;
   toast(word("Для этой волны доступно локальное аудио. Выберите трек отдельно.","This Wave is local-only. Select the track separately."));
   return false;
  }
  function markManual(tr:MwTrack){if(active())session?.auto.delete(keyFor(tr))}
- function canAdvance(tr:MwTrack){return !active()||ready(tr)}
+ function canAdvance(tr:MwTrack){return personalContext()?collectionReady(tr):!active()||ready(tr)}
  function markLocalFiles(tracks:MwTrack[]){
   const allowed=allowedPaths();
   for(const tr of tracks)if(tr?.s==="local"&&typeof tr.path==="string"&&allowed.has(tr.path))verified.add(tr.path);
@@ -316,7 +364,7 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
     id:timings.current.ref.id,seconds:timings.current.seconds,started:timings.current.started}:null,
    available:playbackChoices().length,feedback:JSON.parse(serializeWaveFeedback(feedback))};
  }
- const runtime:OwnWaveRuntime={settings:()=>normalizeWaveSettings(config),setSettings,reset,choices,hasLibrary,status,
+ const runtime:OwnWaveRuntime={settings:()=>normalizeWaveSettings(config),setSettings,reset,choices,collections,refreshCollectionPaths,hasLibrary,status,
   modeAvailable,isExhausted,start,extend,noteSelection,onPlaying,noteListened,noteEnd,preference,clearDislikes,allowManual,markManual,
   canAdvance,leave,markLocalFiles,snapshot};
  window.MWOwnWave=runtime;

@@ -1,6 +1,7 @@
-import { createLocalWave } from "./wave-local-runtime";
+import { createLocalWave, type OwnWaveRuntime } from "./wave-local-runtime";
 import {mountCollectionLayout} from "./focus/collections-layout";
 import { trackKey as waveKey } from "./wave-engine";
+import type { CollectionId } from "./wave-engine";
 declare function toggleDislike(tr:MwTrack):void;
 /* Meowave — discover.ts
 
@@ -101,7 +102,9 @@ interface DcHint { s?: string; id?: string | number; art?: string | null }
 interface DcColPage { type: "col"; c: MwCard; data: DcColData | null; err: string | null; key: string }
 interface DcArtistPage { type: "artist"; name: string; hint: DcHint; data: DcArtistData | null; err: string | null; key: string }
 /** A page of #v-discover; Back goes down the stack. */
-type DcPage = DcColPage | DcArtistPage;
+type PersonalMix=ReturnType<OwnWaveRuntime["collections"]>[number];
+interface DcPersonalPage { type:"personal"; id:CollectionId; mix:PersonalMix; key:string }
+type DcPage = DcColPage | DcArtistPage | DcPersonalPage;
 /** link_resolve (link.rs) */
 interface DcLink { service?: string; title?: string; tracks?: MwTrack[] }
 interface DcApi {
@@ -483,7 +486,7 @@ function paintHero(){
   k.dataset.ready=String(ready)}
  if(nx){
   const up=state==="wave"?(typeof queue!=="undefined"&&queue.find(x=>x&&!sameTrack(x,tr))):null;
-  const txt=up?`${t("wv.next")}: ${up.a?up.a+" — ":""}${up.t||""}`:"";
+  const txt=up?`${t("wv.next")}: ${up.a?up.a+" — ":""}${up.t||""}`:state==="track"&&!source?waveWord("Источники волны недоступны","Wave sources unavailable"):"";
   if(nx.textContent!==txt)nx.textContent=txt;
   nx.hidden=!txt}
  const cover=$("pulse-current-cover") as HTMLButtonElement|null;
@@ -495,11 +498,12 @@ function paintHero(){
  }
  const st=$("start") as HTMLButtonElement|null;
  if(st){
-  const blocked=cfg.mode==="service"||!cfg.sources.includes("local");st.disabled=blocked;
-  const [ic,lab]=blocked?["graphic_eq",t("home.start")]:
+  const blocked=!ownWave.modeAvailable();st.disabled=false;
+  st.title=blocked?ownWave.status():"";
+  const [ic,lab]=blocked?["hub",waveWord("Источники волны","Wave sources")]:
    ownWave.isExhausted()?["restart_alt",waveWord("Новая волна","New wave")]:
    state==="wave"?(S.playing?["pause",t("np.pause")]:["play_arrow",t("wv.resume")]):
-   source?["graphic_eq",t("home.start")]:["add",waveWord("Добавить музыку","Add music")];
+   ["graphic_eq",t("home.start")];
   const sig=ic+"|"+lab;
   if(st.dataset.sig!==sig){st.dataset.sig=sig;st.innerHTML=`${ICON(ic,20)}<span>${esc(lab)}</span>`}
   st.dataset.wave=live&&S.playing?"on":"off"}
@@ -578,15 +582,16 @@ function tuneRows(){
   `<button class="wt-li" role="radio" aria-checked="${cfg.mode===m}" data-wvk="mode" data-wvv="${m}"><span class="wt-lead">${ICON(m==="meowave"?"graphic_eq":"hub",22)}</span><span class="wt-txt"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="wt-radio" aria-hidden="true"></span></button>`;
  let html=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Режим волны","Wave mode"))}</h3>
   <div class="wt-list" role="radiogroup" aria-label="${esc(waveWord("Режим волны","Wave mode"))}">
-   ${mode("meowave",waveWord("Волна Meowave","Meowave Wave"),waveWord("Собственный подбор из доступной библиотеки","Recommendations from the available library"))}
+   ${mode("meowave",waveWord("Волна Meowave","Meowave Wave"),waveWord("Персональный подбор из подключённых источников","Personal mix from connected sources"))}
    ${mode("service",waveWord("Волна сервисов","Service Wave"),waveWord("Официальное радио сервисов пока не подключено","Official provider radio is not connected yet"))}
   </div></section><p id="wave-runtime-status" class="wt-now" role="status">${esc(ownWave.status())}</p>`;
  if(cfg.mode==="service")return html+`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Радио сервисов","Provider radio"))}</h3><div class="wt-list">${["ym","ytm","sc","dz","sp","am","vk"].map(id=>`<button type="button" class="wt-li" disabled><span class="wt-lead">${SVC_ICONS[id]||ICON("music_note",18)}</span><span class="wt-txt"><b>${esc(svc(id).name||id)}</b><small>${esc(waveWord("Нет доступного официального радио","No authorized radio available"))}</small></span></button>`).join("")}</div></section>`;
  const local=ownWave.choices(),count=local.filter(x=>x.ready&&!x.disliked).length;
- html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Источники","Sources"))}</h3>
-  <div class="wt-list"><label class="wt-li"><span class="wt-lead">${ICON("folder_open",22)}</span><span class="wt-txt"><b>${esc(t("lib.loc"))}</b><small>${esc(waveWord("На устройстве · доступно: ","On device · available: ")+count)}</small></span>
-   <input type="checkbox" id="wave-source-local" ${cfg.sources.includes("local")?"checked":""} aria-label="${esc(t("lib.loc"))}"></label></div></section>`;
  const unavailable=`<section class="wt-sec"><details class="wt-unavailable" id="wave-unavailable"><summary><span>${esc(waveWord("Недоступные сервисы (7)","Unavailable services (7)"))}</span></summary><div class="wt-list">${["sp","ym","ytm","sc","dz","am","vk"].map(id=>`<button type="button" disabled class="wt-li"><span class="wt-lead">${SVC_ICONS[id]||ICON("music_note",18)}</span><span class="wt-txt"><b>${esc(svc(id).name||id)}</b><small>${esc(id==="sp"?waveWord("Метаданные, не звук","Metadata, not playback"):waveWord("Воспроизведение не подтверждено","Playback unavailable"))}</small></span></button>`).join("")}</div></details></section>`;
+ html+=unavailable;
+ html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Дополнительный источник","Optional source"))}</h3>
+  <div class="wt-list"><label class="wt-li"><span class="wt-lead">${ICON("folder_open",22)}</span><span class="wt-txt"><b>${esc(t("lib.loc"))}</b><small>${esc(waveWord("Только по вашему выбору · доступно: ","Opt in only · available: ")+count)}</small></span>
+   <input type="checkbox" id="wave-source-local" ${cfg.sources.includes("local")?"checked":""} aria-label="${esc(t("lib.loc"))}"></label></div></section>`;
  const slider=(id:string,label:string,v:number)=>`<label class="wt-wave-range wt-txt" for="${id}"><b>${esc(label)} <output id="${id}-value">${v}%</output></b><input type="range" id="${id}" min="0" max="100" step="1" value="${v}"></label>`;
  const chosen=cfg.discovery<=24?0:cfg.discovery>=76?100:48;
  html+=`<section class="wt-sec" id="focus-wave-character"><h3 class="wt-h">${esc(waveWord("Характер","Character"))}</h3><div class="wt-list"><div class="focus-wave-segment" role="group" aria-label="${esc(t("pulse.character"))}">${([0,48,100] as const).map((value,i)=>`<button type="button" data-focus-character="${value}" aria-pressed="${value===chosen}">${esc(t(["pulse.familiar","pulse.balance","pulse.discover"][i]!))}</button>`).join("")}</div>${slider("wave-discovery",waveWord("Знакомое → Новое","Familiar → New"),cfg.discovery)}${slider("wave-diversity",waveWord("Разнообразие","Diversity"),cfg.diversity)}</div></section>`;
@@ -595,7 +600,7 @@ function tuneRows(){
   <label class="wt-txt wt-wave-range" for="wave-seed-artist"><b>${esc(waveWord("Артисты (через запятую)","Artists (comma separated)"))}</b><input id="wave-seed-artist" type="text" value="${esc(cfg.seeds.artists.join(", "))}" maxlength="320"></label>
   <label class="wt-txt wt-wave-range" for="wave-seed-genre"><b>${esc(waveWord("Жанры из тегов","Genres from tags"))}</b><input id="wave-seed-genre" type="text" value="${esc(cfg.seeds.genres.join(", "))}" maxlength="320"></label>
   <label class="wt-txt wt-wave-range" for="wave-seed-track"><b>${esc(waveWord("Трек для подбора","Seed track"))}</b><select id="wave-seed-track"><option value="">${esc(waveWord("Не выбран","None"))}</option>${opts}</select></label></div></section>`;
- return html+unavailable;
+ return html;
 }
 function tuneNow(){return ""}
 function tunePaint(){
@@ -610,9 +615,9 @@ function tunePaint(){
   value:focused.value,start:focused.selectionStart,end:focused.selectionEnd}:null;
  const cache=body as HTMLElement&{_waveHtml?:string};
  if(cache._waveHtml!==html){
-  const expanded=body.querySelector<HTMLDetailsElement>("#wave-unavailable")?.open===true;
+  const expanded=body.querySelector<HTMLDetailsElement>("#wave-unavailable")?.open;
   cache._waveHtml=html;body.innerHTML=html;
-  const details=body.querySelector<HTMLDetailsElement>("#wave-unavailable");if(details)details.open=expanded;
+  const details=body.querySelector<HTMLDetailsElement>("#wave-unavailable");if(details)details.open=expanded??!ownWave.settings().sources.length;
   body.scrollTop=st;
   const restore=fid?document.getElementById(fid):fk?body.querySelector<HTMLElement>(fk):null;
   if(restore){restore.focus({preventScroll:true});
@@ -670,21 +675,32 @@ function paintCollections(){
  if(S.view!=="home"||collectionsPending)return;
  collectionsPending=true;requestAnimationFrame(()=>{collectionsPending=false;if(S.view==="home")renderCollections()})
 }
+const collectionInfo=(id:CollectionId)=>{
+ const info={
+  repeat:["На повторе","On repeat","Любимые треки и повторные прослушивания.","Favorites and repeat listens.","repeat"],
+  rediscover:["Вернуться","Rediscover","Из истории: не включали не меньше недели.","From history, last selected at least a week ago.","history"],
+  taste:["В вашем вкусе","Your taste","Другие сохранённые треки знакомых исполнителей.","Other saved tracks by familiar artists.","graphic_eq"],
+  discover:["Открытия","Discoveries","Сохранённые треки, которых ещё нет в вашей истории.","Saved tracks you haven't selected yet.","explore"]
+ }[id]!;
+ return {title:waveWord(info[0]!,info[1]!),desc:waveWord(info[2]!,info[3]!),icon:info[4]!};
+};
+const collectionCount=(mix:PersonalMix)=>{
+ const a=mix.playable.length,b=mix.metadata.length;
+ if(b)return waveWord(`${a} доступно · ${b} в списке`,`${a} playable · ${b} listed`);
+ return waveWord(`${a} ${a%100>=11&&a%100<=14?"треков":a%10===1?"трек":a%10>=2&&a%10<=4?"трека":"треков"}`,`${a} ${a===1?"track":"tracks"}`);
+};
 function renderCollections(){
  const grid=$("focus-collections-grid");if(!grid)return;
- const fav=TRACKS.filter(x=>x.fav),local=TRACKS.filter(x=>x.s==="local"),recent=HISTORY.flatMap(h=>h.tr?[h.tr]:[]);
- const count=(n:number)=>LANG==="ru"?`${n} ${n%100>=11&&n%100<=14?"треков":n%10===1?"трек":n%10>=2&&n%10<=4?"трека":"треков"}`:`${n} ${n===1?"track":"tracks"}`;
- const groups=[
-  {kind:"favorites",tab:"fav",title:t("lib.fav"),caption:count(fav.length),icon:"favorite",art:localCollectionArt(fav)},
-  {kind:"recent",tab:"rec",title:t("lib.rec"),caption:count(recent.length),icon:"history",art:localCollectionArt(recent)},
-  {kind:"playlists",tab:"pl",title:t("lib.pl"),caption:waveWord(`Плейлисты: ${PLAYLISTS.length}`,`Playlists: ${PLAYLISTS.length}`),icon:"queue_music",art:localCollectionArt(PLAYLISTS.flatMap(p=>p.tracks||[]))},
-  {kind:"local",tab:"loc",title:t("lib.loc"),caption:count(local.length),icon:"folder_open",art:localCollectionArt(local)}
- ];
- const signature=JSON.stringify(groups);if(signature===collectionsSignature)return;
- const active=document.activeElement?.closest<HTMLElement>("[data-collection-tab]")?.dataset.collectionTab;
+ const mixes=ownWave.collections();
+ const groups=mixes.map(mix=>({id:mix.id,...collectionInfo(mix.id),caption:collectionCount(mix),
+  art:localCollectionArt(mix.playable.map(x=>x.track))}));
+ const layout=$("focus-collections-layout");if(layout)layout.hidden=!groups.length;
+ grid.classList.toggle("focus-collections-empty",!groups.length);
+ const signature=JSON.stringify([LANG,groups]);if(signature===collectionsSignature)return;
+ const active=document.activeElement?.closest<HTMLElement>("[data-personal-collection]")?.dataset.personalCollection;
  collectionsSignature=signature;
- grid.innerHTML=groups.map(g=>`<button type="button" class="focus-collection-card" data-kind="${g.kind}" data-collection-tab="${g.tab}"><span class="focus-collection-cover focus-collection-art" data-art-count="${g.art.length}">${ICON(g.icon,30)}${g.art.length?`<span class="focus-collection-mosaic">${g.art.map(url=>img(url)).join("")}</span>`:""}</span><span class="focus-collection-copy"><b>${esc(g.title)}</b><small>${esc(g.caption)}</small></span></button>`).join("");
- if(active)grid.querySelector<HTMLElement>(`[data-collection-tab="${active}"]`)?.focus({preventScroll:true});
+ grid.innerHTML=groups.length?groups.map(g=>`<button type="button" class="focus-collection-card" data-kind="${g.id}" data-personal-collection="${g.id}" title="${esc(g.desc)}"><span class="focus-collection-cover focus-collection-art" data-art-count="${g.art.length}">${ICON(g.icon,30)}${g.art.length?`<span class="focus-collection-mosaic">${g.art.map(url=>img(url)).join("")}</span>`:""}</span><span class="focus-collection-copy"><b>${esc(g.title)}</b><small>${esc(g.caption)}</small></span></button>`).join(""):`<div class="focus-personal-empty"><b>${esc(waveWord("Ваши подборки появятся здесь","Your mixes will appear here"))}</b><p>${esc(waveWord("Сохраняйте треки и плейлисты. Meowave подберёт музыку по вашей медиатеке и истории.","Save tracks and playlists. Meowave will make mixes from your library and history."))}</p><button type="button" class="btn" data-personal-library>${esc(waveWord("Медиатека","Library"))}</button></div>`;
+ if(active)grid.querySelector<HTMLElement>(`[data-personal-collection="${active}"]`)?.focus({preventScroll:true});
 }
 
 /* Optional provider collection disclosure: no wheel/touch interception,
@@ -810,9 +826,9 @@ function hsInit(){
  button.addEventListener("click",()=>hsSet(!HS.open));
  grid.addEventListener("click",e=>{
   if(!(e.target instanceof Element))return;
-  const tab=e.target.closest<HTMLElement>("[data-collection-tab]")?.dataset.collectionTab;
-  if(!tab||!["fav","rec","loc","pl"].includes(tab))return;
-  showLibTab(tab);
+  if(e.target.closest("[data-personal-library]")){go("library");return}
+  const id=e.target.closest<HTMLElement>("[data-personal-collection]")?.dataset.personalCollection;
+  if(id)void openPersonalCollection(id as CollectionId);
  });
  /* Broken artwork falls back to the original collection icon. */
  for(const id of ["hs-body","dcbody","focus-collections-grid"])$(id)?.addEventListener("error",e=>{
@@ -838,12 +854,56 @@ function dcBack(){
  dcRender();const v=$("v-discover");if(v)v.scrollTop=0}
 function dcRender(){
  const st=dcTop(),body=$("dcbody");if(!st||!body)return;
- body.innerHTML=st.type==="artist"?artistHTML(st):colHTML(st);
+ body.innerHTML=st.type==="artist"?artistHTML(st):st.type==="personal"?personalHTML(st):colHTML(st);
  icons()}
 const backBtn=()=>`<button class="btn dc-back" data-dcback>${ICON("arrow_back",16)}<span>${esc(t("dv.back"))}</span></button>`;
 const loadingBox=()=>`<div class="hs-state is-load">${ICON("progress_activity",22)}<span>${esc(t("dv.load"))}</span></div>`;
 const errBox=(msg:string)=>stateBox("error",t("dv.err"),msg,`<span class="hs-state-act"><button class="btn" data-dcretry>${ICON("refresh",16)}<span>${esc(t("hs.retry"))}</span></button></span>`);
 const sec=(title:string,inner:string,nav?:boolean)=>`<section class="dc-sec hs-shelf"><div class="hs-head"><h3>${esc(title)}</h3>${nav?`<span class="hs-nav"><button class="ic sm" data-hsscroll="-1" aria-label="prev">${ICON("chevron_left",18)}</button><button class="ic sm" data-hsscroll="1" aria-label="next">${ICON("chevron_right",18)}</button></span>`:""}</div>${inner}</section>`;
+async function openPersonalCollection(id:CollectionId){
+ const existing=ownWave.collections().find(x=>x.id===id);if(!existing)return;
+ const st:DcPersonalPage={type:"personal",id,mix:existing,key:"x:personal:"+id};
+ dcGo(st);
+ // Only already-imported native paths are checked, on explicit page entry.
+ // No network request or provider method is used to populate the page.
+ await ownWave.refreshCollectionPaths();
+ if(dcTop()===st&&S.view==="discover"){
+  st.mix=ownWave.collections().find(x=>x.id===id)||{id,playable:[],metadata:[]};
+  dcRender()
+ }
+}
+function personalHTML(st:DcPersonalPage){
+ const {mix,id}=st,info=collectionInfo(id);
+ const covers=localCollectionArt(mix.playable.map(x=>x.track));
+ const art=covers[0]||"";
+ const rows=mix.playable.map((x,i)=>{
+  const tr=x.track,cover=window.MWLocalArt?.get(tr);
+  return `<button type="button" class="focus-personal-row" data-personal-play="${i}"><span class="focus-personal-art">${cover?.startsWith("blob:")?img(cover):ICON("music_note",21)}</span><span class="focus-personal-copy"><b>${esc(tr.t||"—")}</b><small>${esc(tr.a||"—")}</small></span>${ICON("play_arrow",19)}</button>`
+ }).join("");
+ const metadata=mix.metadata.map(x=>`<div class="focus-personal-row focus-personal-listed"><span class="focus-personal-art">${ICON("music_note",21)}</span><span class="focus-personal-copy"><b>${esc(x.track.t||"—")}</b><small>${esc(x.track.a||"—")} · ${esc(svc(x.track.s).name||x.track.s||"")}</small></span>${ICON("block",17)}</div>`).join("");
+ return `<header class="dc-head">${backBtn()}<div class="dc-head-in"><span class="dc-cover">${ICON(info.icon,44)}${img(art)}</span><div class="dc-meta"><small class="dc-kind">Meowave</small><h1>${esc(info.title)}</h1><p>${esc(info.desc)}</p><span class="dc-count" data-pc-count>${esc(collectionCount(mix))}</span>${rows?`<div class="dc-actions"><button type="button" class="primary" data-personal-all>${ICON("play_arrow",18)}<span>${esc(waveWord("Слушать доступные","Play available"))}</span></button></div>`:""}</div></div></header>
+  <div class="focus-personal-detail">${rows?`<h3>${esc(waveWord("Доступно для воспроизведения","Available to play"))}</h3>${rows}`:""}
+  ${metadata?`<h3>${esc(waveWord("Только список треков","Saved metadata only"))}</h3><p>${esc(waveWord("Это сохранённые названия. Подключение для воспроизведения пока недоступно.","These are saved track details. Playback is not available."))}</p>${metadata}`:""}
+  ${!metadata&&!rows?stateBox("inbox",waveWord("Подборка пока пуста","This mix is empty")):""}</div>`;
+}
+async function personalPlay(index:number){
+ const st=dcTop();if(!st||st.type!=="personal")return;
+ const first=st.mix.playable[index];if(!first)return;
+ const current=S.current;
+ await ownWave.refreshCollectionPaths();
+ if(dcTop()!==st||S.view!=="discover"||current!==S.current)return;
+ const ready=new Map<string,MwTrack>(ownWave.choices().filter(x=>x.ready&&!x.disliked&&playOn(x.track.s)).map(x=>[waveKey(x),x.track] as const));
+ const tracks:MwTrack[]=[];for(const x of st.mix.playable){const tr=ready.get(waveKey(x));if(tr)tracks.push(tr)}
+ if(!tracks.some(x=>sameTrack(x,first.track))){
+  toast(waveWord("Трек больше недоступен","Track is no longer available"));
+  st.mix=ownWave.collections().find(x=>x.id===st.id)||{id:st.id,playable:[],metadata:[]};dcRender();return;
+ }
+ // Only the verified subset enters the ordinary local queue/context.
+ // Metadata-only rows have no playback handler and never enter XLISTS.
+ xlistSet(st.key,collectionInfo(st.id).title,tracks);
+ await setTrack(ready.get(waveKey(first))!,true,false,st.key);
+}
+
 async function openCollection(c:MwCard|null|undefined){
  if(!c)return;
  const st:DcColPage={type:"col",c,data:null,err:null,key:`x:col:${c.s}:${c.kind}:${c.id}`};
@@ -990,7 +1050,7 @@ function dcFollow(btn:Element){
  const s=btn.querySelector("span:last-child");if(s)s.textContent=t(on?"dv.following":"dv.follow");
  waveHint()}
 function dcRetry(){
- const st=dcTop();if(!st)return;
+ const st=dcTop();if(!st||st.type==="personal")return;
  st.err=null;st.data=null;dcRender();
  (st.type==="artist"?artistLoad(st):colLoad(st))}
 
@@ -1132,6 +1192,8 @@ document.addEventListener("click",e=>{
   return}
  const tab=tg.closest<HTMLElement>("[data-hstab]");if(tab){hsTab(tab.dataset.hstab);return}
  if(tg.closest("[data-hsretry]")){hsLoad(HS.svc,true);return}
+ if(tg.closest("[data-personal-all]")){void personalPlay(0);return}
+ const personal=tg.closest<HTMLElement>("[data-personal-play]");if(personal){void personalPlay(Number(personal.dataset.personalPlay));return}
  if(tg.closest("[data-dcback]")){dcBack();return}
  if(tg.closest("[data-dcplay]")){dcPlay(false);return}
  if(tg.closest("[data-dcshuffle]")){dcPlay(true);return}
@@ -1181,11 +1243,10 @@ function init(){
  /* While the wave plays, the hero's main button pauses it rather than
     building a new one from scratch. */
  const st=$("start");if(st)st.onclick=()=>{
-  const cfg=ownWave.settings();
-  if(cfg.mode==="service"||!cfg.sources.includes("local")){tuneSet(true);return}
+  if(!ownWave.modeAvailable()){tuneSet(true);return}
   if(ownWave.isExhausted()){void ownWave.start();return}
   if(waveLive()){toggle();return}
-  if(ownWave.modeAvailable())void ownWave.start();else $("pulse-add-files")?.click()
+  void ownWave.start()
  };
  /* Ready before the user pulls the sheet up. */
  setTimeout(refreshAll,1600);

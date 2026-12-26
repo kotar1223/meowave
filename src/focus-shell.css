@@ -1,0 +1,295 @@
+/* Desktop geometry depends on the window, not the existence of a mouse or
+   a particular DPR. Phone/Android remains on its own shell. */
+#focus-side-toggle[hidden],#focus-side-resize[hidden],#focus-desktop-aside[hidden]{display:none!important}
+html:not([data-mobile]) #app {
+  --focus-panel-size:282px;
+  --focus-reading:rgba(13,13,16,.82);
+  --focus-chrome:#19191b;
+  --focus-top-height:64px;
+}
+html:not([data-mobile])[data-theme=light] #app {
+  --focus-reading:rgba(248,248,250,.89);
+  --focus-chrome:#f4f4f6;
+}
+@supports (color:color-mix(in srgb,black,transparent)){
+  html:not([data-mobile]) #app{
+    --focus-reading:color-mix(in srgb,var(--bg) 82%,transparent);
+    --focus-chrome:color-mix(in srgb,var(--bg) 88%,var(--surf));
+  }
+  html:not([data-mobile])[data-theme=light] #app{
+    --focus-reading:color-mix(in srgb,var(--bg) 89%,transparent);
+    --focus-chrome:color-mix(in srgb,var(--bg) 93%,var(--surf));
+  }
+}
+/* The moving cover/physics/wallpaper remains live behind the reading layer;
+   dark text on light covers and light text on bright covers both keep their
+   chosen theme instead of relying on the picture's current brightness. */
+html:not([data-mobile]) #app>.main {
+  background:var(--focus-reading);
+  isolation:isolate;
+}
+html:not([data-mobile]) #app>.rail.pane,
+html:not([data-mobile]) #app>footer.bar {
+  background:var(--focus-chrome);
+}
+html:not([data-mobile])[data-theme=dark][data-coverbg=on]:not([data-wall]) #app>.main{
+  text-shadow:none;
+}
+/* Real desktop panel shared by ordinary routes, including More/profile.
+   Overlay on small desktops so the reader can still use the full view area. */
+html:not([data-mobile]) #app[data-focus-panel]>.main>.views{margin-inline-end:0}
+html:not([data-mobile]) #app[data-focus-panel=inline]>.main>.views{margin-inline-end:var(--focus-panel-size)}
+html:not([data-mobile]) #app:is([data-focus-panel=inline],[data-focus-panel=overlay])>.main>#focus-desktop-aside{
+  display:block;position:absolute;inset:auto 0 0 auto;top:var(--focus-top-height);width:var(--focus-panel-size);
+  max-width:100%;min-width:0;min-height:0;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  padding:12px 14px 16px;box-sizing:border-box;
+  background:var(--bg);background:var(--focus-chrome);
+  border-inline-start:1px solid var(--line-2);z-index:11;
+  color:var(--text);text-shadow:none;
+}
+html:not([data-mobile]) #app[data-focus-panel=overlay]>.main>#focus-desktop-aside{
+  box-shadow:-12px 0 32px rgb(0 0 0/.18);
+}
+html:not([data-mobile]) #app>#rail{min-height:0}
+html:not([data-mobile]) #focus-desktop-aside .focus-side-cover{
+  max-width:min(100%,360px);
+}
+html:not([data-mobile]) #focus-desktop-aside .focus-side-content{min-width:0}
+html:not([data-mobile]) #focus-side-resize:not([hidden]){
+  position:absolute;z-index:13;top:var(--focus-top-height);bottom:0;
+  inset-inline-end:calc(var(--focus-panel-size) - 6px);
+  width:12px;cursor:col-resize;touch-action:none;user-select:none;outline-offset:-3px;
+  background:transparent;
+}
+html:not([data-mobile]) #focus-side-resize:not([hidden])::before{
+  content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;
+  background:transparent;transition:background .12s;
+}
+html:not([data-mobile]) #focus-side-resize:is(:hover,:focus-visible)::before,
+html:not([data-mobile]) #app[data-focus-panel-dragging=true] #focus-side-resize::before{
+  background:var(--accent);
+}
+html:not([data-mobile]) #app[data-focus-panel-dragging=true]{cursor:col-resize;user-select:none}
+html:not([data-mobile]) #focus-side-toggle:not([hidden])[aria-pressed=true]{
+  background:var(--surf-2);color:var(--text);
+  box-shadow:inset 0 0 0 1px var(--line-2);
+}
+html:not([data-mobile]) #app>footer.bar .right #focus-side-toggle{flex:none}
+html:not([data-mobile]) #app>footer.bar .right {gap:5px}
+html:not([data-mobile]) #app>footer.bar .right button{flex:none}
+html:not([data-mobile]) #app>footer.bar .right input{flex:0 1 auto}
+html:not([data-mobile]) #app>footer.bar #np .npacts {gap:2px}
+html:not([data-mobile]) #app>footer.bar #np .art{flex:none}
+html:not([data-mobile]) #app>footer.bar #np .meta{flex:1;min-width:0}
+html:not([data-mobile]) #app>footer.bar #np :is(.meta b,.meta span){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not([data-mobile]) #app>footer.bar{grid-template-columns:minmax(0,1fr) minmax(205px,1.15fr) minmax(250px,1fr)}
+@media(max-width:1100px){
+  html:not([data-mobile]) #app>footer.bar{gap:2px 9px;padding-inline:12px}
+  html:not([data-mobile]) #app>footer.bar .right{gap:3px}
+  html:not([data-mobile]) #app>footer.bar #np .npic{display:none}
+}
+@media(max-width:820px){
+  /* The legacy stylesheet used 821px and 700px as if they were platform
+     detection. Restore the same desktop rail/top/transport on scaled Linux,
+     Windows and macOS and also on an ordinary resized desktop browser. */
+  html:not([data-mobile]) #app{
+    --focus-rail-width:78px;--focus-top-height:56px;
+    grid-template-columns:var(--focus-rail-width) minmax(0,1fr);
+    grid-template-areas:"rail main" "bar bar";grid-template-rows:minmax(0,1fr) auto;
+    gap:0;padding:var(--tb) 0 0;min-width:0;
+  }
+  html:not([data-mobile]) #app::before{content:none}
+  html:not([data-mobile]) #app>.main{min-width:0;padding:0;border-radius:0;box-shadow:none}
+  html:not([data-mobile]) #app>.rail.pane{
+    width:auto;height:auto;min-height:0;min-width:0;padding:9px 5px;
+    display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;
+    gap:6px;border:0;border-inline-end:1px solid var(--line);border-radius:0;
+    overflow:auto;box-shadow:none;backdrop-filter:none;
+  }
+  html:not([data-mobile]) #rail>.mark{display:flex;justify-content:center;align-items:center;margin:3px 0 9px;min-height:34px}
+  html:not([data-mobile]) #rail>.mark .rail-logo{width:30px;height:30px;border-radius:8px}
+  html:not([data-mobile]) #rail>.mark::after{content:none}
+  html:not([data-mobile]) #rail .rail-group{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;height:auto;gap:4px;padding:0}
+  html:not([data-mobile]) #rail .rail-group-extra{display:none!important}
+  html:not([data-mobile]) #rail #nav-more-btn{display:flex!important}
+  html:not([data-mobile]) #rail .navbtn{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    width:100%;min-width:0;min-height:52px;flex:none;padding:4px 2px;gap:2px;color:var(--mute);
+    font-size:.69rem;border-radius:8px;line-height:1.16;text-align:center;
+  }
+  html:not([data-mobile]) #rail .navbtn>span[data-i18n]{font-size:.69rem;line-height:1.15;white-space:nowrap}
+  html:not([data-mobile]) #rail .navbtn .nav-icon-box{width:30px;height:25px;border-radius:0;background:none;box-shadow:none;color:inherit}
+  html:not([data-mobile]) #rail .navbtn .nav-icon-box .material-symbols-rounded{font-size:21px!important;color:inherit!important}
+  html:not([data-mobile]) #rail .navbtn[aria-current=true]{background:var(--surf-2)!important;color:var(--text)}
+  html:not([data-mobile]) #rail::before{display:none!important}
+  html:not([data-mobile]) #rail .navbtn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  html:not([data-mobile]) #app>.main>.top{
+    height:var(--focus-top-height);min-height:var(--focus-top-height);flex:none;
+    display:flex;flex-wrap:nowrap;align-items:center;gap:8px;
+    margin:0;padding:0 12px;border-bottom:1px solid var(--line);z-index:14;
+  }
+  html:not([data-mobile]) #app>.main>.top>.search{
+    height:38px;min-height:38px;max-width:360px;flex:0 1 360px;width:auto;min-width:0;
+    box-shadow:none;border-radius:9px;padding:0 8px;background:var(--surf);border-color:var(--line);
+  }
+  html:not([data-mobile]) #app>.main>.top>.search .search-leading-icon{width:27px}
+  html:not([data-mobile]) #app>.main>.top>#srv-dd-wrap{
+    flex:none;height:auto;order:0;margin-inline-start:0;padding:0;background:none;
+  }
+  html:not([data-mobile])[data-view=home] #srv-dd-wrap{display:none}
+  html:not([data-mobile]) #app>.main>.top #focus-comm-trigger-host{margin-inline-start:auto;flex:none}
+  html:not([data-mobile]) #app>.main>.top #focus-comm-open{width:38px;height:38px;min-height:38px;border-radius:8px}
+  html:not([data-mobile]) #app>.main>.top #srv-dd-btn{min-height:38px;height:38px;border-radius:8px;max-width:128px}
+  html:not([data-mobile]) #app>.main .views>.view:not(#v-home){padding-inline:13px}
+  html:not([data-mobile]) #app>footer.bar{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:44px 38px 17px;
+    gap:3px 10px;align-items:center;margin:0;padding:7px 12px;
+    border:0;border-top:1px solid var(--line-2);border-radius:0;box-shadow:none;backdrop-filter:none;min-width:0;
+  }
+  html:not([data-mobile]) #app>footer.bar .barmain{display:contents}
+  html:not([data-mobile]) #app>footer.bar #np{grid-area:1/1/2/2;min-width:0;gap:8px}
+  html:not([data-mobile]) #app>footer.bar #np .art{width:40px;height:40px;border-radius:7px}
+  html:not([data-mobile]) #app>footer.bar .right{display:flex;grid-area:1/2/2/3;min-width:0;gap:3px;justify-content:flex-end}
+  html:not([data-mobile]) #app>footer.bar .right :is(.ic,.eqbtn){width:32px;height:34px;min-width:32px;padding:0}
+  html:not([data-mobile]) #app>footer.bar .right input[type=range]{width:clamp(35px,8vw,72px);min-width:30px}
+  html:not([data-mobile]) #app>footer.bar .ctrls{grid-area:2/1/3/3;display:flex;justify-content:center;gap:12px}
+  html:not([data-mobile]) #app>footer.bar .ctrls .ic{width:35px;height:35px}
+  html:not([data-mobile]) #app>footer.bar .ctrls :is(#shuffle,#repeat){display:grid!important}
+  html:not([data-mobile]) #app>footer.bar #play{width:38px;height:38px;border-radius:50%}
+  html:not([data-mobile]) #app>footer.bar #seek{grid-area:3/1/4/3;width:min(100%,560px);max-width:560px;height:17px;padding:0;margin:auto;gap:7px}
+}
+@media(max-width:700px){
+  /* Never hide native window controls on the basis of DIP width. */
+  html[data-shell=tauri]:not([data-mobile]):not([data-fullscreen=true]){--tb:34px!important}
+  html[data-shell=tauri]:not([data-mobile]) .titlebar{display:flex!important}
+  html[data-shell=tauri]:not([data-mobile]) .titlebar .tb-btns{display:flex}
+}
+@media(max-width:600px){
+  html:not([data-mobile]) #app{--focus-rail-width:66px}
+  html:not([data-mobile]) #rail .navbtn{min-height:49px}
+  html:not([data-mobile]) #app>footer.bar #np .npacts{display:none}
+  html:not([data-mobile]) #app>footer.bar .right :is(.ic,.eqbtn){width:30px;min-width:30px}
+  html:not([data-mobile]) #app>footer.bar .right{gap:2px}
+}
+
+@media(max-width:820px){
+  html:not([data-mobile]) #v-home .pulse-home-scroll {padding:10px 12px 20px}
+  html:not([data-mobile]) #v-home #hero .pulse-home-heading {min-height:33px;margin-bottom:4px}
+  html:not([data-mobile]) #v-home #hero .pulse-home-heading h2{font-size:1.16rem}
+  html:not([data-mobile]) #v-home #hero .mw-pulse-card{
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"signal" "copy" "actions";grid-template-rows:auto auto auto;
+    min-height:0;padding:0 0 9px;gap:6px;max-width:100%;
+  }
+  html:not([data-mobile]) #v-home #hero .mw-pulse-card>.mw-pulse-art,
+  html:not([data-mobile]) #v-home #hero .mw-pulse-card>.mw-pulse-art[data-variant=ribbon]{
+    min-height:94px;height:clamp(94px,21vh,160px);max-height:160px;
+  }
+  html:not([data-mobile]) #v-home #hero .pulse-hero-copy{align-self:start;padding:0;max-width:100%}
+  html:not([data-mobile]) #v-home #hero .pulse-hero-copy h1{font-size:clamp(1.35rem,3.8vw,1.8rem);line-height:1.14}
+  html:not([data-mobile]) #v-home #hero .pulse-hero-copy p{font-size:.82rem}
+  html:not([data-mobile]) #v-home #hero .row2{margin:4px 0 0}
+  html:not([data-mobile]) #v-home #hero .row2 :is(#start,#wv-tune){min-height:40px}
+  html:not([data-mobile]) #v-home #focus-collections {margin-top:11px}
+  html:not([data-mobile]) #v-home .focus-collections-head h2{font-size:1.2rem}
+  html:not([data-mobile]) #v-home .focus-collections-grid{gap:9px}
+}
+/* A filled transport action, with the opposite-contrast glyph in either theme. */
+html:not([data-mobile]) #app>footer.bar #play {
+  color:var(--bg);background:var(--text);border-radius:50%;border:0;
+}
+html:not([data-mobile]) #app>footer.bar #play .material-symbols-rounded {
+  font-variation-settings:"FILL" 1,"wght" 550,"GRAD" 0,"opsz" 24;
+}
+html:not([data-mobile]) #app>footer.bar #play:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#focus-desktop-settings-host[hidden] {display:none!important}
+html:not([data-mobile]) #rail>#focus-desktop-settings-host:not([hidden]) {display:block;margin-top:auto;flex:none;width:100%}
+html:not([data-mobile]) #rail .rail-settings[aria-current=true] {background:var(--surf-2)!important;color:var(--text)}
+html:not([data-mobile]) #focus-comm-trigger-host {gap:6px}
+html:not([data-mobile]) #focus-comm-trigger-host #focus-people-open {
+  width:43px;height:43px;min-height:43px;border-radius:10px;
+}
+@media(max-width:820px) {
+  html:not([data-mobile]) #focus-comm-trigger-host {gap:4px}
+  html:not([data-mobile]) #focus-comm-trigger-host #focus-people-open {width:38px;height:38px;min-height:38px;border-radius:8px}
+}
+/* At short desktop heights keep Settings pinned and scroll the destinations
+   rather than losing the bottom action below the window edge. */
+html:not([data-mobile]) #rail[data-focus-react=true]>.rail-group-main{
+  flex:0 1 auto;min-height:0;
+}
+@media(max-height:520px) {
+  html:not([data-mobile]) #app>#rail[data-focus-react=true] {overflow:hidden}
+  html:not([data-mobile]) #rail[data-focus-react=true]>.rail-group-main{overflow-y:auto;scrollbar-width:thin}
+  html:not([data-mobile]) #rail[data-focus-react=true]>.mark{flex:none}
+  html:not([data-mobile]) #rail[data-focus-react=true]::before{display:none!important}
+  html:not([data-mobile]) #rail[data-focus-react=true] .navbtn[aria-current=true]{background:var(--surf-2)!important;color:var(--text)}
+}
+/* One lowercase app name in the desktop window chrome, not two wordmarks. */
+html:not([data-mobile]) #app>#rail>.mark::after{content:none!important}
+html:not([data-mobile]) #rail .focus-desktop-wordmark{display:none!important}
+html:not([data-mobile]) .titlebar .tb-brand b{text-transform:none;letter-spacing:.025em}
+/* Short desktop windows are still a listening instrument, not an album image
+   filling the whole right rail. Keep the current title, actions and next-up
+   heading above the fold; only the list itself needs scrolling. */
+@media(max-height:700px) {
+  html:not([data-mobile]) #app:is([data-focus-panel=inline],[data-focus-panel=overlay])>.main>#focus-desktop-aside {
+    padding:9px 10px 12px;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content[data-current=true]{
+    display:grid;grid-template-columns:clamp(60px,38%,142px) minmax(0,1fr);align-content:start;align-items:start;gap:6px 9px;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content[data-current=true] > :is(.focus-side-head,.focus-side-separator,.focus-side-queue,.focus-side-empty-queue){
+    grid-column:1/-1;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content>.focus-side-head{
+    min-height:30px;margin:0;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content>.focus-side-head button{
+    min-height:30px;height:30px;min-width:30px;border-radius:6px;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content[data-current=true]>.focus-side-cover{
+    grid-column:1;grid-row:2/4;max-width:142px;width:100%;min-width:0;margin:0;
+    align-self:start;border-radius:7px;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content[data-current=true]>.focus-side-meta{
+    grid-column:2;grid-row:2;margin:0;min-width:0;gap:3px;align-items:flex-start;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-current-copy strong{font-size:.91rem;line-height:1.24}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-current-copy p{font-size:.74rem;line-height:1.23;margin:4px 0 0}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-like {width:32px;min-width:32px;height:32px;min-height:32px;border-radius:6px}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content[data-current=true]>.focus-side-source{
+    grid-column:2;grid-row:3;align-self:start;flex-wrap:wrap;gap:3px;margin:0;font-size:.68rem;line-height:1.2;overflow-wrap:anywhere;min-width:0;
+  }
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-separator{margin:2px 0}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-empty{padding:9px;gap:6px;margin:6px 0}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-empty-mark{width:32px;height:32px}
+}
+@media(max-height:400px) {
+  html:not([data-mobile]) #app:is([data-focus-panel=inline],[data-focus-panel=overlay])>.main>#focus-desktop-aside{padding:4px 7px 7px}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content[data-current=true]{grid-template-columns:54px minmax(0,1fr);gap:3px 6px}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content>.focus-side-head{min-height:27px}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-content>.focus-side-head button{height:27px;min-height:27px}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-current-copy strong{font-size:.81rem;line-height:1.19;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-current-copy p{font-size:.67rem;line-height:1.19;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-like {height:28px;min-height:28px;width:28px;min-width:28px}
+  html:not([data-mobile]) #focus-desktop-aside .focus-side-separator{margin:1px 0}
+}
+/* The compact desktop More route retains the same single-column editorial
+   rows as the full-sized desktop, rather than wrapping legacy inline buttons. */
+@media(max-width:1100px){
+  html:not([data-mobile]) #v-more .focus-more-page{width:min(760px,100%);min-width:0;margin:0 auto 16px}
+  html:not([data-mobile]) #v-more .focus-more-list{display:flex;flex-direction:column;gap:0;min-width:0}
+  html:not([data-mobile]) #v-more .focus-more-row{
+    display:flex;align-items:center;text-align:start;width:100%;min-width:0;min-height:54px;
+    gap:10px;padding:8px 5px;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);
+  }
+  html:not([data-mobile]) #v-more .focus-more-row:hover{background:var(--surf)}
+  html:not([data-mobile]) #v-more .focus-more-row>.focus-more-copy{flex:1;min-width:0}
+  html:not([data-mobile]) #v-more .focus-more-row .focus-more-copy strong{display:block;font-size:.96rem;line-height:1.24;overflow-wrap:anywhere}
+  html:not([data-mobile]) #v-more .focus-more-row .focus-more-copy small{display:block;font-size:.78rem;line-height:1.26;margin-top:3px;color:var(--mute);overflow-wrap:anywhere}
+  html:not([data-mobile]) #v-more .focus-more-row>.material-symbols-rounded{font-size:21px;flex:none;color:var(--mute)}
+  html:not([data-mobile]) #v-more .focus-more-heading{margin:0 0 16px}
+  html:not([data-mobile]) #v-more .focus-more-heading h1{font-size:1.75rem;line-height:1.15;letter-spacing:-.04em}
+  html:not([data-mobile]) #v-more .focus-more-section-title{font-size:.82rem;font-weight:650;letter-spacing:.045em;color:var(--mute);margin:14px 0 5px}
+}

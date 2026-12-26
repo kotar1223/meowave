@@ -203,3 +203,37 @@ test("cross-source recent copies share cooldown and malformed nulls are skipped"
   assert.deepEqual(ids(result),["other"]);
   assert.equal(result.filtered.invalid,2);
 });
+
+test("personal mixes rank saved taste with strict separation of sound and metadata", async () => {
+  const {makePersonalCollections}=await import("../src/ts/wave-engine.ts");
+  const now=100*86400000;
+  const localFavorite=tr("fav","Studio A",{favorite:true,title:"One"});
+  const remoteDuplicate=tr("dup","Studio A",{source:"saved",title:"One",duration:181,favorite:true,ready:false});
+  const metadata=tr("m","Studio B",{source:"saved",favorite:true,ready:true});
+  const old=tr("old","Studio B",{lastSelected:now-8*86400000});
+  const hidden=tr("hidden","Studio B",{disliked:true});
+  const match=tr("match","Studio A");
+  const unfamiliar=tr("fresh","Studio D");
+  const unavailable=tr("gone","Studio E",{ready:false});
+  const records=[localFavorite,remoteDuplicate,metadata,old,hidden,match,unfamiliar,unavailable];
+  const sources=[source("local"),source("saved","metadata-only")];
+  const feedback=emptyWaveFeedback();
+  const a=makePersonalCollections(records,sources,feedback,now);
+  const b=makePersonalCollections(records,sources,feedback,now);
+  assert.deepEqual(a,b);
+  const repeat=a.find(x=>x.id==="repeat");
+  assert.deepEqual(repeat.playable.map(x=>x.id),["fav"]);
+  assert.deepEqual(repeat.metadata.map(x=>x.id),["m"]);
+  assert.deepEqual(a.find(x=>x.id==="rediscover").playable.map(x=>x.id),["old"]);
+  assert.ok(a.find(x=>x.id==="taste").playable.some(x=>x.id==="match"));
+  const discover=a.find(x=>x.id==="discover");
+  assert.ok(discover.playable.some(x=>x.id==="fresh"));
+  assert.ok(discover.metadata.some(x=>x.id==="gone"));
+  for(const mix of a){
+    const all=[...mix.playable,...mix.metadata];
+    assert.ok(!all.some(x=>x.id==="hidden")&&all.length<=24);
+    assert.ok(mix.playable.every(x=>x.source==="local"&&x.ready));
+    assert.ok(all.every((x,i)=>all.slice(i+1).every(y=>!sameRecording(x,y))));
+  }
+  assert.deepEqual(makePersonalCollections([],sources,feedback,now),[]);
+});

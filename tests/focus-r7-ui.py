@@ -45,19 +45,21 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         p.goto('https://'+host+('/?mobile=1' if mobile else '/?mobile=0'));p.wait_for_selector('html[data-focus-ready=true]',state='attached')
         for _ in range(5):p.locator('#obnext').click()
         p.wait_for_selector('#ob',state='hidden');current_style(p,'ribbon')
-        assert p.locator('#hero .mw-pulse-svg').count()==1 and p.locator('#hero .mw-ribbon-face').count()==3
-        assert p.locator('#hero .mw-ribbon-face').first.evaluate("e=>getComputedStyle(e).fill!=='none' && e.getBBox().width>300")
+        assert p.locator('#hero .mw-pulse-svg').count()==1 and p.locator('#hero .mw-pulse-drift path[fill=none]').count()==16
+        assert p.locator('#hero .mw-pulse-drift path').first.evaluate("e=>getComputedStyle(e).fill==='none' && e.getBBox().width>300")
         assert p.locator('#hero .mw-pulse-art').get_attribute('data-energy')=='0.000'
         rect(p,'#start',w,h);rect(p,'#wv-tune',w,h)
         image(p,f'{w}-idle')
-        # Toggling real layout never changes the number or identity of actual
-        # library destinations. Both render square artwork and preserve Routes.
+        # Toggling layout preserves personalized collections. Seed a saved
+        # reference; there is no remote request or falsely playable item.
+        p.evaluate("TRACKS.push({s:'sp',id:'qa-mix',t:'Saved reference QA',a:'Studio',fav:true,d:120,mode:'remote'});renderWaveHint()")
+        p.wait_for_selector('[data-personal-collection=repeat]')
         expected='compact' if mobile else 'grid';alternate='grid' if mobile else 'compact'
         a=layout(p,expected);p.locator('#focus-collections-layout').click();b=layout(p,alternate)
         assert (b>a*1.30 if mobile else b<a),[a,b]
-        assert p.locator('#focus-collections-grid [data-collection-tab]').evaluate_all('es=>es.map(e=>e.dataset.collectionTab)')==['fav','rec','pl','loc']
+        assert p.locator('#focus-collections-grid [data-collection-tab]').count()==0
         image(p,f'{w}-{alternate}')
-        p.locator('[data-collection-tab=fav]').click();p.wait_for_function("S.view==='library'&&S.tab==='fav'")
+        p.locator('[data-personal-collection=repeat]').click();p.wait_for_function("S.view==='discover'");assert p.locator('[data-personal-all]').count()==0
         p.locator('[data-nav=home]').click();layout(p,alternate)
         p.locator('#focus-collections-layout').focus();p.keyboard.press('Space');layout(p,expected)
         # Settings sheet remains actual nested appearance; three explicit
@@ -67,8 +69,8 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         for style in ['impulse','lines','ribbon']:
             pick=p.locator('[data-pulse-style='+style+']');pick.scroll_into_view_if_needed();rect(p,'[data-pulse-style='+style+']',w,h)
             pick.click();current_style(p,style);assert pick.get_attribute('aria-pressed')=='true' and p.locator('#hero .mw-pulse-svg').count()==1
-            if style=='ribbon':assert p.locator('#hero .mw-ribbon-face').count()==3
-            else:assert p.locator('#hero .mw-ribbon-face').count()==0
+            if style=='ribbon':assert p.locator('#hero .mw-pulse-drift path[fill=none]').count()==16
+            else:assert p.locator('#hero .mw-pulse-drift path[fill=none]').count()>16
         p.keyboard.press('Escape');p.wait_for_function("document.querySelector('#pulse-wave-settings-overlay').hidden&&document.activeElement?.id==='wave-look-open'")
         p.keyboard.press('Escape');p.wait_for_selector('#wvs',state='hidden');assert p.locator('#wv-tune').evaluate('e=>document.activeElement===e')
         # Persist an explicit legacy style and chosen layout through a restart.
@@ -76,10 +78,10 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         p.locator('#focus-collections-layout').click();layout(p,alternate);p.reload();p.wait_for_selector('html[data-focus-ready=true]',state='attached');current_style(p,'lines');layout(p,alternate)
         p.locator('#wv-tune').click();p.locator('#wave-look-open').click();p.locator('[data-pulse-style=ribbon]').click();p.locator('[data-pulse-color=artwork]').click();p.keyboard.press('Escape');p.keyboard.press('Escape');p.wait_for_selector('#wvs',state='hidden')
         # Real local art+files remain the source and actual mini button works.
-        p.locator('[data-collection-tab=loc]').click()
+        p.locator('[data-nav=library]').click();p.locator('#libtabs [data-tab=loc]').click()
         with p.expect_file_chooser() as picker:p.locator('#pulse-add-files').click()
         picker.value.set_files([str(Path(d)/f) for f in ['Diagnostic - Stripes.mp3','Diagnostic - Front.flac','v24.mp3']]);p.wait_for_function("TRACKS.filter(t=>t.s==='local').length===3 && TRACKS.filter(t=>t.s==='local').every(t=>MWLocalArt.get(t)?.startsWith('blob:'))")
-        p.locator('[data-nav=home]').click();p.locator('#start').click();p.wait_for_function("PLAYCTX.key==='wave'&&S.current?.s==='local'&&S.playing")
+        p.locator('[data-nav=home]').click();p.locator('#wv-tune').click();p.locator('#wave-source-local').set_checked(True);p.locator('#wvs-go').click();p.wait_for_function("PLAYCTX.key==='wave'&&S.current?.s==='local'&&S.playing")
         current_style(p,'ribbon');p.wait_for_function("Number(document.querySelector('[data-palette-count]')?.dataset.paletteCount)>=3")
         image(p,f'{w}-actual-wave')
         p.locator('#np-open' if mobile else '#expand').click();p.wait_for_selector('#fp[data-open=true]');image(p,f'{w}-player')

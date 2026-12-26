@@ -53,10 +53,10 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
 #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover)::after {
   box-shadow:inset 0 0 0 1px rgb(240 240 242/.05);
 }
-#v-home .focus-collection-card[data-kind=favorites] :is(.focus-collection-art,.focus-collection-cover) {
+#v-home .focus-collection-card[data-kind=repeat] :is(.focus-collection-art,.focus-collection-cover) {
   background:radial-gradient(ellipse at 30% 23%,#42444c,#27292f 32%,#18191e 74%);
 }
-#v-home .focus-collection-card[data-kind=favorites] :is(.focus-collection-art,.focus-collection-cover)::before {
+#v-home .focus-collection-card[data-kind=repeat] :is(.focus-collection-art,.focus-collection-cover)::before {
   opacity:.64;
   background:
     repeating-radial-gradient(ellipse at 30% 40%,transparent 0 9%,#bdbfc92b 9.5% 10.1%,transparent 10.7% 15%),
@@ -64,29 +64,29 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
   -webkit-mask-image:radial-gradient(ellipse at 51% 52%,transparent 0 14%,#000 29% 56%,transparent 85%);
   mask-image:radial-gradient(ellipse at 51% 52%,transparent 0 14%,#000 29% 56%,transparent 85%);
 }
-#v-home .focus-collection-card[data-kind=recent] :is(.focus-collection-art,.focus-collection-cover) {
+#v-home .focus-collection-card[data-kind=rediscover] :is(.focus-collection-art,.focus-collection-cover) {
   background:radial-gradient(ellipse at 70% 22%,#464953,#282a30 40%,#18191e 79%);
 }
-#v-home .focus-collection-card[data-kind=recent] :is(.focus-collection-art,.focus-collection-cover)::before {
+#v-home .focus-collection-card[data-kind=rediscover] :is(.focus-collection-art,.focus-collection-cover)::before {
   opacity:.74;
   background:repeating-conic-gradient(from 2deg at 50% 50%,transparent 0 8deg,#d9dce529 8.5deg 9deg,transparent 9.7deg 15deg),radial-gradient(circle,transparent 0 31%,#eceef52b 31.7% 32.2%,transparent 33% 44%,#eceef51a 44.6% 45.3%,transparent 46%);
   -webkit-mask-image:radial-gradient(circle,transparent 0 18%,#000 36% 52%,transparent 74%);
   mask-image:radial-gradient(circle,transparent 0 18%,#000 36% 52%,transparent 74%);
 }
-#v-home .focus-collection-card[data-kind=local] :is(.focus-collection-art,.focus-collection-cover) {
+#v-home .focus-collection-card[data-kind=discover] :is(.focus-collection-art,.focus-collection-cover) {
   background:linear-gradient(148deg,#464950,#282a31 46%,#17181b 94%);
 }
-#v-home .focus-collection-card[data-kind=local] :is(.focus-collection-art,.focus-collection-cover)::before {
+#v-home .focus-collection-card[data-kind=discover] :is(.focus-collection-art,.focus-collection-cover)::before {
   opacity:.75;
   background:repeating-linear-gradient(90deg,transparent 0 11.5%,#d1d4de28 12% 12.5%,transparent 13% 17%),repeating-linear-gradient(0deg,transparent 0 11.5%,#d1d4de1a 12% 12.5%,transparent 13% 17%);
   transform:scale(.88) rotate(-8deg);
   -webkit-mask-image:radial-gradient(ellipse,#000 5% 31%,transparent 77%);
   mask-image:radial-gradient(ellipse,#000 5% 31%,transparent 77%);
 }
-#v-home .focus-collection-card[data-kind=playlists] :is(.focus-collection-art,.focus-collection-cover) {
+#v-home .focus-collection-card[data-kind=taste] :is(.focus-collection-art,.focus-collection-cover) {
   background:linear-gradient(146deg,#42444c,#22242a 43%,#17181c 95%);
 }
-#v-home .focus-collection-card[data-kind=playlists] :is(.focus-collection-art,.focus-collection-cover)::before {
+#v-home .focus-collection-card[data-kind=taste] :is(.focus-collection-art,.focus-collection-cover)::before {
   opacity:.64;background:repeating-linear-gradient(138deg,transparent 0 10%,#d9dce32a 10.5% 11%,transparent 11.6% 17%);
   -webkit-mask-image:radial-gradient(ellipse at 48% 49%,transparent 0 10%,#000 35% 54%,transparent 84%);
   mask-image:radial-gradient(ellipse at 48% 49%,transparent 0 10%,#000 35% 54%,transparent 84%);
@@ -147,6 +147,8 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
   html:not([data-mobile]) #focus-comm-trigger-host .comm-launch[aria-expanded=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
   html:not([data-mobile]) #srv-dd-wrap {margin-inline-start:0}
   html:not([data-mobile]) #srv-dd-btn {border-radius:10px;min-height:43px;height:43px}
+
+}
 
   /* PAGE / WAVE — asymmetry, not a row of tiles around a repetitive hero.
    * Parent card retains geometry for the shared IntersectionObserver/motion.
@@ -324,6 +326,7 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
   html:not([data-mobile]) #v-home .pulse-recent {max-width:1040px;width:100%;margin:20px auto 0}
   html:not([data-mobile]) #v-home :is(.focus-wave-next,.pulse-recent) h2 {font-size:1.23rem;letter-spacing:-.025em;font-weight:650}
 
+@media (min-width:821px) {
   /* Now-playing: the physical sleeve and editorial track list are distinct
    * from the Wave. Avoid repeating a giant right-hand card when idle. */
   html:not([data-mobile]) #app>.main>.focus-side:not([hidden]):has(.focus-side-content) {
@@ -436,10 +439,7 @@ html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-w
   html:not([data-mobile]) #fpc .focus-fp-tabs:not([hidden]) {min-height:52px;border-top:1px solid rgb(238 238 241/.14);gap:9px}
   html:not([data-mobile]) #fpc .focus-fp-tabs button {font-size:.83rem;gap:6px;line-height:1.2}
   html:not([data-mobile]) #fpc .focus-fp-tabs button:is([aria-selected=true],[aria-pressed=true]) {font-weight:650}
-  @media (min-width:1100px) {
-    html:not([data-mobile]) #fpc .fpx[data-layout=stage][data-focus-stage-queue=true] .fpx-side,
-    html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpx-side {border-inline-start:1px solid rgb(238 238 240/.12);padding-inline-start:22px}
-  }
+
 
   /* Settings and Regulation remain the actual app overlays, not a second set
    * of controls. Only typography/spacing and existing sheet surface change. */
@@ -530,4 +530,137 @@ html:not([data-mobile]) #v-home #hero .mw-current-cover {position:static;inset:a
   html:not([data-mobile]) #rail>.mark .rail-logo {width:30px;height:30px}
   html:not([data-mobile]) #rail .focus-desktop-wordmark,
   html:not([data-mobile]) #rail>.mark:not(:has(.focus-desktop-wordmark))::after {font-size:1.04rem;letter-spacing:-.043em}
+}
+
+/* Personalized collections: text-only metadata is not a play affordance. */
+#v-home #focus-collections-grid.focus-collections-empty {display:block}
+#v-home #focus-collections-layout[hidden] {display:none!important}
+.focus-personal-empty {padding:16px 0;color:var(--text);max-width:48ch}
+.focus-personal-empty p,.focus-personal-detail p {margin:6px 0 12px;color:var(--mute);line-height:1.55;font-size:.86rem}
+.focus-personal-detail {margin:0 auto;padding:10px clamp(16px,3vw,32px) 28px;max-width:950px}
+.focus-personal-detail h3 {margin:16px 0 8px;color:var(--text);font-size:.95rem;font-weight:630}
+.focus-personal-row {display:flex;align-items:center;text-align:start;width:100%;min-height:54px;padding:7px 8px;gap:12px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text)}
+button.focus-personal-row:hover,button.focus-personal-row:focus-visible {background:var(--surf)}
+.focus-personal-art {display:grid;place-items:center;flex:none;width:40px;height:40px;position:relative;overflow:hidden;border-radius:8px;background:var(--surf-2);color:var(--mute)}
+.focus-personal-art img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.focus-personal-copy {display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.focus-personal-copy :is(b,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.focus-personal-copy b {font-weight:550;font-size:.9rem}
+.focus-personal-copy small,.focus-personal-listed>.material-symbols-rounded {font-size:.76rem;color:var(--mute)}
+
+/* Fullscreen geometry. The vertical separator belongs only to a selected
+ * pane, and every section owns its own clipping/scrolling region. */
+.fpx-divider[hidden]{display:none!important}
+html:not([data-mobile]) #fpc .fpx>.focus-fp-tabs:not([hidden]){
+  position:absolute;z-index:7;bottom:7px;left:50%;transform:translateX(-50%);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  width:min(400px,calc(100% - 32px));min-height:48px;gap:6px;align-items:stretch;
+  border-top:1px solid rgb(255 255 255 / .12);
+}
+html:not([data-mobile]) #fpc .focus-fp-tabs button{
+  display:flex;align-items:center;justify-content:center;gap:6px;color:#aaa;min-height:44px;font-size:.81rem;min-width:0;
+}
+html:not([data-mobile]) #fpc .focus-fp-tabs button[aria-selected=true]{color:#fff;font-weight:650}
+html:not([data-mobile]) #fpc .fpx:has(>.focus-fp-tabs:not([hidden])) .fpx-toggles{display:none}
+html:not([data-mobile]) #fpc .fpx .fpx-body{
+  inset:56px clamp(12px,2vw,32px) 66px;display:flex;flex-direction:row;align-items:stretch;
+  justify-content:center;gap:0;min-height:0;
+}
+html:not([data-mobile]) #fpc .fpx .fpx-player{
+  flex:1 1 0;max-width:none;min-width:0;min-height:0;height:100%;order:0;
+  gap:12px;overflow:hidden;
+}
+html:not([data-mobile]) #fpc .fpx .fpx-art{
+  display:block;flex:none;width:min(var(--cov),var(--fp-art-fit,0px));height:min(var(--cov),var(--fp-art-fit,0px));
+}
+html:not([data-mobile]) #fpc .fpx .fpx-panel{
+  flex:0 0 auto;min-width:0;width:min(420px,100%);max-width:100%;gap:10px;
+}
+html:not([data-mobile]) #fpc .fpx .fpx-side{
+  display:none;min-height:0;min-width:0;overflow:hidden;border:0;padding:0;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpx-side{
+  display:flex;flex-direction:column;animation:none;order:0;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics][data-fp-split=true] .fpx-side{
+  flex:0 0 var(--fp-side-px,40%);height:100%;
+}
+html:not([data-mobile]) #fpc .fpx .fpx-divider{
+  position:relative;display:block;width:12px;flex:0 0 12px;align-self:stretch;
+  cursor:col-resize;touch-action:none;user-select:none;outline-offset:-2px;border-radius:4px;
+}
+html:not([data-mobile]) #fpc .fpx .fpx-divider::before{
+  content:"";position:absolute;inset:0 auto 0 5px;width:1px;background:rgb(238 238 240 / .18);
+}
+html:not([data-mobile]) #fpc .fpx .fpx-divider:is(:hover,:focus-visible)::before,
+html:not([data-mobile]) #fpc .fpx[data-fp-dragging=true] .fpx-divider::before{
+  width:3px;left:4px;background:rgb(238 238 240 / .72);
+}
+html:not([data-mobile]) #fpc .fpx .fpx-divider:focus-visible{outline:2px solid currentColor}
+html:not([data-mobile]) #fpc .fpx[data-fp-dragging=true]{cursor:col-resize;user-select:none}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpx-side #fplyr.lyr-big{
+  position:relative;inset:auto;flex:1 1 0;min-height:0;min-width:0;width:100%;height:auto;
+  padding:12px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  mask-image:none;-webkit-mask-image:none;gap:12px;align-content:start;grid-auto-rows:max-content;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] #fplyr p{
+  max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;
+  font-size:clamp(17px,calc(var(--ly-size,44) * .68px),30px);line-height:1.3;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] #fplyr p[data-on=true]{transform:none}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] #fplyr[data-empty=true]{
+  align-content:center;justify-content:center;align-items:center;text-align:center;padding:8px;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] #fplyr .lyr-empty{max-width:100%;min-width:0}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] #fplyr .lyr-empty>div{flex-wrap:wrap}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpx-side>.lyr-header{
+  display:flex;flex:0 0 auto;position:relative;inset:auto;width:auto;min-width:0;max-width:100%;padding:6px 12px;
+  margin:0;align-items:center;gap:4px;flex-wrap:wrap;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpx-side>.lyr-header>div{min-width:0;flex-wrap:wrap}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpx-side #fpq{
+  position:relative;inset:auto;width:100%;flex:1 1 0;min-height:0;overflow:auto;padding:6px 10px;gap:8px;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] #fpq :is(.fpq-head,.fpq-now){flex:0 0 auto}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpq-head{flex-wrap:wrap;gap:4px}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpq-list{min-height:64px;overflow:auto;mask-image:none;-webkit-mask-image:none}
+html:not([data-mobile]) #fpc .fpx[data-pane=queue] :is(#fplyr,.fpx-side>.lyr-header),
+html:not([data-mobile]) #fpc .fpx[data-pane=lyrics] #fpq{display:none!important}
+/* At short windows use a horizontal sleeve in Player. In a narrow split the
+ * selected pane stacks above compact transport; nothing overlaps the player. */
+html:not([data-mobile]) #fpc .fpx[data-layout=stage][data-fp-compact=true] .fpx-player{
+  flex-direction:row;gap:16px;width:100%;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=stage][data-fp-compact=true] .fpx-panel{
+  flex:0 1 420px;min-width:0;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics][data-fp-split=false] .fpx-body{
+  flex-direction:column;gap:8px;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics][data-fp-split=false] .fpx-player{
+  flex:0 0 auto;width:100%;height:auto;order:2;max-width:100%;overflow:visible;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics][data-fp-split=false] .fpx-side{
+  flex:1 1 0;width:100%;height:auto;order:1;min-height:0;
+}
+html:not([data-mobile]) #fpc .fpx[data-layout=lyrics][data-fp-split=false] :is(.fpx-art,.fpx-extras){display:none}
+html:not([data-mobile]) #fpc .fpx[data-fp-compact=true] .fpx-panel{gap:4px}
+html:not([data-mobile]) #fpc .fpx[data-fp-compact=true] .fpx-title{font-size:clamp(1rem,2.1vw,1.45rem)}
+html:not([data-mobile]) #fpc .fpx[data-fp-compact=true] .fpx-artist{font-size:.84rem}
+html:not([data-mobile]) #fpc .fpx[data-fp-compact=true] :is(.fpx-tb,.fpx-like,.fpx-ib){width:38px;height:38px}
+html:not([data-mobile]) #fpc .fpx[data-fp-compact=true] .fpx-play{width:50px;height:50px}
+html:not([data-mobile]) #fpc .fpx[data-fp-compact=true] #fptrack{height:20px}
+@media (max-width:880px){
+  html:not([data-mobile]) #fpc .fpx-island{display:none}
+}
+@media (max-height:400px){
+  html:not([data-mobile]) #fpc .fpx[data-layout=stage] .fpx-player{gap:8px}
+  html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] #fplyr p{font-size:clamp(16px,calc(var(--ly-size,44) * .5px),22px)}
+  html:not([data-mobile]) #fpc .fpx[data-layout=lyrics] .fpx-side>.lyr-header{max-height:48px;overflow:auto;padding:2px 6px}
+}
+
+/* A narrow (but still desktop) two-column window must not inherit the
+ * phone-only zero-size sleeve. The measured height/width cap still applies. */
+@media(max-width:700px){
+  html:not([data-mobile]) #fpc .fpx[data-layout=lyrics][data-fp-split=true]{--cov:150px}
 }

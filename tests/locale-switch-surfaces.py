@@ -65,7 +65,7 @@ def run(browser,width,height,start,mobile):
     for _ in range(4):p.locator('#obnext').click()
     p.wait_for_selector('#ob',state='hidden');check_control_copy(p,start);check_shell(p,start)
     # Visible settings action for the language switch; the cached FP exists before it.
-    p.locator('[data-collection-tab=loc]').click()
+    p.locator('[data-nav=library]').click();p.locator('#libtabs [data-tab=loc]').click()
     data=io.BytesIO()
     with wave.open(data,'wb') as w:w.setparams((1,2,8000,0,'NONE',''));w.writeframes(b'\0'*(2*8000*45))
     with p.expect_file_chooser() as picker:p.locator('#pulse-add-files').click()

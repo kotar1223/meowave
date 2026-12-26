@@ -7,7 +7,7 @@
   try{
    const txt=`${kind}: ${msg||"unknown"}`+(src?` (${String(src).split("/").pop()}:${line||"?"})`:"");
    console.error("[meowave]",txt);
-   document.title="Meowave: "+txt.slice(0,140);
+   document.title="meowave: "+txt.slice(0,140);
    const sp=document.getElementById("splash");
    if(!sp)return;
    let box=document.getElementById("booterr");
@@ -55,7 +55,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "drop.t":"Отпустите, чтобы включить","drop.s":"Ссылка на трек, альбом или плейлист: YouTube Music, Spotify, Яндекс Музыка, SoundCloud, Deezer","drop.busy":"Открываем ссылку…","drop.bad":"Эту ссылку не получилось открыть","drop.list":"«{n}»: {c} треков в очереди","drop.one":"Играет: {n}",
 "home.t":"Твоя музыка и открытия.","home.s":"Выбери доступный источник и начни слушать.","pulse.sources":"Источники","pulse.character":"Характер волны","pulse.configure":"Настроить","pulse.familiar":"Знакомое","pulse.balance":"Баланс","pulse.discover":"Новое","pulse.next":"Следующее","pulse.appearance":"Вид волны","pulse.appearance.s":"Белый, акцент или цвета обложки и свечение.","pulse.wave.settings":"Настройка волны","pulse.wave.settings.s":"Режим, источники, характер и предпочтения.","pulse.noSources":"Добавь аудиофайлы с устройства или подключи доступный источник через настройки.","pulse.library":"Твоя музыкальная библиотека","pulse.shuffle":"Случайно","pulse.shuffle.title":"Случайный трек из моих файлов","pulse.all":"Все","pulse.more":"Действия","pulse.player":"Открыть плеер","pulse.device":"На устройстве","pulse.offline":"Доступно офлайн","home.start":"Запустить волну",
 "lib.pl":"Плейлисты","lib.fav":"Избранное","lib.rec":"Недавнее",
-"set.t":"Настройки","set.acc":"Аккаунты","set.acc.s":"Подключите свои аккаунты — лайки и плейлисты переедут в библиотеку, а ваши подборки появятся в шторке. Вход идёт на странице самого сервиса; Meowave хранит только ключ сессии, в системном keychain.",
+"set.t":"Настройки","set.acc":"Аккаунты","set.acc.s":"Подключение аккаунта, импорт библиотеки и воспроизведение — разные возможности. Сейчас официальный вход через OAuth настроен для Spotify (метаданные библиотеки).",
 "set.sp":"Пространственный звук","set.sp.s":"PannerNode в режиме HRTF: источник летает вокруг головы по орбите и проходит над ней. Плюс ConvolverNode для комнаты.",
 "set.sp.on":"Движение вокруг головы","set.sp.hint":"Только в наушниках","set.sp.speed":"Скорость оборота","set.sp.rad":"Радиус орбиты","set.sp.elev":"Проход над головой",
 "set.q":"Качество","set.q.s":"Lossless там, где сервис его отдаёт.","set.q.l":"Поток","set.eng":"Звуковой движок","set.eng.s":"Встроенный декодирует и выводит звук сам — без треска и провалов WebView","set.eng.nat":"Встроенный","set.eng.web":"WebView","q.low":"Низкое","q.mid":"Среднее","q.high":"Высокое",
@@ -120,7 +120,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "eq.pinned":"Пресет закреплён за треком","eq.unpinned":"Привязка снята",
 "upd.t":"Обновления","upd.s":"Проверка при запуске. Обновление скачивается и устанавливается само, подпись проверяется.","upd.check":"Проверить сейчас","upd.btn":"Проверить","upd.checking":"Проверяем…","upd.none":"Установлена последняя версия ({v})","upd.found":"Доступна версия {v}","upd.ask":"Обновить до {v}?","upd.install":"Обновить","upd.installing":"Скачиваем обновление…","upd.fail":"Не удалось проверить",
 "about.tg":"Канал проекта","about.tgchat":"Чат разработки","about.thanks":"Спасибо чату за тесты, идеи и сообщения об ошибках.",
-"snd.rate":"Скорость","snd.boost":"Громче","snd.boost.off":"выкл","snd.slowed":"замедление","snd.nightcore":"найткор","snd.normal":"обычно","dlg.ok":"ОК","dlg.cancel":"Отмена","set.icon":"Иконка приложения","set.icon.s":"Значок окна на панели задач и в самом приложении","ico.set":"Иконка изменена","acc.in":"Войти","acc.out":"Выйти","acc.import":"Импорт","acc.token":"Токен","acc.as":"Вы вошли как {u}","acc.stale":"Сессия не подтвердилась — войдите заново","acc.wait":"Ждём входа в отдельном окне…","acc.wait.b":"Ждём входа в браузере…","acc.in.s":"Вход откроется в вашем браузере","acc.in.s2":"Вход на странице сервиса","acc.browser":"Открыт {b} — войдите как обычно. Meowave сам заберёт вход и закроет окно","acc.browser.open":"Окно входа уже открыто в браузере","acc.nobrowser":"Браузер на Chromium не найден — вход в окне {s}","acc.err.closed":"Вход не завершён — браузер закрыт","acc.off.sp":"Поиск работает без входа · войдите, чтобы перенести библиотеку","acc.d.sp":"Любимые треки и плейлисты · для входа нужен свой Client ID","acc.lib":"Что перенести","acc.all":"Перенести всё","acc.all.t":"Перенести библиотеку {s}?","acc.all.s":"Любимые треки попадут в избранное, плейлисты ({n}) — в библиотеку. Уже перенесённые обновятся, а не задвоятся.","acc.all.ok":"Перенести","acc.liked":"Любимые треки","acc.liked.s":"Попадут в избранное","acc.pl":"Плейлист","acc.tofav":"В избранное","acc.importing":"Переносим…","acc.again":"Ещё раз","acc.note":"Треки играют с родной площадки. Повторный перенос плейлиста обновляет его, а не создаёт копию.","acc.window":"Откроется окно {s} — войдите как обычно, оно закроется само","acc.ok":"{s}: вы вошли как {u}","acc.ok0":"{s} подключён","acc.err.jar":"Вход не отдал сессию — воспользуйтесь «Вставить ключ»","acc.err.time":"Вход не завершён — окно закрыто","acc.out.t":"Выйти из {s}?","acc.out.s":"Перенесённые треки и плейлисты останутся. Пропадёт только ваша полка в шторке.","acc.desk":"Вход в аккаунты работает в приложении для компьютера","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Создайте приложение на developer.spotify.com/dashboard с Redirect URI http://127.0.0.1:8080/callback и вставьте его Client ID.","acc.link":"Импорт по ссылке","acc.link.s":"Плейлист или альбом с любой площадки — без входа","ico.clear-auto":"Авто без фона","ico.clear-light":"Белая без фона","ico.clear-dark":"Тёмная без фона","ico.classic":"Классика","ico.midnight":"Полночь","ico.ocean":"Океан","ico.mint":"Мята","ico.sunset":"Закат","ico.sakura":"Сакура","ico.lavender":"Лаванда","ico.gold":"Золото","ico.paper":"Бумага","set.cbg":"Фон по обложке","set.cbg.s":"Фон приложения мягко принимает цвета текущей обложки","set.cbg.k":"Насыщенность","set.cfade":"Смена цвета","set.cfade.s":"Как быстро акцент и фон переходят к новой обложке","cf.0":"Сразу","cf.1":"Плавно","cf.2":"Очень плавно","dlg.name":"Название","dlg.create":"Создать","dlg.save":"Сохранить","dlg.next":"Далее","dlg.find":"Найти","dlg.add":"Добавить","dlg.link":"Ссылка","dlg.user":"Имя пользователя","dlg.newpl.s":"Соберите свою подборку — треки добавляются из любого списка через правый клик.","dlg.rename.t":"Переименовать плейлист","dlg.pldel.s":"Плейлист исчезнет из библиотеки. Избранное и сами треки останутся.","dlg.genius.t":"Найти текст на Genius","dlg.genius.l":"Исполнитель и название","dlg.wall.t":"Обои по ссылке","dlg.loc.t":"Очистить локальные треки?","dlg.loc.s":"Все локальные треки уйдут из библиотеки. Файлы на диске не удаляются.","dlg.room.t":"Новая комната","dlg.add.t":"Добавить в группу","dlg.upd.s":"Что нового:",
+"snd.rate":"Скорость","snd.boost":"Громче","snd.boost.off":"выкл","snd.slowed":"замедление","snd.nightcore":"найткор","snd.normal":"обычно","dlg.ok":"ОК","dlg.cancel":"Отмена","set.icon":"Иконка приложения","set.icon.s":"Значок окна на панели задач и в самом приложении","ico.set":"Иконка изменена","acc.in":"Войти","acc.out":"Выйти","acc.import":"Импорт","acc.token":"Токен","acc.as":"Вы вошли как {u}","acc.stale":"Сессия не подтвердилась — войдите заново","acc.wait":"Ждём входа в отдельном окне…","acc.wait.b":"Ждём входа в браузере…","acc.in.s":"Вход откроется в вашем браузере","acc.in.s2":"Вход на странице сервиса","acc.browser":"Открыт {b} — войдите как обычно. Meowave сам заберёт вход и закроет окно","acc.browser.open":"Окно входа уже открыто в браузере","acc.nobrowser":"Браузер на Chromium не найден — вход в окне {s}","acc.err.closed":"Вход не завершён — браузер закрыт","acc.off.sp":"Официальный OAuth для метаданных библиотеки","acc.d.sp":"Любимые треки и плейлисты · для входа нужен свой Client ID","acc.lib":"Что перенести","acc.all":"Перенести всё","acc.all.t":"Перенести библиотеку {s}?","acc.all.s":"Любимые треки попадут в избранное, плейлисты ({n}) — в библиотеку. Уже перенесённые обновятся, а не задвоятся.","acc.all.ok":"Перенести","acc.liked":"Любимые треки","acc.liked.s":"Попадут в избранное","acc.pl":"Плейлист","acc.tofav":"В избранное","acc.importing":"Переносим…","acc.again":"Ещё раз","acc.note":"Импорт добавляет сведения о треках; он не даёт разрешения на воспроизведение или скачивание. Повторный импорт обновляет плейлист.","acc.window":"Откроется окно {s} — войдите как обычно, оно закроется само","acc.ok":"{s}: вы вошли как {u}","acc.ok0":"{s} подключён","acc.err.jar":"Вход не отдал сессию — воспользуйтесь «Вставить ключ»","acc.err.time":"Вход не завершён — окно закрыто","acc.out.t":"Выйти из {s}?","acc.out.s":"Перенесённые треки и плейлисты останутся. Пропадёт только ваша полка в шторке.","acc.desk":"Вход в аккаунты работает в приложении для компьютера","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Создайте приложение на developer.spotify.com/dashboard с Redirect URI http://127.0.0.1:8080/callback и вставьте его Client ID.","acc.link":"Импорт по ссылке","acc.link.s":"Поддерживаемые ссылки на плейлисты и альбомы","ico.clear-auto":"Авто без фона","ico.clear-light":"Белая без фона","ico.clear-dark":"Тёмная без фона","ico.classic":"Классика","ico.midnight":"Полночь","ico.ocean":"Океан","ico.mint":"Мята","ico.sunset":"Закат","ico.sakura":"Сакура","ico.lavender":"Лаванда","ico.gold":"Золото","ico.paper":"Бумага","set.cbg":"Фон по обложке","set.cbg.s":"Фон приложения мягко принимает цвета текущей обложки","set.cbg.k":"Насыщенность","set.cfade":"Смена цвета","set.cfade.s":"Как быстро акцент и фон переходят к новой обложке","cf.0":"Сразу","cf.1":"Плавно","cf.2":"Очень плавно","dlg.name":"Название","dlg.create":"Создать","dlg.save":"Сохранить","dlg.next":"Далее","dlg.find":"Найти","dlg.add":"Добавить","dlg.link":"Ссылка","dlg.user":"Имя пользователя","dlg.newpl.s":"Соберите свою подборку — треки добавляются из любого списка через правый клик.","dlg.rename.t":"Переименовать плейлист","dlg.pldel.s":"Плейлист исчезнет из библиотеки. Избранное и сами треки останутся.","dlg.genius.t":"Найти текст на Genius","dlg.genius.l":"Исполнитель и название","dlg.wall.t":"Обои по ссылке","dlg.loc.t":"Очистить локальные треки?","dlg.loc.s":"Все локальные треки уйдут из библиотеки. Файлы на диске не удаляются.","dlg.room.t":"Новая комната","dlg.add.t":"Добавить в группу","dlg.upd.s":"Что нового:",
 "upd.norelease":"Релизов пока нет — это первая версия",
 "pr.ban.hint":"Нажмите, чтобы сменить баннер","pr.ban.cta":"Сменить баннер","pr.badges":"Значки","img.big":"Изображение слишком большое","crop.avatar":"Аватар","crop.banner":"Баннер","crop.cover":"Обложка плейлиста","crop.zoom":"Масштаб","crop.reset":"Сброс","crop.save":"Сохранить","crop.hint":"Перетащите изображение, колесо мыши — масштаб.","plctx.cover":"Сменить обложку","plctx.coveroff":"Убрать обложку","plctx.cover.ok":"Обложка обновлена","plctx.cover.off":"Обложка убрана","plctx.rename":"Переименовать","plctx.renamed":"Название изменено","plctx.rmtrack":"Убрать из плейлиста","plctx.eq":"Эквалайзер для плейлиста","eq.pl.pinned":"Пресет закреплён за плейлистом",
 "img.big.gif":"GIF слишком большой","img.fail":"Не удалось обработать изображение","img.up":"Загружаем…","img.ok":"Изображение сохранено",
@@ -186,7 +186,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "drop.t":"Drop to play","drop.s":"A track, album or playlist link: YouTube Music, Spotify, Yandex Music, SoundCloud, Deezer","drop.busy":"Opening the link…","drop.bad":"Could not open this link","drop.list":"“{n}”: {c} tracks queued","drop.one":"Playing: {n}",
 "home.t":"Your music and discoveries.","home.s":"Choose an available source and start listening.","pulse.sources":"Sources","pulse.character":"Wave character","pulse.configure":"Tune","pulse.familiar":"Familiar","pulse.balance":"Balanced","pulse.discover":"New","pulse.next":"Up next","pulse.appearance":"Wave appearance","pulse.appearance.s":"White, accent, or artwork colors and glow.","pulse.wave.settings":"Wave settings","pulse.wave.settings.s":"Mode, sources, character and seeds.","pulse.noSources":"Add audio files from your device or connect an available source in Settings.","pulse.library":"Your music library","pulse.shuffle":"Shuffle","pulse.shuffle.title":"Play a random track from My Files","pulse.all":"All","pulse.more":"Track actions","pulse.player":"Open player","pulse.device":"On this device","pulse.offline":"Available offline","home.start":"Start the wave",
 "lib.pl":"Playlists","lib.fav":"Favorites","lib.rec":"Recent",
-"set.t":"Settings","set.acc":"Accounts","set.acc.s":"Connect your accounts: likes and playlists move into your library, and your own collections appear in the sheet. You sign in on the service’s own page; Meowave keeps only the session key, in the system keychain.",
+"set.t":"Settings","set.acc":"Accounts","set.acc.s":"Account sign-in, library import and playback are separate capabilities. Official OAuth is currently configured for Spotify (library metadata).",
 "set.sp":"Spatial audio","set.sp.s":"PannerNode in HRTF mode: the source orbits your head and passes overhead. Plus a ConvolverNode for room.",
 "set.sp.on":"Orbit around the head","set.sp.hint":"Headphones only","set.sp.speed":"Orbit speed","set.sp.rad":"Orbit radius","set.sp.elev":"Overhead arc",
 "set.q":"Quality","set.q.s":"Lossless where the service serves it.","set.q.l":"Stream","set.eng":"Sound engine","set.eng.s":"Built-in decodes and plays the sound itself — no WebView crackle or dropouts","set.eng.nat":"Built-in","set.eng.web":"WebView","q.low":"Low","q.mid":"Medium","q.high":"High",
@@ -251,7 +251,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "eq.pinned":"Preset pinned to this track","eq.unpinned":"Preset unpinned",
 "upd.t":"Updates","upd.s":"Checked at startup. Updates download and install themselves; the signature is verified.","upd.check":"Check now","upd.btn":"Check","upd.checking":"Checking…","upd.none":"You are on the latest version ({v})","upd.found":"Version {v} available","upd.ask":"Update to {v}?","upd.install":"Update","upd.installing":"Downloading the update…","upd.fail":"Could not check",
 "about.tg":"Project channel","about.tgchat":"Development chat","about.thanks":"Thanks to the chat for testing, ideas and bug reports.",
-"snd.rate":"Speed","snd.boost":"Louder","snd.boost.off":"off","snd.slowed":"slowed","snd.nightcore":"nightcore","snd.normal":"normal","dlg.ok":"OK","dlg.cancel":"Cancel","set.icon":"App icon","set.icon.s":"The window icon on the taskbar and inside the app","ico.set":"Icon changed","acc.in":"Sign in","acc.out":"Sign out","acc.import":"Import","acc.token":"Token","acc.as":"Signed in as {u}","acc.stale":"The session was not confirmed, sign in again","acc.wait":"Waiting for the sign-in window…","acc.wait.b":"Waiting for the sign-in in your browser…","acc.in.s":"Signs in in your own browser","acc.in.s2":"Signs in on the service’s page","acc.browser":"{b} is open: sign in as usual. Meowave picks the session up and closes the window","acc.browser.open":"The sign-in is already open in your browser","acc.nobrowser":"No Chromium-based browser found, signing in in a {s} window","acc.err.closed":"The sign-in did not finish, the browser was closed","acc.off.sp":"Search works without an account · sign in to bring your library","acc.d.sp":"Liked songs and playlists · signing in needs your own Client ID","acc.lib":"What to bring over","acc.all":"Bring everything","acc.all.t":"Bring over your {s} library?","acc.all.s":"Liked tracks go to favourites, playlists ({n}) into the library. Ones already brought over are updated, not duplicated.","acc.all.ok":"Bring over","acc.liked":"Liked songs","acc.liked.s":"Go to favourites","acc.pl":"Playlist","acc.tofav":"To favourites","acc.importing":"Importing…","acc.again":"Again","acc.note":"Tracks play from their home service. Bringing a playlist over again updates it instead of making a copy.","acc.window":"A {s} window opens: sign in as usual, it closes by itself","acc.ok":"{s}: signed in as {u}","acc.ok0":"{s} connected","acc.err.jar":"The sign-in gave no session, use “Paste key”","acc.err.time":"The sign-in did not finish, the window was closed","acc.out.t":"Sign out of {s}?","acc.out.s":"Imported tracks and playlists stay. Only your shelf in the sheet goes away.","acc.desk":"Account sign-in works in the desktop app","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Create an app at developer.spotify.com/dashboard with the Redirect URI http://127.0.0.1:8080/callback and paste its Client ID.","acc.link":"Import by link","acc.link.s":"A playlist or album from any service, no sign-in","ico.clear-auto":"Auto, transparent","ico.clear-light":"White, transparent","ico.clear-dark":"Dark, transparent","ico.classic":"Classic","ico.midnight":"Midnight","ico.ocean":"Ocean","ico.mint":"Mint","ico.sunset":"Sunset","ico.sakura":"Sakura","ico.lavender":"Lavender","ico.gold":"Gold","ico.paper":"Paper","set.cbg":"Background from cover","set.cbg.s":"The app background gently takes on the colours of the current cover","set.cbg.k":"Intensity","set.cfade":"Colour change","set.cfade.s":"How fast the accent and background move to a new cover","cf.0":"Instant","cf.1":"Smooth","cf.2":"Very smooth","dlg.name":"Name","dlg.create":"Create","dlg.save":"Save","dlg.next":"Next","dlg.find":"Find","dlg.add":"Add","dlg.link":"Link","dlg.user":"Username","dlg.newpl.s":"Build your own selection — add tracks from any list with a right-click.","dlg.rename.t":"Rename playlist","dlg.pldel.s":"The playlist disappears from your library. Favourites and the tracks themselves stay.","dlg.genius.t":"Find lyrics on Genius","dlg.genius.l":"Artist and title","dlg.wall.t":"Wallpaper from a link","dlg.loc.t":"Clear local tracks?","dlg.loc.s":"Every local track leaves the library. Files on disk are kept.","dlg.room.t":"New room","dlg.add.t":"Add to group","dlg.upd.s":"What’s new:",
+"snd.rate":"Speed","snd.boost":"Louder","snd.boost.off":"off","snd.slowed":"slowed","snd.nightcore":"nightcore","snd.normal":"normal","dlg.ok":"OK","dlg.cancel":"Cancel","set.icon":"App icon","set.icon.s":"The window icon on the taskbar and inside the app","ico.set":"Icon changed","acc.in":"Sign in","acc.out":"Sign out","acc.import":"Import","acc.token":"Token","acc.as":"Signed in as {u}","acc.stale":"The session was not confirmed, sign in again","acc.wait":"Waiting for the sign-in window…","acc.wait.b":"Waiting for the sign-in in your browser…","acc.in.s":"Signs in in your own browser","acc.in.s2":"Signs in on the service’s page","acc.browser":"{b} is open: sign in as usual. Meowave picks the session up and closes the window","acc.browser.open":"The sign-in is already open in your browser","acc.nobrowser":"No Chromium-based browser found, signing in in a {s} window","acc.err.closed":"The sign-in did not finish, the browser was closed","acc.off.sp":"Official OAuth for library metadata","acc.d.sp":"Liked songs and playlists · signing in needs your own Client ID","acc.lib":"What to bring over","acc.all":"Bring everything","acc.all.t":"Bring over your {s} library?","acc.all.s":"Liked tracks go to favourites, playlists ({n}) into the library. Ones already brought over are updated, not duplicated.","acc.all.ok":"Bring over","acc.liked":"Liked songs","acc.liked.s":"Go to favourites","acc.pl":"Playlist","acc.tofav":"To favourites","acc.importing":"Importing…","acc.again":"Again","acc.note":"Import adds track metadata; it does not grant playback or download access. Importing again updates the playlist.","acc.window":"A {s} window opens: sign in as usual, it closes by itself","acc.ok":"{s}: signed in as {u}","acc.ok0":"{s} connected","acc.err.jar":"The sign-in gave no session, use “Paste key”","acc.err.time":"The sign-in did not finish, the window was closed","acc.out.t":"Sign out of {s}?","acc.out.s":"Imported tracks and playlists stay. Only your shelf in the sheet goes away.","acc.desk":"Account sign-in works in the desktop app","acc.sp.cid.t":"Spotify Client ID","acc.sp.cid.s":"Create an app at developer.spotify.com/dashboard with the Redirect URI http://127.0.0.1:8080/callback and paste its Client ID.","acc.link":"Import by link","acc.link.s":"Supported playlist and album links","ico.clear-auto":"Auto, transparent","ico.clear-light":"White, transparent","ico.clear-dark":"Dark, transparent","ico.classic":"Classic","ico.midnight":"Midnight","ico.ocean":"Ocean","ico.mint":"Mint","ico.sunset":"Sunset","ico.sakura":"Sakura","ico.lavender":"Lavender","ico.gold":"Gold","ico.paper":"Paper","set.cbg":"Background from cover","set.cbg.s":"The app background gently takes on the colours of the current cover","set.cbg.k":"Intensity","set.cfade":"Colour change","set.cfade.s":"How fast the accent and background move to a new cover","cf.0":"Instant","cf.1":"Smooth","cf.2":"Very smooth","dlg.name":"Name","dlg.create":"Create","dlg.save":"Save","dlg.next":"Next","dlg.find":"Find","dlg.add":"Add","dlg.link":"Link","dlg.user":"Username","dlg.newpl.s":"Build your own selection — add tracks from any list with a right-click.","dlg.rename.t":"Rename playlist","dlg.pldel.s":"The playlist disappears from your library. Favourites and the tracks themselves stay.","dlg.genius.t":"Find lyrics on Genius","dlg.genius.l":"Artist and title","dlg.wall.t":"Wallpaper from a link","dlg.loc.t":"Clear local tracks?","dlg.loc.s":"Every local track leaves the library. Files on disk are kept.","dlg.room.t":"New room","dlg.add.t":"Add to group","dlg.upd.s":"What’s new:",
 "upd.norelease":"No releases published yet — this is the first version",
 "pr.ban.hint":"Click to change the banner","pr.ban.cta":"Change banner","pr.badges":"Badges","img.big":"Image is too large","crop.avatar":"Avatar","crop.banner":"Banner","crop.cover":"Playlist cover","crop.zoom":"Zoom","crop.reset":"Reset","crop.save":"Save","crop.hint":"Drag the image, scroll to zoom.","plctx.cover":"Change cover","plctx.coveroff":"Remove cover","plctx.cover.ok":"Cover updated","plctx.cover.off":"Cover removed","plctx.rename":"Rename","plctx.renamed":"Renamed","plctx.rmtrack":"Remove from playlist","plctx.eq":"Equaliser for this playlist","eq.pl.pinned":"Preset pinned to this playlist",
 "img.big.gif":"GIF is too large","img.fail":"Could not process the image","img.up":"Uploading…","img.ok":"Image saved",
@@ -425,7 +425,7 @@ Object.assign(I18N.ru,{
  "ui.paletteContainer":"Подложка",
  "ui.paletteSurface":"Оттенок поверхности",
  "ui.paletteAccent":"Акцент",
- "ui.playerTab":"Плеер",
+ "ui.playerTab":"Плеер","ui.fpResize":"Размер боковой панели",
  "ui.lyricsTab":"Текст",
  "ui.languageRu":"Интерфейс на русском",
  "ui.languageEn":"Интерфейс на английском"});
@@ -448,7 +448,7 @@ Object.assign(I18N.en,{
  "ui.paletteContainer":"Container",
  "ui.paletteSurface":"Surface tint",
  "ui.paletteAccent":"Accent",
- "ui.playerTab":"Player",
+ "ui.playerTab":"Player","ui.fpResize":"Side panel width",
  "ui.lyricsTab":"Lyrics",
  "ui.languageRu":"Russian interface",
  "ui.languageEn":"English interface"});
@@ -1835,90 +1835,21 @@ function drawVis(){
  for(let i=0;i<b.length;i++){const x=(i/(b.length-1))*w,y=h*.78-b[i]*h*.5;i?g.lineTo(x,y):g.moveTo(x,y)}
  g.stroke();g.globalAlpha=1}
 
-/* ── M3 Expressive Living Systems: Particle waves, Wavy progress, Proximity, Parametric shapes ── */
+/* ── M3 Expressive Living Systems: Particle waves, Proximity, Parametric shapes ── */
 const FINE = (typeof matchMedia === "function") && matchMedia("(pointer:fine)").matches;
 const RM = (typeof matchMedia === "function") && matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-/* Material 3 Expressive wavy progress, compositor-driven.
-
-   The played part is a travelling sine wave, the rest a flat track, split by a
-   vertical pill handle with a gap on each side and ending in a stop dot.
-
-   The old version rebuilt the whole SVG path in JavaScript on every frame,
-   inside a loop capped at 60 fps, so on a 75/100/144 Hz screen it visibly ran
-   at 35-50 fps and stuttered whenever the main thread was busy. Now:
-   - the wave is ONE periodic path, drawn once per size (and per amplitude
-     while it grows or settles on play/pause), slid sideways by a CSS
-     animation — the compositor moves it at the display's own refresh rate;
-   - the played length, the rest of the track and the handle are plain boxes
-     touched only when the position moves by half a pixel;
-   - when paused the wave flattens and the animation is paused, costing
-     nothing at all. */
-const M3W={amp:0,ampDrawn:-1,seekFrac:null,tracks:new Map()};
-function m3WaveTrack(track){
- let st=M3W.tracks.get(track);
- if(st&&st.root.isConnected)return st;
- track.querySelectorAll(".m3w,.m3-wave-svg").forEach(n=>n.remove());
- track.classList.add("has-m3w");
- track.insertAdjacentHTML("afterbegin",`<div class="m3w" aria-hidden="true"><div class="m3w-played"><svg class="m3w-svg"><path class="m3w-path"/></svg></div><i class="m3w-rest"></i><i class="m3w-stop"></i><i class="m3w-thumbpos"><b class="m3w-thumb"></b></i></div>`);
- const root=track.querySelector(".m3w");
- const big=track.id==="fptrack";
- st={root,big,played:root.querySelector(".m3w-played"),svg:root.querySelector(".m3w-svg"),path:root.querySelector(".m3w-path"),
-  rest:root.querySelector(".m3w-rest"),stop:root.querySelector(".m3w-stop"),thumb:root.querySelector(".m3w-thumbpos"),
-  w:0,h:0,x:-1,amp:-1,wl:big?40:34,stroke:big?5:4};
- root.style.setProperty("--m3w-wl",(-st.wl)+"px");
- root.style.setProperty("--m3w-sw",st.stroke+"px");
- const measure=()=>{const r=track.getBoundingClientRect();
-  if(Math.abs(r.width-st.w)<.5&&Math.abs(r.height-st.h)<.5)return;
-  st.w=r.width;st.h=r.height;st.amp=-1;st.x=-1};
- measure();
- if(typeof ResizeObserver==="function"){st.ro=new ResizeObserver(measure);st.ro.observe(track)}
- M3W.tracks.set(track,st);
- return st}
-/* One period-exact sine, long enough to slide by a wavelength. Drawn with
-   quadratic curves (two per half wave) instead of hundreds of line segments. */
-function m3WavePath(st,amp){
- const w=st.w+st.wl*2,h=st.h,cy=h/2,a=(st.big?3.6:3)*amp,q=st.wl/4;
- st.svg.setAttribute("width",w.toFixed(1));st.svg.setAttribute("height",h.toFixed(1));
- st.svg.setAttribute("viewBox",`0 0 ${w.toFixed(1)} ${h.toFixed(1)}`);
- let d=`M0 ${cy.toFixed(2)}`;
- if(a<.05)d+=`L${w.toFixed(1)} ${cy.toFixed(2)}`;
- else for(let x=0,s=1;x<w;x+=q*2,s=-s){
-  /* A quadratic peaks at half its control offset, hence 2a. */
-  d+=`Q${(x+q).toFixed(2)} ${(cy-s*a*2).toFixed(2)} ${(x+q*2).toFixed(2)} ${cy.toFixed(2)}`}
- st.path.setAttribute("d",d);
- st.amp=amp}
-function m3WaveDraw(st,p,amp){
- const w=st.w,h=st.h;if(w<8||h<4)return;
- if(Math.abs(st.amp-amp)>.004||st.amp<0)m3WavePath(st,amp);
- const pad=st.stroke/2,gap=4+2;
- const x=pad+p*(w-2*pad);
- if(Math.abs(x-st.x)<.5)return;
- st.x=x;
- const waveEnd=Math.max(0,x-gap),restStart=x+gap;
- st.played.style.width=waveEnd.toFixed(1)+"px";
- st.rest.style.left=restStart.toFixed(1)+"px";
- st.rest.style.opacity=restStart<w-pad-st.stroke?"1":"0";
- st.stop.style.opacity=(w-pad)-restStart>st.stroke*2?"1":"0";
- st.thumb.style.transform=`translate3d(${x.toFixed(1)}px,0,0)`}
-function updateWavyProgress(dt, curPos, dur) {
- /* CZ_FLAT: the designer's "wavy progress bar" switched off */
- const playing=!!S.playing&&!RM&&!window.CZ_FLAT;
- const target=playing?1:0;
- M3W.amp+=(target-M3W.amp)*Math.min(1,dt*6);
- if(Math.abs(M3W.amp-target)<.01)M3W.amp=target;
- const effectiveDur=dur>0?dur:0;
- let p=effectiveDur?Math.max(0,Math.min(1,curPos/effectiveDur)):0;
- /* While a drag is in progress the handle follows the pointer, not the
-    media element, or it would snap back to the old time between moves. */
- if(seeking&&effectiveDur)p=Math.max(0,Math.min(1,S.pos/effectiveDur));
- const moving=playing||M3W.amp>0;
+/* Both transport bars use an ordinary, straight fill. The media clock
+   supplies the fraction, and a pointer drag keeps using its preview position.
+   Only changed fractions are written, with no animated paths or observers. */
+function paintSeekProgress(pos,duration){
+ const fraction=duration>0?Math.max(0,Math.min(1,pos/duration)):0;
+ const pct=(Number.isFinite(fraction)?fraction*100:0).toFixed(2)+"%";
  for(const id of ["btrack","fptrack"]){
-  const track=document.getElementById(id);
-  if(!track||!track.offsetParent&&id==="fptrack")continue;
-  const st=m3WaveTrack(track);
-  if(st.root.dataset.run!==String(moving))st.root.dataset.run=String(moving);
-  m3WaveDraw(st,p,M3W.amp)}
+  const el=document.getElementById(id);
+  if(!el||el.dataset.seekProgress===pct)continue;
+  el.dataset.seekProgress=pct;el.style.setProperty("--seek-progress",pct);
+ }
 }
 
 /* headline proximity weight */
@@ -2062,7 +1993,7 @@ function frame(now){
  const curPos=(A.audio&&!A.audio.paused&&Number.isFinite(A.audio.currentTime))?A.audio.currentTime:S.pos;
  if(S.playing && !isSeeking)syncKaraokeFrame(curPos);
  {const ed=(Number.isFinite(S.dur)&&S.dur>0)?S.dur:(S.current?.d?+S.current.d:((A.audio?.duration>0&&Number.isFinite(A.audio.duration))?A.audio.duration:0));
-  updateWavyProgress(dt, isSeeking?A.pendingSeek:curPos, ed)}
+  paintSeekProgress(seeking?S.pos:isSeeking?A.pendingSeek:curPos, ed)}
 
  raf=requestAnimationFrame(frame)
 }
@@ -2246,12 +2177,8 @@ function renderSrvDropdown(){
  }).join("");
 }
 let tokOpen=null;
-/* ═════════ Accounts: the user's own libraries on other services ═════════
-   YouTube Music, SoundCloud and Deezer sign in through accounts.rs: a window
-   on the service's own page, only the session key kept, in the keychain.
-   Yandex keeps its token flow and Spotify its OAuth. Once connected, every
-   card offers the same thing: liked tracks into favourites, playlists into
-   the library; the personal shelf in the sheet comes from the same account. */
+/* Accounts: explicit capability descriptions distinguish official OAuth,
+   a stored legacy connection, a website and actual playback permission. */
 const ACC_ORDER=["ytm","sc","dz","ym","sp"];
 const ACC_RUST=["ytm","sc","dz"];
 const ACC_BRAND={ytm:"#ff2d55",sc:"#ff6a1a",dz:"#a238ff",ym:"#ffcc00",sp:"#1ed760"};
@@ -2279,9 +2206,35 @@ const accountWords=(ru,en)=>LANG==="ru"?ru:en;
 function accStatus(id){
  const a=accSt(id),on=accOn(id),u=accUser(id);
  if(!on&&a.busy==="login")return t(a.via==="window"?"acc.wait":"acc.wait.b");
+ if(on&&id!=="sp")return accountWords("Сохранённое подключение старой версии (не подтверждено как официальное)","Saved legacy connection (not verified as official)");
  if(on&&a.st?.error)return t("acc.stale");
  if(on)return u?t("acc.as").replace("{u}",u):t("connected");
- return id==="sp"?t("acc.off.sp"):accountWords("Новый вход в Meowave недоступен","New connection to Meowave unavailable")}
+ return id==="sp"?t("acc.off.sp"):id==="ytm"?accountWords("Официальный импорт через Google пока не настроен","Official Google import not configured"):accountWords("Новый вход в Meowave недоступен","New connection to Meowave unavailable")}
+function accCapabilityHTML(id){
+ const from=accountWords;
+ const metadata=id==="sp"?from("Метаданные через OAuth","Metadata via OAuth"):
+  id==="ytm"?from("YouTube Data API не настроен","YouTube Data API not configured"):
+  from("Нет настроенной официальной интеграции","No configured official integration");
+ return `<dl class="acc-capabilities" aria-label="${esc(from("Возможности интеграции","Integration capabilities"))}">
+  <div><dt>${esc(from("Библиотека","Library"))}</dt><dd>${esc(metadata)}</dd></div>
+  <div><dt>${esc(from("Стриминг","Streaming"))}</dt><dd>${esc(from("Официальное воспроизведение в Focus не подтверждено","No verified official playback in Focus"))}</dd></div>
+ </dl>`}
+function accGoogleGuide(open){
+ const from=accountWords;
+ return `<details class="acc-provider-guide" data-google-import-guide${open?" open":""}>
+  <summary>${esc(from("Что нужно для импорта через Google","Requirements for Google import"))}</summary>
+  <p>${esc(from("Импортёр пока не реализован. Открытие YouTube Music в браузере не даёт Meowave доступ к аккаунту.","The importer is not implemented yet. Opening YouTube Music in a browser does not grant Meowave account access."))}</p>
+  <ul>
+   <li>${esc(from("Проект Google Cloud, включённый YouTube Data API v3, экран согласия, собственный OAuth-клиент и необходимые проверки доступа Google.","Google Cloud project, YouTube Data API v3 enabled, consent screen, your own OAuth client and required Google access review."))}</li>
+   <li>${esc(from("ПК: тип клиента «Приложение для ПК», системный браузер и стандартный OAuth с PKCE.","Computer: Desktop app client, system browser and standard OAuth with PKCE."))}</li>
+   <li>${esc(from("Android: отдельный клиент, имя пакета и отпечаток сертификата подписи APK, Google Identity Services. Перенос входа с ПК на Android не поддерживается.","Android: separate client, package name and APK signing certificate fingerprint, Google Identity Services. Desktop sign-in cannot be reused on Android."))}</li>
+  </ul>
+  <p>${esc(from("Только чтение метаданных плейлистов YouTube с согласия владельца. Это не доступ к полному каталогу YouTube Music и не разрешение на стриминг аудио.","Read-only YouTube playlist metadata with the owner's consent. This is not access to the full YouTube Music catalog or permission to stream audio."))}</p>
+  <div class="acc-guide-links">
+   <button type="button" class="btn sm" data-open-url="https://developers.google.com/youtube/data/guides/authentication">${esc(from("Документация YouTube","YouTube documentation"))}</button>
+   <button type="button" class="btn sm" data-open-url="https://developers.google.com/identity/protocols/oauth2/resources/loopback-migration">${esc(from("Вход на разных устройствах","Device authentication"))}</button>
+  </div>
+ </details>`}
 function accLibHTML(id){
  const a=accSt(id),L=a.lists;
  if(!L)return `<div class="acc-lib is-load"><span class="material-symbols-rounded acc-spin" aria-hidden="true">progress_activity</span><span>${esc(t("hs.load"))}</span></div>`;
@@ -2301,10 +2254,10 @@ function accLibHTML(id){
 /* Round 6: "elegant, black and white, like Spotify" — one quiet row per
    service in a single list: a monochrome mark, the name and the state, and
    outline buttons on the right. No brand-coloured tiles, no white pills. */
-function accCard(id){
- const a=accSt(id),on=accOn(id);
+function accCard(id,googleGuideOpen=false){
+ const a=accSt(id),on=accOn(id),official=on&&id==="sp";
  const logo=(SVC_ICONS[id]||"").replace('width="14" height="14"','width="20" height="20"');
- const ava=on&&a.st?.avatar?`<img class="acc-ava" src="${esc(a.st.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:"";
+ const ava=official&&a.st?.avatar?`<img class="acc-ava" src="${esc(a.st.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:"";
  const I=(n,spin)=>`<span class="material-symbols-rounded${spin?" acc-spin":""}" style="font-size:16px" aria-hidden="true">${n}</span>`;
  const wait=a.busy==="login";
  const act=on
@@ -2313,18 +2266,17 @@ function accCard(id){
   :`${id==="sp"?`<button class="btn sm acc-alt" data-sp-cid-toggle="true">Client ID</button>`:""}
    <button class="btn sm acc-go" data-accin="${id}"${wait?' aria-busy="true" disabled':""}>${wait?I("progress_activity",true):""}<span>${esc(id==="sp"?t("acc.in"):accountWords("Открыть сайт","Open website"))}</span></button>`;
  const extra=on&&a.open?accLibHTML(id):(!on&&id==="sp"&&tokOpen==="sp"?spGuide():"");
- return `<section class="acc-card" data-acc-card="${id}" data-on="${on}"${on&&a.st?.error?' data-warn="true"':""}>
+ return `<section class="acc-card" data-acc-card="${id}" data-on="${official}" data-legacy="${on&&!official}"${on&&a.st?.error?' data-warn="true"':""}>
   <div class="acc-line"><span class="acc-logo">${logo}</span>
    <div class="acc-meta" title="${esc(id==="sp"?t("acc.d.sp"):accStatus(id))}"><b>${esc(svc(id).name)}</b><small>${ava}<span>${esc(accStatus(id))}</span></small></div>
-   <div class="acc-act">${act}</div></div>${extra?`<div class="acc-sub">${extra}</div>`:""}</section>`}
+   <div class="acc-act">${act}</div></div>${accCapabilityHTML(id)}${id==="ytm"?accGoogleGuide(googleGuideOpen):""}${extra?`<div class="acc-sub">${extra}</div>`:""}</section>`}
 function renderAccounts(){
  obServices();
  const host=document.getElementById("accounts");if(!host)return;
  const help=document.querySelector('[data-i18n="set.acc.s"]');
- if(help)help.textContent=accountWords(
-  "Spotify подключается через официальный OAuth. Другие сайты откроются в обычном браузере, но не подключатся к Meowave.",
-  "Spotify connects through official OAuth. Other services open in your regular browser but do not connect to Meowave.");
- host.innerHTML=ACC_ORDER.map(accCard).join("")+`<section class="acc-card"><div class="acc-line">
+ if(help)help.textContent=t("set.acc.s");
+ const googleGuideOpen=!!host.querySelector("[data-google-import-guide]")?.open;
+ host.innerHTML=ACC_ORDER.map(id=>accCard(id,googleGuideOpen)).join("")+`<section class="acc-card"><div class="acc-line">
  <span class="acc-logo"><span class="material-symbols-rounded" aria-hidden="true">music_note</span></span>
  <div class="acc-meta"><b>${accountWords("VK Музыка","VK Music")}</b>
  <small>${accountWords("Недоступно: разрешённого подключения к музыкальному каталогу пока нет","Unavailable: no authorized music-catalog integration")}</small></div></div></section>`;
@@ -3152,7 +3104,7 @@ function focusPlayerRefresh(){
  const current=focusPlayerTrack(S.current),upcoming=queue.slice(0,8).map((tr,i)=>{
   const item=focusPlayerTrack(tr);return item?{...item,key:JSON.stringify([item.key,i])}:null
  }).filter(Boolean);
- const playing=!!S.playing,canShow=!document.documentElement.hasAttribute("data-mobile")&&["home","search","library"].includes(S.view);
+ const playing=!!S.playing,canShow=!document.documentElement.hasAttribute("data-mobile");
  const sourceLabel=current?(current.source==="local"?t("pulse.device"):svc(S.current?._resolvedSvc||current.source).name||""):"";
  const old=FOCUS_PLAYER.value;
  if(old.playing===playing&&old.canShow===canShow&&old.sourceLabel===sourceLabel&&focusPlayerEqual(old.current,current)&&old.upcoming.length===upcoming.length&&old.upcoming.every((x,i)=>focusPlayerEqual(x,upcoming[i])))return;
@@ -3171,7 +3123,7 @@ window.MWFocusPlayer={
   let pair;try{pair=JSON.parse(key)}catch{return}
   if(!Array.isArray(pair)||pair.length!==2||!Number.isInteger(pair[1]))return;
   const i=pair[1],tr=queue[i];if(i<0||!tr||trackKey(tr)!==pair[0]||isDisliked(tr))return;
-  if(PLAYCTX.key==="wave"&&window.MWOwnWave?.canAdvance(tr)===false)return;
+  if(window.MWOwnWave?.canAdvance(tr)===false)return;
   queue=queue.slice(i+1);setTrack(tr,true,false,undefined,true);focusPlayerRefresh()},
  toggleFavorite:()=>document.querySelector("#np [data-fav]")?.click(),
  importFiles:()=>document.getElementById("pulse-add-files")?.click()
@@ -3235,11 +3187,7 @@ function isExplicit(tr){
 
 function paint(){
  const effectiveDur=(Number.isFinite(S.dur)&&S.dur>0)?S.dur:(S.current?.d?+S.current.d:((A.audio?.duration>0&&Number.isFinite(A.audio.duration))?A.audio.duration:0));
- const p=(effectiveDur>0)?Math.min(100,Math.max(0,(S.pos/effectiveDur)*100)):0;
- const pStr=p.toFixed(2)+"%";
- const f=document.querySelector("#btrack .f");if(f){f.style.width=pStr;const h=document.querySelector("#btrack .h");if(h)h.style.left=pStr}
- const ff=document.querySelector("#fptrack .f");
- if(ff){ff.style.width=pStr;const fh=document.querySelector("#fptrack .h");if(fh)fh.style.setProperty("left",pStr)}
+ paintSeekProgress(S.pos,effectiveDur);
  const curFormatted=fmt(S.pos);
  const durFormatted=effectiveDur>0?fmt(effectiveDur):"0:00";
  const tcur=document.getElementById("tcur");if(tcur)tcur.textContent=curFormatted;
@@ -3686,7 +3634,7 @@ function fpxShell(fpc){
       <button class="fpx-ib fpx-more" id="fpx-more" data-i18n-title="nav.more" title="${esc(t("nav.more"))}" data-i18n-aria="nav.more" aria-label="${esc(t("nav.more"))}">${fpxI("more_horiz",22)}</button>
      </div>
      <div class="fpx-seek">
-      <div class="track" id="fptrack"></div>
+      <div class="track" id="fptrack"><div class="f"></div><div class="h"></div></div>
       <div class="fpx-times"><span class="t" id="fpcur">0:00</span><span class="t" id="fpdur">0:00</span></div>
      </div>
      <div class="fpx-transport">
@@ -3708,7 +3656,8 @@ function fpxShell(fpc){
      </div>
     </div>
    </section>
-   <section class="fpx-side">
+   <div id="fpx-divider" class="fpx-divider" role="separator" aria-orientation="vertical" aria-controls="fpx-side" data-i18n-aria="ui.fpResize" aria-label="${esc(t("ui.fpResize"))}" tabindex="-1" hidden></div>
+   <section class="fpx-side" id="fpx-side">
     <div class="lyr lyr-big" id="fplyr" data-synced="true"></div>
     <div class="fpx-queue" id="fpq"></div>
    </section>
@@ -3722,11 +3671,12 @@ function fpxShell(fpc){
  FPX.art=null;FPX.lySig="";FPX.titleKey="";FPX.morphT=-1;
  const on=(id,fn)=>document.getElementById(id)?.addEventListener("click",fn);
  const desktopTabs=fpc.querySelector(".focus-fp-tabs");
+ fpxBindDivider(fpc.querySelector(".fpx"));
  const toggleLyrics=()=>{
   const want=!(S.fpMode==="lyric"&&S.x.fpPane!=="queue");
   S.fpMode=want?"lyric":"stage";S.x.fpPane="lyrics";save();renderFP();
   const tr=S.current,L=lyricsFor(tr);
-  if(want&&tr&&L&&L.state==="done"&&!L.lines?.length)searchGeniusPrompt(tr)};
+  if(want&&document.documentElement.hasAttribute("data-mobile")&&tr&&L&&L.state==="done"&&!L.lines?.length)searchGeniusPrompt(tr)};
  desktopTabs?.addEventListener("click",e=>{
   const b=e.target.closest("[data-focus-fp]");if(!b)return;const pane=b.dataset.focusFp;
   if(pane==="lyrics"){
@@ -3764,7 +3714,7 @@ function fpxShell(fpc){
   e.stopPropagation();
   const tr=S.current;if(!tr)return;
   if(tr._spOrig||tr.s==="sp")spSourcePicker(e.currentTarget);
-  else if(S.fpMode!=="lyric"){S.fpMode="lyric";S.x.fpPane="lyrics";save();renderFP()}});
+  else if(S.fpMode!=="lyric"||S.x.fpPane==="queue"){S.fpMode="lyric";S.x.fpPane="lyrics";save();renderFP()}});
  const vol=document.getElementById("fpx-vol");
  if(vol){vol.addEventListener("input",()=>{if(S.muted)S.muted=false;setVolume(+vol.value/100);save()});
   vol.addEventListener("wheel",e=>{e.preventDefault();if(S.muted)S.muted=false;setVolume(S.vol+(e.deltaY<0?.05:-.05));save()},{passive:false})}
@@ -3871,7 +3821,7 @@ function fpxLayout(animate){
  if(fp.dataset.open==="true")fpxRememberPane(x);
  // WebKitGTK can repaint the blurred background for both the cover spring
  // and the panel FLIP. On Linux use a single short opacity reveal instead.
- const before=animate&&changed&&!RM&&!fpLinux()?{cover:window.MWFX?.cover.rect(),panel:panel?.getBoundingClientRect()}:null;
+ const before=animate&&changed&&!RM&&!fpLinux()&&document.documentElement.hasAttribute("data-mobile")?{cover:window.MWFX?.cover.rect(),panel:panel?.getBoundingClientRect()}:null;
  x.dataset.layout=layout;x.dataset.pane=pane;
  if(before){
   if(before.cover)window.MWFX?.cover.flyFrom(before.cover,{k:200,c:21});
@@ -3882,13 +3832,85 @@ function fpxLayout(animate){
     {duration:620,easing:"cubic-bezier(.22,1,.36,1)"})}}
  return true}
 
+/* The desktop split occupies the actual player body, not the physical screen.
+   Persist the user's preferred fraction, never the transient window clamp.
+   ResizeObserver only observes the existing body/controls, and is disconnected
+   if the shell is rebuilt. No canvas or transport resources are allocated. */
+let fpxFitObserver=null,fpxFitFrame=0;
+function fpxSplitBounds(x){
+ const w=x.querySelector(".fpx-body").clientWidth;
+ const available=w-12;
+ return {available,min:Math.min(260,Math.floor(available*.5)),max:Math.floor(Math.min(available*.5,available-300))};
+}
+function fpxFitDesktop(x){
+ if(!x||document.documentElement.hasAttribute("data-mobile")||fp.dataset.open!=="true")return;
+ const body=x.querySelector(".fpx-body"),player=x.querySelector(".fpx-player"),panel=x.querySelector(".fpx-panel"),divider=x.querySelector("#fpx-divider");
+ if(!body?.clientWidth||!body.clientHeight)return;
+ const side=x.dataset.layout==="lyrics",split=side&&body.clientWidth>=640;
+ x.dataset.fpSplit=String(split);
+ x.dataset.fpCompact=String(body.clientHeight<390);
+ divider.hidden=!split;divider.tabIndex=split?0:-1;
+ if(split){
+  const {available,min,max}=fpxSplitBounds(x),ratio=typeof S.x.fpSplitRatio==="number"&&Number.isFinite(S.x.fpSplitRatio)?S.x.fpSplitRatio:.4;
+  const px=Math.round(Math.max(min,Math.min(max,available*ratio)));
+  x.style.setProperty("--fp-side-px",px+"px");
+  divider.setAttribute("aria-valuemin",String(min));divider.setAttribute("aria-valuemax",String(max));divider.setAttribute("aria-valuenow",String(px));
+ }
+ // Limit art by the real remaining space after the actual metadata/control
+ // panel, including zoom, language and titlebar height. Keep the sleeve square.
+ const availableH=player.clientHeight,availableW=player.clientWidth;
+ const compact=!side&&x.dataset.fpCompact==="true";
+ const square=compact?Math.min(availableW*.38,availableH-8):Math.min(availableW-12,availableH-panel.offsetHeight-24);
+ x.style.setProperty("--fp-art-fit",Math.max(0,Math.floor(square))+"px");
+}
+function fpxScheduleFit(x){
+ if(fpxFitFrame)return;
+ fpxFitFrame=requestAnimationFrame(()=>{fpxFitFrame=0;if(x.isConnected)fpxFitDesktop(x)});
+}
+function fpxBindDivider(x){
+ if(!x||document.documentElement.hasAttribute("data-mobile"))return;
+ const divider=x.querySelector("#fpx-divider"),body=x.querySelector(".fpx-body");
+ fpxFitObserver?.disconnect();
+ if(typeof ResizeObserver==="function"){
+  fpxFitObserver=new ResizeObserver(()=>fpxScheduleFit(x));
+  for(const el of [body,x.querySelector(".fpx-player"),x.querySelector(".fpx-panel")])fpxFitObserver.observe(el);
+ }
+ let drag=null;
+ const setSize=px=>{
+  const {min,max,available}=fpxSplitBounds(x);
+  if(!available||min>max)return;
+  S.x.fpSplitRatio=Math.max(min,Math.min(max,px))/available;fpxFitDesktop(x);
+ };
+ divider.addEventListener("pointerdown",e=>{
+  if(divider.hidden||e.button!==0||!e.isPrimary)return;
+  e.preventDefault();divider.focus({preventScroll:true});
+  drag={id:e.pointerId,x:e.clientX,px:Number(divider.getAttribute("aria-valuenow"))};
+  divider.setPointerCapture(e.pointerId);x.dataset.fpDragging="true";fpWake();
+ });
+ divider.addEventListener("pointermove",e=>{
+  if(drag?.id!==e.pointerId)return;
+  setSize(drag.px+drag.x-e.clientX);fpWake();
+ });
+ const end=e=>{
+  if(drag?.id!==e.pointerId)return;
+  drag=null;delete x.dataset.fpDragging;save();fpWake();
+ };
+ for(const name of ["pointerup","pointercancel","lostpointercapture"])divider.addEventListener(name,end);
+ divider.addEventListener("keydown",e=>{
+  if(divider.hidden||!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const {min,max}=fpxSplitBounds(x),v=Number(divider.getAttribute("aria-valuenow")),step=e.shiftKey?48:24;
+  setSize(e.key==="Home"?min:e.key==="End"?max:v+(e.key==="ArrowLeft"?step:-step));
+  save();fpWake();
+ });
+}
 function fpxSide(force){
  const x=document.querySelector("#fpc .fpx");if(!x)return;
- const stageQueue=x.dataset.layout==="stage"&&!document.documentElement.hasAttribute("data-mobile")&&innerWidth>=1100&&(S.fpZoom||"normal")==="normal"&&S.x.cz?.a?.fpStageQueue!==0;
- x.dataset.focusStageQueue=String(stageQueue);
+ // Player is always just the player, even with a legacy stage queue preference.
+ x.dataset.focusStageQueue="false";
+ fpxFitDesktop(x);
  const active=x.dataset.layout==="stage"?"stage":x.dataset.pane;
  x.querySelectorAll("[data-focus-fp]").forEach(b=>{const selected=b.dataset.focusFp===active;b.setAttribute("aria-selected",String(selected));b.tabIndex=selected?0:-1});
- if(stageQueue){renderFPBody();return}
  if(x.dataset.layout!=="lyrics")return;
  if(x.dataset.pane==="queue"){
   renderFPBody();
@@ -4025,7 +4047,7 @@ function animFPBody(el){
 function renderFPBody(){
  const el=document.getElementById("fpq");if(!el)return;
  const x=document.querySelector("#fpc .fpx");
- if(!x||!((x.dataset.layout==="lyrics"&&x.dataset.pane==="queue")||x.dataset.focusStageQueue==="true"))return;
+ if(!x||x.dataset.layout!=="lyrics"||x.dataset.pane!=="queue")return;
  const cur=S.current,ru=LANG==="ru";
  const currentScroll=el.querySelector(".fpq-list")?.scrollTop;
  const keep=FPX.qScroll?.key===PLAYCTX.key?currentScroll||FPX.qScroll.top:currentScroll||0;
@@ -4320,7 +4342,7 @@ async function searchGeniusPrompt(tr){
    const lines=cleanLyricLines(res.lines,false);
    LYRICS.set(key,{state:"done",source:"genius",synced:false,lines});
    toast(LANG==="ru"?"Текст найден на Genius. Нажмите «Синхронизировать» для добавления таймингов":"Lyrics found on Genius. Click «Auto-sync» to add timings", 4500);
-   S.fpMode="lyric";save();
+   S.fpMode="lyric";S.x.fpPane="lyrics";save();
    if(fp.dataset.open==="true")renderFP();
    else if(S.fpTab==="lyrics")renderLyrics();
   }else{
@@ -4832,7 +4854,7 @@ function ctxName(key){
 function contextPool(){
  const list=listFor(PLAYCTX.key);
  const base=list||playablePool();
- const playable=base.filter(x=>x&&x.mode!=="empty"&&!isDisliked(x));
+ const playable=base.filter(x=>x&&x.mode!=="empty"&&!isDisliked(x)&&(!String(PLAYCTX.key).startsWith("x:personal:")||window.MWOwnWave?.canAdvance(x)!==false));
  return playable.filter(x=>playOn(x.s));
 }
 
@@ -4906,7 +4928,7 @@ function next(userInitiated){
  if(SOC.room&&String(PLAYCTX.key||"").startsWith("room:"))queue=[];
  while(queue.length&&!nx){
   const c=queue.shift();
-  if(c&&!isDisliked(c)&&c.mode!=="empty"&&playOn(c.s)&&offOk(c)&&(PLAYCTX.key!=="wave"||window.MWOwnWave?.canAdvance(c)!==false))nx=c}
+  if(c&&!isDisliked(c)&&c.mode!=="empty"&&playOn(c.s)&&offOk(c)&&window.MWOwnWave?.canAdvance(c)!==false)nx=c}
  if(nx&&PLAYCTX.key==="wave"&&queue.length<5){
   if(typeof waveExtend==="function")waveExtend().catch(()=>{});
  }
@@ -5633,7 +5655,7 @@ document.body.addEventListener("click",e=>{
    /* Jumping ahead in the queue consumes everything above it — that is what the
       list promised. The context is unchanged: this is the same queue. */
    const i=queue.findIndex(x=>sameTrack(x,tr));
-   if(i<0||isDisliked(tr)||(PLAYCTX.key==="wave"&&window.MWOwnWave?.canAdvance(tr)===false))return;
+   if(i<0||isDisliked(tr)||window.MWOwnWave?.canAdvance(tr)===false)return;
    queue=queue.slice(i+1);
    setTrack(tr,true,false,undefined,true);
    if(fp.dataset.open==="true")renderFPBody();
@@ -6182,7 +6204,7 @@ function fpWake(){
  if(!S.playing||S.x.idle===false||fpSettingsOpen())return;
  fpIdleTimer=setTimeout(()=>{
   if(fp.dataset.open!=="true"||!S.playing||S.x.idle===false||fpSettingsOpen())return;
-  if(document.querySelector("#sleep-pop,#src-pop")||c.querySelector(".fpx-panel:hover,.fpx-top:hover")){fpWake();return}
+  if(document.querySelector("#sleep-pop,#src-pop")||c.querySelector(".fpx-panel:hover,.fpx-top:hover,.fpx-divider:focus,.fpx-side:hover")){fpWake();return}
   c.dataset.active="false"},3500)}
 /* Beat pulse: the cover breathes with the low end. A fast and a slow average
    of the bass; only the part of the fast one above the slow one (an onset)

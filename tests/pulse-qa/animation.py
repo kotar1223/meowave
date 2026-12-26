@@ -4,6 +4,7 @@ Usage: python animation.py DIST CHROMIUM SCREENSHOTS
 """
 from interface import *
 import os
+from PIL import Image,ImageChops,ImageStat
 STYLE=os.environ.get('MEOWAVE_TEST_PULSE_STYLE','ribbon'); assert STYLE in ('ribbon','impulse','lines')
 PULSE='#hero .mw-pulse-art'
 POINTER='.mw-pulse-pointer'
@@ -16,12 +17,21 @@ def transforms(p):
       const s=getComputedStyle(e).transform; if(s==='none')return [0,0];
       const m=new DOMMatrixReadOnly(s);return [m.m41,m.m42];
     })""")
+def path_snapshot(p):
+    return p.locator(PULSE).evaluate("e=>[...e.querySelectorAll('path')].map(n=>n.getAttribute('d'))")
 def assert_still(p):
-    # With motion off or in reduced-motion, drift animations must not progress.
-    a=p.locator(PULSE).evaluate("e=>e.getAnimations({subtree:true}).map(a=>[a.playState,a.currentTime])")
-    p.wait_for_timeout(240)
-    b=p.locator(PULSE).evaluate("e=>e.getAnimations({subtree:true}).map(a=>[a.playState,a.currentTime])")
-    assert a==b,(a,b)
+    # The actual renderer uses a bounded JS timer rather than CSS timelines.
+    a=path_snapshot(p)
+    p.wait_for_timeout(270)
+    assert a==path_snapshot(p),'hidden/reduced Wave kept changing geometry'
+def sample_rate(p,ms=1200):
+    return p.locator(PULSE+' .mw-pulse-drift-2 path').first.evaluate("""(e,ms)=>new Promise(resolve=>{
+      let n=0;const m=new MutationObserver(records=>{n+=records.length});m.observe(e,{attributes:true,attributeFilter:['d']});
+      setTimeout(()=>{m.disconnect();resolve(n/(ms/1000))},ms);
+    })""",ms)
+def contour(p):
+    d=p.locator(PULSE+' .mw-pulse-drift-2 path').first.get_attribute('d')
+    return [(float(x),float(y)) for x,y in re.findall(r'[ML](-?[\d.]+) (-?[\d.]+)',d)]
 def on_init(ctx,memory=8,cores=8):
     ctx.add_init_script(f"""Object.defineProperty(navigator,'hardwareConcurrency',{{get:()=>{cores}}});
       Object.defineProperty(navigator,'deviceMemory',{{get:()=>{memory}}});""")
@@ -44,22 +54,37 @@ def desktop(browser):
     try:
         p.locator(PULSE).wait_for(state='visible')
         motion(p,True)
-        p.wait_for_function("(sel)=>document.querySelector(sel).getAnimations({subtree:true}).some(a=>a.playState==='running')",arg=PULSE)
         assert p.locator(PULSE+' .mw-pulse-beat').count()>0 and p.locator(PULSE+' .mw-pulse-breathe').count()>0
         assert p.locator(PULSE).get_attribute('aria-hidden')=='true'
-        # Art is bounded to card and doesn't receive clicks.
-        assert p.locator(PULSE).evaluate("e=>getComputedStyle(e).pointerEvents")=='none'
-        b=p.locator(CARD).bounding_box()
-        first=transforms(p);assert first
-        orig=p.locator('#start').bounding_box()
-        p.mouse.move(b['x']+b['width']*.85,b['y']+b['height']*.20,steps=6)
-        p.wait_for_timeout(260);second=transforms(p)
-        assert any(abs(v[0])+abs(v[1])>0.15 for v in second),(first,second)
-        assert all(abs(v[0])<=12.5 and abs(v[1])<=12.5 for v in second),second
-        after=p.locator('#start').bounding_box()
-        assert abs(after['x']-orig['x'])<1 and abs(after['y']-orig['y'])<1,(orig,after)
-        p.mouse.move(4,4);p.wait_for_timeout(750)
-        assert all(abs(v[0])+abs(v[1])<.25 for v in transforms(p)),transforms(p)
+        # Measure actual frame paint with fixed crop/box and a real cursor.
+        art=p.locator(PULSE);assert art.evaluate("e=>getComputedStyle(e).pointerEvents")=='none'
+        p.wait_for_timeout(650) # wait for the real entry reveal to complete
+        box=art.locator('svg').bounding_box();orig=p.locator('#start').bounding_box()
+        p.mouse.move(4,4);a=path_snapshot(p)
+        first=Image.open(io.BytesIO(p.screenshot(clip=box))).convert('RGB')
+        p.wait_for_timeout(1500);b=path_snapshot(p)
+        second=Image.open(io.BytesIO(p.screenshot(clip=box))).convert('RGB')
+        delta=ImageStat.Stat(ImageChops.difference(first,second)).mean
+        assert a!=b and max(delta)>.25,('idle paint looks static',delta)
+        first.save(OUT/'idle-before.png');second.save(OUT/'idle-after.png')
+        assert all(abs(v-art.locator('svg').bounding_box()[k])<.6 for k,v in box.items()),(box,art.locator('svg').bounding_box())
+        assert all(abs(v-p.locator('#start').bounding_box()[k])<.6 for k,v in orig.items()),(orig,p.locator('#start').bounding_box())
+        # Hover near the same central column then move vertically across it.
+        # Local response is larger than distant-edge changes despite the
+        # continuously moving clock. No CSS group translation is allowed.
+        mx=box['x']+box['width']*.50
+        midpoint=min(contour(p),key=lambda q:abs(q[0]-195))[1]
+        p.mouse.move(mx,box['y']+box['height']*(midpoint-34)/176);p.wait_for_timeout(430);upper=contour(p)
+        p.mouse.move(mx,box['y']+box['height']*(midpoint+34)/176);p.wait_for_timeout(430);lower=contour(p)
+        near=[abs(y1-y0) for (x,y0),(_,y1) in zip(upper,lower) if 170<x<220]
+        far=[abs(y1-y0) for (x,y0),(_,y1) in zip(upper,lower) if x<35 or x>355]
+        assert max(near)>4 and max(far)<2,(near,far)
+        assert all(abs(v[0])+abs(v[1])<.1 for v in transforms(p)),transforms(p)
+        p.mouse.move(4,4);p.wait_for_timeout(500)
+        assert all(abs(v-art.locator('svg').bounding_box()[k])<.6 for k,v in box.items())
+        assert all(abs(v-p.locator('#start').bounding_box()[k])<.6 for k,v in orig.items())
+        rate=sample_rate(p);assert 5<=rate<=31,rate
+        print('Desktop actual crop delta',delta,'local/distant bends',max(near),max(far),'path updates/s',rate,flush=True)
         # Collections are in-flow now; opening the disclosure must not stop a
         # visibly onscreen Pulse simply because a provider section is expanded.
         # Scrolling the actual card fully out of the viewport, however, must
@@ -82,9 +107,8 @@ def desktop(browser):
         p.wait_for_function("document.querySelector('#setov').dataset.open!=='true'")
         p.locator('[data-nav=home]').click();home_top(p);motion(p,True)
         p.wait_for_function("(sel)=>document.querySelector(sel)?.dataset.budget==='low'",arg=PULSE)
-        timing=p.locator(PULSE).evaluate("e=>[...e.querySelectorAll('.mw-pulse-breathe,.mw-pulse-drift')].map(x=>{let s=getComputedStyle(x);return [s.animationTimingFunction,s.animationDuration]})")
-        for method,duration in timing:
-            assert method.startswith('steps(') and 360/float(duration.rstrip('s'))<=30.1,(method,duration)
+        rate=sample_rate(p)
+        assert 5<=rate<=22,rate
         # Borrow no native media or account: actual user import and play.
         import_files(p,False)
         motion(p,False);assert_still(p)
@@ -110,7 +134,7 @@ def desktop(browser):
         p.wait_for_function("(sel)=>document.querySelector(sel)?.dataset.bgOff==='true'",arg=PULSE)
         motion(p,False);assert_still(p)
         assert not errs,errs
-        print('PASS desktop Pulse events, pointer <=12px, rest, playing/paused, away-view, full player overlay, simulated hidden, bg=off',flush=True)
+        print('PASS desktop local deformation, fixed UI, bounded frame rate, playing/paused, hidden and off',flush=True)
     finally:ctx.close()
 def mobile(browser):
     ctx,p,errs=animation_boot(browser,True,'no-preference')
@@ -143,12 +167,9 @@ def weak_motion(browser):
         motion(p,True);art=p.locator(PULSE)
         assert art.get_attribute('data-static')=='false'
         assert art.get_attribute('data-budget')=='low'
-        p.wait_for_function("(sel)=>document.querySelector(sel)?.getAnimations({subtree:true}).some(a=>a.playState==='running')",arg=PULSE)
-        timings=art.evaluate("e=>[...e.querySelectorAll('.mw-pulse-drift,.mw-pulse-breathe')].map(e=>{let s=getComputedStyle(e);return [s.animationTimingFunction,s.animationDuration]})")
-        for method,duration in timings:
-            if duration=='0s':continue
-            m=re.match(r'steps\((\d+)',method)
-            assert m and int(m.group(1))/float(duration.rstrip('s'))<=30.1,(method,duration)
+        rate=sample_rate(p)
+        assert 5<=rate<=22,rate
+        a=path_snapshot(p);p.wait_for_timeout(500);assert a!=path_snapshot(p)
         def shimmer():return art.locator('.mw-pulse-drift-1,.mw-pulse-drift-2').evaluate_all("es=>es.map(e=>Number(getComputedStyle(e).opacity))")
         samples=[shimmer()]
         for _ in range(3):

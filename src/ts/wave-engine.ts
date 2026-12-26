@@ -146,7 +146,7 @@ function metaKey(t: WaveTrack): string {
   const title = normalizeText(t.title), artist = artistOf(t);
   return title && artist && normDuration(t) ? JSON.stringify([title, artist]) : "";
 }
-class RecordingIndex {
+export class RecordingIndex {
   private exact = new Set<string>();
   private ids = new Map<string, WaveTrack[]>();
   private meta = new Map<string, WaveTrack[]>();
@@ -438,4 +438,70 @@ export function planMeowave<T extends WaveTrack>(input: Omit<WavePlanInput, "can
   }
   result.reason = result.tracks.length === count ? "ok" : "partial";
   return result;
+}
+
+/* Device-local personal collections: saved metadata never confers playback. */
+export const COLLECTION_IDS = ["repeat","rediscover","taste","discover"] as const;
+export type CollectionId = typeof COLLECTION_IDS[number];
+export interface CollectionTrack extends WaveTrack { lastSelected?: number }
+export interface Collection<T extends CollectionTrack> {
+ id: CollectionId; playable: T[]; metadata: T[];
+}
+const LIMIT=24;
+export function makePersonalCollections<T extends CollectionTrack>(entries: readonly T[], sources: readonly WaveSource[],
+ feedback: WaveFeedback, now: number): Collection<T>[] {
+ // Favor and history signals are supplied before the bounded general library.
+ // No remote query, no random midnight churn or implicit playback capability.
+ const pool=entries.slice(0,2000).filter(t=>t.id && t.source);
+ const known=new RecordingIndex(), favorites=new RecordingIndex(), blocked=new RecordingIndex();
+ const evidence=pool.filter(x=>x.favorite || x.lastSelected || feedback.tracks[trackKey(x)]?.plays);
+ for(const x of evidence)known.add(x);
+ for(const x of pool)if(x.favorite || feedback.tracks[trackKey(x)]?.liked===true)favorites.add(x);
+ for(const x of pool)if(x.disliked || feedback.tracks[trackKey(x)]?.liked===false)blocked.add(x);
+ for(const x of Object.values(feedback.blocked))blocked.add(x);
+ const familiarArtists=new Set(evidence.map(x=>normalizeText(x.artist)).filter(Boolean));
+ const suggestedArtists=new Set([...familiarArtists,...Object.entries(feedback.artists).filter(([,v])=>v.completions>0).map(([k])=>k)]);
+ // Prefer any verified playable copy of a known recording, including when
+ // the saved favorite came from a metadata-only provider.
+ const available=pool.filter(x=>!blocked.contains(x));
+ const definitions: [CollectionId,(x:T)=>boolean,number][] = [
+  ["repeat",x=>favorites.contains(x)||(feedback.tracks[trackKey(x)]?.plays||0)>=2,10],
+  ["rediscover",x=>{const at=Math.max(x.lastSelected||0,feedback.tracks[trackKey(x)]?.lastPlayed||0);return at>0&&now-at>=7*DAY},25],
+  ["taste",x=>!known.contains(x)&&!favorites.contains(x)&&suggestedArtists.has(normalizeText(x.artist)),76],
+  ["discover",x=>!known.contains(x)&&!favorites.contains(x),100],
+ ];
+ // Explicitly resolve each playable subset through Wave's same capability,
+ // duplicate-recording and diversity gate. This is separate from the Wave
+ // opt-in/settings: the user must open and explicitly play a collection.
+ const settings=normalizeWaveSettings({mode:"meowave",sources:sources.map(x=>x.id),diversity:82});
+ return definitions.flatMap(([id,select,discovery])=>{
+  const selected=available.filter(select);
+  const playable=planMeowave({settings:{...settings,discovery},sources,candidates:selected,
+   feedback,favoriteMetadata:evidence.filter(x=>x.favorite),count:LIMIT,now,sessionSeed:"collection:"+id}).tracks;
+  const seen=new RecordingIndex();for(const t of playable)seen.add(t);
+  const counts=new Map<string,number>(), metadata:T[]=[];
+  // Only saved recordings. Never promote unverified external tracks into a
+  // playable list, even if they advertise ready=true or a connection flag.
+  const sorted=selected.slice().sort((a,b)=>
+   Number(!!b.favorite)-Number(!!a.favorite)||(b.lastSelected||0)-(a.lastSelected||0)||trackKey(a).localeCompare(trackKey(b)));
+  // A playable candidate outside the bounded list is not mislabeled as
+  // metadata. For unverified sources, permit a browse-only text row.
+  const sourceMap=new Map<string,WaveSource>();
+  const ambiguous=new Set<string>();
+  for(const s of sources){if(sourceMap.has(s.id))ambiguous.add(s.id);sourceMap.set(s.id,s)}
+  const isPlayable=(x:T)=>{const s=sourceMap.get(x.source);return !ambiguous.has(x.source)&&x.ready===true&&s?.available===true&&s.enabled===true&&(s.access==="local"||s.access==="authorized-playback")};
+  const rest=sorted.filter(x=>!isPlayable(x));
+  while(rest.length&&playable.length+metadata.length<LIMIT){
+   // Deterministic breadth across artists, then saved recency/identity.
+   let idx=0,best=Infinity;
+   for(let i=0;i<rest.length;i++){
+    const n=counts.get(normalizeText(rest[i]!.artist))||0;
+    if(n<best){idx=i;best=n;if(!n)break}
+   }
+   const x=rest.splice(idx,1)[0]!;if(seen.contains(x))continue;
+   seen.add(x);metadata.push(x);
+   const a=normalizeText(x.artist);counts.set(a,(counts.get(a)||0)+1);
+  }
+  return playable.length||metadata.length?[{id,playable,metadata}]:[];
+ });
 }

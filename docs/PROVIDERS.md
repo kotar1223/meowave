@@ -29,6 +29,39 @@ Spotify account access in Meowave is for library metadata, not DRM playback or d
 
 Public sources are separate from sign-in. Existing installations may show library connections made by an earlier release; they can be disconnected without removing files on disk or logging you out of the system browser. Reconnecting these legacy sessions is not supported.
 
+## Google / YouTube playlist import (not configured)
+
+This branch does **not** implement a new Google account connection. The
+existing **Open website** action is not a login to Meowave. The account screen
+shows what is actually supported, not a simulated authorization result.
+
+A future read-only importer requires all of the following:
+
+- A maintainer-controlled Google Cloud project, YouTube Data API v3 enabled,
+  its own OAuth consent screen/clients, approved accounts, and any required
+  Google verification. See [YouTube API authorization](https://developers.google.com/youtube/data/guides/authentication).
+- For Linux, Windows and macOS: a registered Desktop app OAuth client and the
+  [documented system-browser authorization flow](https://developers.google.com/identity/protocols/oauth2/native-app)
+  with PKCE and validated loopback callback. No manual token copy.
+- For Android: a **separate** OAuth client registered to the real APK package
+  and signing certificate fingerprint, with [Google Identity Services authorization](https://developer.android.com/identity/authorization).
+  Google's [loopback migration guide](https://developers.google.com/identity/protocols/oauth2/resources/loopback-migration)
+  explains why the desktop callback cannot be reused. A production build
+  needs a stable signing identity and any required app verification.
+- User consent for minimum read-only playlist access, private authorized
+  metadata kept scoped to its owner, secure per-platform credential storage,
+  disconnect/revocation, and failure handling when consent is cancelled or
+  unavailable. [Playlists](https://developers.google.com/youtube/data/reference/rest/v3/playlists/list)
+  and [playlist items](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems/list)
+  are metadata resources: they do not supply standalone audio streams.
+  [YouTube developer policies](https://developers.google.com/youtube/terms/developer-policies)
+  and branding/data-use requirements apply.
+
+No Google project, matching app registration or real consent grant has been
+verified for this build. No credentials should be sent in chat or committed to
+version control. This capability guide is informational, not working OAuth;
+the existing Spotify OAuth account flow remains unchanged.
+
 ## Tokens and credentials
 
 Use only tokens issued by a provider to your own registered app and explicitly intended for the operation. Do not copy website cookies, browser storage, another client's app credentials, or account passwords into Meowave. Do not put tokens or client secrets in Git, app configurations tracked by Git, screenshots, issue reports, or chat. There is intentionally no generic token-paste field: each integration must understand scopes, the token endpoint, refresh and revocation for its specific official API.

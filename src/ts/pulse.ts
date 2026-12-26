@@ -6,8 +6,9 @@
  */
 import {mountPulseLook,type PulseMotionReason} from "./pulse-look";
 import {LINE_COUNT,pulseLinePath,readPulseStyle} from "./pulse-lines";
-import {RIBBON_STRANDS,ribbonPath,ribbonFace} from "./pulse-ribbon";
+import {RIBBON_STRANDS,ribbonPath} from "./pulse-ribbon";
 import type {PulseStyle} from "./pulse-lines";
+import {compilePulsePath,createPulseField,pulseField,pulsePathAt,type PulsePath} from "./pulse-motion";
 const SVG_NS="http://www.w3.org/2000/svg";
 let gradientId=0;
 const installed=new WeakMap<HTMLElement,()=>void>();
@@ -46,15 +47,17 @@ export function initPulse():void {
  const onboarding=document.getElementById("ob"),app=document.getElementById("app");
  const html=document.documentElement;
  const id="mw-pulse-"+(++gradientId);
- // The semantic Wave view stays the pointer surface; the SVG never captures.
+ // Events may bubble through Home, but only the actual fixed SVG bounds
+ // participate in local deformation. The decorative SVG never captures input.
  const pointerSurface=view||card;
  const wide=matchMedia("(min-width:701px)");
  const root=svg("svg",{viewBox:"0 0 390 176",preserveAspectRatio:wide.matches?"none":"xMidYMid meet","aria-hidden":"true",focusable:"false"});
  root.classList.add("mw-pulse-svg");
+ root.style.overflow="hidden";
  const artAspect=()=>root.setAttribute("preserveAspectRatio",wide.matches?"none":"xMidYMid meet");
  const defs=svg("defs");
  const grad=svg("linearGradient",{id:id+"-filament",x1:"0%",y1:"50%",x2:"100%",y2:"50%"});
- const offsets=[0,.14,.39,.61,.85,1],alpha=[0,.36,.86,1,.36,0];
+ const offsets=[0,.17,.40,.60,.83,1],alpha=[0,.43,.92,1,.43,0];
  // Use a literal presentation color as a fallback for WebViews which do
  // not resolve CSS custom properties in an SVG presentation attribute.
  const stop=(offset:number,n:number,opacity:number,fallback="#fff")=>{
@@ -64,61 +67,65 @@ export function initPulse():void {
  offsets.forEach((v,i)=>grad.append(stop(v,i+1,alpha[i]??0)));
  const alternate=grad.cloneNode(true) as SVGLinearGradientElement;
  alternate.id=id+"-alternate";
- [...alternate.children].forEach((el,i)=>(el as SVGStopElement).style.setProperty("stop-color",`var(--pulse-color-${6-i},#fff)`));
- const mist=svg("radialGradient",{id:id+"-mist"});
- mist.append(stop(0,3,.17),stop(.45,4,.10,"#ccc"),stop(1,4,0,"#ccc"));
- const soft=svg("filter",{id:id+"-soft",x:"-35%",y:"-70%",width:"170%",height:"240%","color-interpolation-filters":"sRGB"});
- soft.append(svg("feGaussianBlur",{stdDeviation:3.4}));
- defs.append(grad,alternate,mist,soft);root.append(defs);
+ // Both gradients follow the same palette order. Opposed shifts give
+ // tiny phase differences, not alternating reversed rainbow bands.
+ defs.append(grad,alternate);root.append(defs);
  const pointer=svg("g",{class:"mw-pulse-pointer"});
  const beatLayer=svg("g",{class:"mw-pulse-beat"});
  const breath=svg("g",{class:"mw-pulse-breathe",fill:"none","stroke-linecap":"round","stroke-linejoin":"round"});
  beatLayer.append(breath);pointer.append(beatLayer);root.append(pointer);
- const haze=svg("ellipse",{class:"mw-pulse-mist",cx:195,cy:87,rx:175,ry:64,fill:"url(#"+id+"-mist)"});
- const g=svg("g",{class:"mw-pulse-glow",filter:"url(#"+id+"-soft)"});
+ // Thin, broad under-strokes give definition without blurred canvases,
+ // a mist ellipse, or any expensive SVG filter/compositor surface.
+ const g=svg("g",{class:"mw-pulse-glow"});
  const fibers=svg("g",{class:"mw-pulse-drift mw-pulse-drift-0"});
  const shimmer=svg("g",{class:"mw-pulse-drift mw-pulse-drift-1"});
  const core=svg("g",{class:"mw-pulse-drift mw-pulse-drift-2"});
  const normal="url(#"+id+"-filament)",other="url(#"+id+"-alternate)";
+ const bindings:{node:SVGPathElement;geometry:PulsePath;source:string}[]=[];
+ const geometries=new Map<string,PulsePath>();
+ const field=createPulseField();
+ function bind(parent:SVGElement,d:string,attrs:Record<string,string|number>){
+  let geometry=geometries.get(d);
+  if(!geometry){geometry=compilePulsePath(d);geometries.set(d,geometry)}
+  const node=svg("path",{d,...attrs});bindings.push({node,geometry,source:d});parent.append(node);
+ }
  function path(parent:SVGElement,d:string,stroke:string,width:number,opacity:number){
-  parent.append(svg("path",{d,stroke,"stroke-width":width,opacity,fill:"none"}));
+  bind(parent,d,{stroke,"stroke-width":width,opacity,fill:"none"});
  }
  // Switch only artwork paths, not the renderer, transport or analyser.
  // No invisible duplicate groups or animated offscreen alternate variant.
  const paintVariant=(style:PulseStyle)=>{
   if(host.dataset.variant===style&&fibers.childElementCount)return;
   for(const layer of [g,fibers,shimmer,core])layer.replaceChildren();
+  bindings.length=0;geometries.clear();
   host.dataset.variant=style;
   if(style==="ribbon"){
-   const face=(parent:SVGElement,a:number,b:number,fill:string,opacity:number)=>parent.append(svg("path",{class:"mw-ribbon-face",d:ribbonFace(a,b),fill,opacity,stroke:"none"}));
-   // Two subtle coloured planes in the folded surface; a few bright woven
-   // contours provide edge detail without dozens of blurred paths.
-   face(fibers,-1,1,normal,.12);face(fibers,-1,.18,other,.13);face(shimmer,.18,1,normal,.08);
+   // Exactly sixteen distinct, readable threads, no filled ribbon surface.
+   // Core strands belong to the same set, rather than duplicating contours.
    for(let i=0;i<RIBBON_STRANDS;i++){
-    const q=-1+2*i/(RIBBON_STRANDS-1),d=ribbonPath(q),edge=Math.abs(q)>.9;
-    if(edge||i===5||i===10)path(g,d,normal,2.1,.26);
-    path(i%2===0?fibers:shimmer,d,i%2===0?normal:other,edge?1.06:.68,edge?.87:.42);
+    const q=-1+2*i/(RIBBON_STRANDS-1),d=ribbonPath(q),edge=Math.abs(q)>.9,bright=i===5||i===10;
+    if(bright||i===2||i===13)path(g,d,normal,1.8,.16);
+    path(bright?core:i%2===0?fibers:shimmer,d,i%2===0?normal:other,edge?.74:.90,bright?.97:.88);
    }
-   path(core,ribbonPath(-.32),normal,1.3,.80);path(core,ribbonPath(.43),other,.9,.51);
   }else if(style==="lines"){
    for(let i=0;i<LINE_COUNT;i++){
     const d=pulseLinePath(i),q=Math.abs(2*i/(LINE_COUNT-1)-1);
     // Edge strands are finer; evenly spaced middle lines remain luminous.
     const alpha=.39+.34*(1-q),w=i%7===0?.95:.61;
-    if(i%3===0)path(g,d,normal,1.3,.24);
+    if(i%3===0)path(g,d,normal,1.95,.15);
     path(i%2===0?fibers:shimmer,d,i%2===0?normal:other,w,alpha);
    }
    path(core,pulseLinePath(14),normal,1.02,.68);
   }else{
    for(let i=0;i<20;i++){
     const d=impulsePath(-1.05+2.10*i/19);
-    path(g,d,normal,1.25,.19);
+    if(i%4===0)path(g,d,normal,2.05,.14);
     path(i%2===0?fibers:shimmer,d,i%2===0?normal:other,i%6===0?1.3:.7,i%6===0?.50:.25);
    }
    path(core,impulsePath(0),normal,1.35,.87);
   }
  };
- breath.append(haze,g,fibers,shimmer,core);
+ breath.append(g,fibers,shimmer,core);
  paintVariant(readPulseStyle());host.append(root);host.setAttribute("aria-hidden","true");
  const look=mountPulseLook(host,hero,paintVariant);
 
@@ -127,8 +134,11 @@ export function initPulse():void {
  const nav=navigator as Navigator&{deviceMemory?:number};
  const weak=(typeof nav.deviceMemory==="number"&&nav.deviceMemory<=2)||(nav.hardwareConcurrency>0&&nav.hardwareConcurrency<=2);
  let onScreen=true,dead=false,geometryFrame=0;
- let pointerTimer:ReturnType<typeof setTimeout>|null=null,audioTimer:ReturnType<typeof setTimeout>|null=null;
- let lastSample=0,tx=0,ty=0,ease=260;
+ let frameTimer:ReturnType<typeof setTimeout>|null=null,audioTimer:ReturnType<typeof setTimeout>|null=null;
+ let lastSample=0,time=0,lastPaint=0,px=.5,force=0,targetX=.5,targetForce=0,frameDelay=33;
+ let measuredEnergy=0,measuredBeat=0;
+ const baseStops=[...grad.children],alternateStops=[...alternate.children];
+ const axes={ribbon:compilePulsePath(ribbonPath(0)),lines:compilePulsePath(pulseLinePath(14)),impulse:compilePulsePath(impulsePath(0))};
  const flow=host.closest<HTMLElement>(".pulse-home-scroll");
  // Android WebView may expose rounded/limited RAM and CPU values. Lower
  // the work budget; never disable a visual solely on those reported hints.
@@ -163,6 +173,7 @@ export function initPulse():void {
   // up to ~3% breathing, with brief highlight amplification.
   e=Math.max(0,Math.min(1,Number.isFinite(e)?e:0));
   b=Math.max(0,Math.min(1,Number.isFinite(b)?b:0));
+  measuredEnergy=e;measuredBeat=b;
   const lev=e.toFixed(3), hit=b.toFixed(3);
   if(host?.dataset.energy!==lev){
    attr("energy",lev);host?.style.setProperty("--pulse-energy",lev);
@@ -210,6 +221,41 @@ export function initPulse():void {
   }catch{energy(0,0);attr("analysis","unavailable");attr("meterSource","none")}
   if(allow()&&localPlaying())audioTimer=setTimeout(sample,meterDelay());
  }
+ /** A single bounded foreground timer, independent of the audio meter. No
+  * SVG transforms or CSS animation timelines; only the small path attributes
+  * and gradient stop positions change. A hidden panel uses zero frame work. */
+ function draw(t:number,interactive:boolean){
+  pulseField(field,t,{u:px,strength:interactive?force:0},interactive?measuredEnergy:0,interactive?measuredBeat:0);
+  const rendered=new Map<string,string>();
+  for(const binding of bindings){
+   let d=rendered.get(binding.source);
+   if(d===undefined){d=pulsePathAt(binding.geometry,field);rendered.set(binding.source,d)}
+   if(binding.node.getAttribute("d")!==d)binding.node.setAttribute("d",d);
+  }
+  // Inner colors travel in phase; the outer transparent edges stay anchored.
+  const advance=interactive?.072*Math.sin(t*.47)+.023*Math.sin(t*.82):0;
+  for(let i=1;i<5;i++){
+   const k=i===1||i===4?.42:1;
+   baseStops[i]?.setAttribute("offset",String((offsets[i]!+k*advance).toFixed(3)));
+   alternateStops[i]?.setAttribute("offset",String((offsets[i]!-k*advance).toFixed(3)));
+  }
+  shimmer.style.opacity=interactive?String((.82+.14*Math.sin(t*.78+.35)).toFixed(3)):"1";
+  core.style.opacity=interactive?String((.88+.09*Math.sin(t*.92+.7)).toFixed(3)):"1";
+ }
+ function tick(){
+  frameTimer=null;
+  if(!allow()){lastPaint=0;return}
+  const began=performance.now();
+  const dt=lastPaint?Math.min(.10,(began-lastPaint)/1000):frameDelay/1000;
+  lastPaint=began;time+=dt;
+  const follow=1-Math.exp(-dt*12);
+  px+=(targetX-px)*follow;force+=(targetForce-force)*follow;
+  draw(time,true);
+  // If a software-rendered WebView spends longer than the frame budget on
+  // the work, do not immediately queue a second redraw.
+  const spent=performance.now()-began;
+  frameTimer=setTimeout(tick,Math.max(14,frameDelay-spent));
+ }
  function state(){
   onScreen=visibleGeometry();
   const moving=allow();
@@ -228,28 +274,45 @@ export function initPulse():void {
   attr("budget",low?"low":"normal");
   const reason:PulseMotionReason=reduce.matches?"reduced":html.hasAttribute("data-lite")?"lite":modeOff()?"background":!moving?"hidden":low?"low":"active";
   attr("motionReason",reason);look.setMotion(reason);
-  if(!moving){
-   if(pointerTimer!==null)clearTimeout(pointerTimer);pointerTimer=null;tx=ty=0;
-   pointer.style.removeProperty("transform");
+  frameDelay=low?(weak?62:50):33;
+  if(moving){
+   if(frameTimer===null){lastPaint=0;frameTimer=setTimeout(tick,frameDelay)}
+  }else if(frameTimer!==null||lastPaint){
+   if(frameTimer!==null)clearTimeout(frameTimer);frameTimer=null;lastPaint=0;
+   targetForce=force=0;px=targetX=.5;
+   // For an explicit reduced-motion/lite choice use an entirely still,
+   // deterministic shape; hidden views freeze without another frame.
+   if(staticOnly())draw(0,false);
   }
   if(!moving||!localPlaying()){
    if(audioTimer!==null)clearTimeout(audioTimer);audioTimer=null;lastSample=0;
    energy(0,0);attr("analysis",moving?"idle":"disabled");attr("meterSource","none");
   }else if(audioTimer===null){audioTimer=setTimeout(sample,meterDelay())}
  }
- function flush(){
-  pointerTimer=null;if(!allow())return;
-  pointer.style.transitionDuration=ease+"ms";
-  pointer.style.transform="translate("+tx.toFixed(2)+"px,"+ty.toFixed(2)+"px)";
- }
- const kick=()=>{if(pointerTimer===null&&allow())pointerTimer=setTimeout(flush,34)};
+ function leave(){targetForce=0}
  function move(e:PointerEvent){
-  if(e.pointerType==="touch"||!fine.matches||!allow())return;
-  const r=pointerSurface.getBoundingClientRect();if(!r.width||!r.height)return;
-  ease=260;tx=Math.max(-12,Math.min(12,(2*(e.clientX-r.left)/r.width-1)*12));
-  ty=Math.max(-8,Math.min(8,(2*(e.clientY-r.top)/r.height-1)*8));kick();
+  if(e.pointerType==="touch"||!fine.matches||!allow()){leave();return}
+  const r=root.getBoundingClientRect();
+  if(!r.width||!r.height||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){leave();return}
+  // The actual drawing bounds, excluding any letterboxing of the meet
+  // aspect ratio. The mouse never affects the copy, controls or wider view.
+  const scale=wide.matches?0:Math.min(r.width/390,r.height/176);
+  const width=scale?390*scale:r.width,height=scale?176*scale:r.height;
+  const x=(e.clientX-r.left-(r.width-width)/2)/width;
+  const y=(e.clientY-r.top-(r.height-height)/2)/height*176;
+  if(x<0||x>1||y<0||y>176){leave();return}
+  if(e.target instanceof Element&&e.target.closest("button,a,input,select,textarea,[role=button]")){leave();return}
+  targetX=x;
+  // A restrained attraction above/below the ribbon. Only nearby strands
+  // bend and they relax when the cursor leaves; no common layer transform.
+  const axis=axes[(host!.dataset.variant as PulseStyle)||"ribbon"]||axes.ribbon;
+  const index=Math.max(0,Math.min(70,Math.round((x*390+15)/6)));
+  const base=axis.points[index]?.y??88;
+  const center=88+(base-88)*field.spread[index]!+field.shift[index]!;
+  const delta=y-center;
+  const proximity=Math.exp(-((Math.max(0,Math.abs(delta)-34)/25)**2));
+  targetForce=Math.max(-9,Math.min(9,delta*.28))*proximity;
  }
- function leave(){ease=400;tx=ty=0;kick()}
   const checkGeometry=()=>{if(!geometryFrame)geometryFrame=requestAnimationFrame(()=>{geometryFrame=0;state()})};
  const ob="IntersectionObserver" in window?new IntersectionObserver(checkGeometry,{threshold:[0,.03,.5,1]}):null;
  if(ob)ob.observe(host);
