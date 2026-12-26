@@ -63,9 +63,9 @@ with sync_playwright() as pw:
             picture(page,width,f"onboarding-{step}")
             page.locator("#obnext").click()
         page.wait_for_function("document.querySelector('#ob').hidden")
-        fits(page,"#start,#focus-sources,#focus-top-search,#focus-top-settings",target=40,count=4)
+        fits(page,"#start,#wv-tune,#focus-top-search,#focus-top-settings",target=40,count=4)
         fits(page,".rail-group-main .navbtn",count=4)
-        assert page.locator("#hs-toggle").is_visible()
+        assert page.locator("#focus-collections-grid .focus-collection-card").count()==4
         picture(page,width,"home")
         page.locator('[data-nav=library]').click()
         tabs=page.locator("#libtabs button")

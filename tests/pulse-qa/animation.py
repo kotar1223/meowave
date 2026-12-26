@@ -3,6 +3,8 @@ visibility lifecycle. Only local resources and silent synthetic files.
 Usage: python animation.py DIST CHROMIUM SCREENSHOTS
 """
 from interface import *
+import os
+STYLE='lines' if os.environ.get('MEOWAVE_TEST_PULSE_STYLE')=='lines' else 'impulse'
 PULSE='#hero .mw-pulse-art'
 POINTER='.mw-pulse-pointer'
 CARD='#v-home'
@@ -28,12 +30,14 @@ def animation_boot(browser,mobile,reduced,memory=8,cores=8):
     opts=dict(viewport={'width':w,'height':h},device_scale_factor=1,reduced_motion=reduced,service_workers='block',locale='ru-RU')
     if mobile:opts.update(is_mobile=True,has_touch=True,user_agent=UA)
     ctx=browser.new_context(**opts);on_init(ctx,memory,cores);ctx.route('**/*',route)
+    if STYLE=='lines':ctx.add_init_script("try{localStorage.setItem('mw.pulse.style','lines')}catch{}")
     p=ctx.new_page();p.set_default_timeout(6500)
     errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
     p.goto('https://meowave.test/?mobile='+('1' if mobile else '0'))
     p.wait_for_function('window.MW_LEGACY_READY')
     for s in range(5):p.locator('#obnext').click()
     p.wait_for_function("document.querySelector('#ob').hidden")
+    assert p.locator(PULSE).get_attribute('data-variant')==STYLE
     return ctx,p,errs
 def desktop(browser):
     ctx,p,errs=animation_boot(browser,False,'no-preference')
@@ -56,17 +60,27 @@ def desktop(browser):
         assert abs(after['x']-orig['x'])<1 and abs(after['y']-orig['y'])<1,(orig,after)
         p.mouse.move(4,4);p.wait_for_timeout(750)
         assert all(abs(v[0])+abs(v[1])<.25 for v in transforms(p)),transforms(p)
-        # Opening a real collections drawer and settings suppresses art
-        # while Home remains the underlying view.
+        # Collections are in-flow now; opening the disclosure must not stop a
+        # visibly onscreen Pulse simply because a provider section is expanded.
+        # Scrolling the actual card fully out of the viewport, however, must
+        # stop it; then scrolling home restores motion.
         if visible(p,'#hs-toggle'):
-            p.locator('#hs-toggle').click();motion(p,False);assert_still(p)
-            p.locator('#hs-toggle').click();motion(p,True)
+            p.locator('#hs-toggle').click()
+            assert p.evaluate("document.documentElement.dataset.hs!=='open'")
+            home_top(p);motion(p,True)
+            flow=p.locator('.pulse-home-scroll')
+            flow.evaluate('e=>e.scrollTop=e.scrollHeight')
+            p.wait_for_timeout(200)
+            card=p.locator('#hero .mw-pulse-card').bounding_box();bounds=flow.bounding_box()
+            if card and bounds and card['y']+card['height']<=bounds['y']+1:
+                motion(p,False);assert_still(p)
+            p.locator('#hs-toggle').click();home_top(p);motion(p,True)
         more(p,'settings');motion(p,False);assert_still(p)
         p.locator('#settabs [data-stab=look]').click()
         p.locator('#bgfps [data-v="30"]').click()
         p.locator('#setov-close').click()
         p.wait_for_function("document.querySelector('#setov').dataset.open!=='true'")
-        p.locator('[data-nav=home]').click();motion(p,True)
+        p.locator('[data-nav=home]').click();home_top(p);motion(p,True)
         p.wait_for_function("(sel)=>document.querySelector(sel)?.dataset.budget==='low'",arg=PULSE)
         timing=p.locator(PULSE).evaluate("e=>[...e.querySelectorAll('.mw-pulse-breathe,.mw-pulse-drift')].map(x=>{let s=getComputedStyle(x);return [s.animationTimingFunction,s.animationDuration]})")
         for method,duration in timing:
@@ -76,7 +90,7 @@ def desktop(browser):
         motion(p,False);assert_still(p)
         p.locator('#libbody .row').first.locator('.meta b').click()
         p.wait_for_function("!A.audio.paused && S.playing")
-        p.locator('[data-nav=home]').click();motion(p,True)
+        p.locator('[data-nav=home]').click();home_top(p);motion(p,True)
         p.wait_for_function("(sel)=>document.querySelector(sel).dataset.playing==='true'",arg=PULSE)
         p.locator('#play').click();p.wait_for_function("(sel)=>document.querySelector(sel).dataset.playing==='false'",arg=PULSE)
         # Full player overlay must stop hidden Wave rendering.
@@ -108,7 +122,7 @@ def mobile(browser):
         assert all(abs(v[0])+abs(v[1])<.15 for v in transforms(p)),transforms(p)
         # Motion should not steal touch and scrolling controls remain reachable.
         p.locator('#hs-toggle').click();assert p.locator('#hs-toggle').get_attribute('aria-expanded')=='true'
-        p.locator('#hs-toggle').click()
+        p.locator('#hs-toggle').click();home_top(p);motion(p,True)
         assert not errs,errs
         print('PASS mobile Pulse never follows touch; collections remain reachable',flush=True)
     finally:ctx.close()
@@ -120,12 +134,36 @@ def static(browser,mobile,reduced,memory,cores):
         assert not errs,errs
         print('PASS static mode',mobile,reduced,memory,cores,flush=True)
     finally:ctx.close()
+def weak_motion(browser):
+    # The WebView reports coarse RAM/CPU values. Weak hardware now uses the
+    # low-work decorative motion profile instead of a static appearance. An
+    # explicit reduce/lite/off remains a user choice and is tested separately.
+    ctx,p,errs=animation_boot(browser,True,'no-preference',2,2)
+    try:
+        motion(p,True);art=p.locator(PULSE)
+        assert art.get_attribute('data-static')=='false'
+        assert art.get_attribute('data-budget')=='low'
+        p.wait_for_function("(sel)=>document.querySelector(sel)?.getAnimations({subtree:true}).some(a=>a.playState==='running')",arg=PULSE)
+        timings=art.evaluate("e=>[...e.querySelectorAll('.mw-pulse-drift,.mw-pulse-breathe')].map(e=>{let s=getComputedStyle(e);return [s.animationTimingFunction,s.animationDuration]})")
+        for method,duration in timings:
+            if duration=='0s':continue
+            m=re.match(r'steps\((\d+)',method)
+            assert m and int(m.group(1))/float(duration.rstrip('s'))<=30.1,(method,duration)
+        def shimmer():return art.locator('.mw-pulse-drift-1,.mw-pulse-drift-2').evaluate_all("es=>es.map(e=>Number(getComputedStyle(e).opacity))")
+        samples=[shimmer()]
+        for _ in range(3):
+            p.wait_for_timeout(750);samples.append(shimmer())
+            assert float(art.get_attribute('data-energy'))==0 and float(art.get_attribute('data-beat'))==0,'idle shimmer must not fabricate audio'
+        assert any(max(z)-min(z)>.035 for z in zip(*samples)),('weak decorative shimmer too subtle or stalled',samples)
+        print('PASS weak Android still visibly shimmers, low budget, idle energy and beat remain zero',samples,flush=True)
+        assert not errs,errs
+    finally:ctx.close()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=EXE,args=['--no-sandbox','--mute-audio'])
     failures=[]
     tests=[('desktop',lambda:desktop(browser)),('mobile',lambda:mobile(browser)),
            ('reduced-motion',lambda:static(browser,False,'reduce',8,8)),
-           ('low-power',lambda:static(browser,True,'no-preference',2,2))]
+           ('low-power',lambda:weak_motion(browser))]
     for n,f in tests:
         try:f()
         except Exception as e:failures.append((n,str(e)));print('FAIL',n,e,flush=True);traceback.print_exc()

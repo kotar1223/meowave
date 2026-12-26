@@ -127,3 +127,25 @@ html[data-theme=light] #hero .mw-pulse-art{filter:invert(.9);opacity:.82}
  .pulse-look-head h2{font-size:22px}
  .pulse-look-close{min-width:44px;min-height:44px}
 }
+
+/* Optional Lines style. Same palette, glow, analyser and motion authority;
+ * independent authored shape with no panel, backdrop or extra animation. */
+.mw-pulse-art[data-variant="lines"] .mw-pulse-mist{opacity:calc(var(--pulse-glow) * .68)}
+.mw-pulse-art[data-variant="lines"] .mw-pulse-glow{opacity:calc(var(--pulse-glow) * (1.25 + .16 * var(--pulse-energy) + .18 * var(--pulse-beat)))}
+.mw-pulse-art[data-variant="lines"][data-motion="on"] .mw-pulse-drift-0{animation-name:mw-lines-drift-a}
+.mw-pulse-art[data-variant="lines"][data-motion="on"] .mw-pulse-drift-1{animation-name:mw-lines-drift-b}
+@keyframes mw-lines-drift-a{from{transform:translateY(-1px) scaleY(.99)}to{transform:translateY(.6px) scaleY(1.014)}}
+@keyframes mw-lines-drift-b{from{transform:translateY(-.8px) scaleY(.992)}to{transform:translateY(.5px) scaleY(1.012)}}
+.pulse-look-style-head,.pulse-look-color-head{font-size:12px;color:#ceced0;font-weight:650;margin:12px 0 7px}
+.pulse-look-styles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.pulse-look-styles button{position:relative;display:grid;gap:3px;place-items:center;min-width:0;min-height:73px;padding:4px 7px 8px;border:1px solid #ffffff17;border-radius:12px;background:#242426;color:#dedee0;font-family:inherit;font-weight:600;font-size:12px;line-height:1.1}
+.pulse-look-styles button[aria-pressed="true"]{border:1.5px solid #eee;color:#fff;background:#2c2c2d}
+.pulse-look-styles button[aria-pressed="true"] .pulse-look-tick{display:block}
+.pulse-look-styles button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pulse-style-preview{display:grid;place-items:center;width:100%;height:39px;overflow:hidden}
+.pulse-style-preview svg{display:block;width:100%;height:100%;fill:none;stroke:#e9e9eb;stroke-linecap:round}
+.pulse-style-preview [viewBox="0 0 100 44"] path{stroke-width:.7;opacity:.73}
+.pulse-style-preview [viewBox="0 0 390 176"] path{stroke-width:1.7;opacity:.76}
+@media (max-width:349px),(max-height:650px){.pulse-look-sub{margin-bottom:7px}.pulse-look-style-head,.pulse-look-color-head{margin:8px 0 5px}.pulse-look-styles button{min-height:58px}.pulse-style-preview{height:28px}.pulse-look-note{margin-bottom:9px}}
+
+#pulse-glow{max-width:none;--fill:var(--pulse-range,40%)}

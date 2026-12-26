@@ -1,0 +1,212 @@
+/*
+ * Focus communications overlay. The single existing view stays in its
+ * original .views host; no other navigation or player rule is changed.
+ * Use app theme tokens, including explicit light/custom themes.
+ */
+#focus-comm-trigger-host { display:flex; flex:none; align-items:center; }
+#focus-comm-trigger-host .comm-launch {
+  position:relative; flex:none; display:grid; place-items:center;
+  width:44px; height:44px; min-height:44px; border-radius:50%;
+  color:var(--text); background:var(--surf); border:1px solid var(--line);
+}
+#focus-comm-trigger-host .comm-launch[aria-expanded=true] {
+  background:var(--text); color:var(--bg); border-color:var(--text);
+}
+.comm-unread {
+  position:absolute; inset:0 0 auto auto; min-width:17px; height:17px;
+  padding-inline:4px; display:grid; place-items:center; border-radius:12px;
+  background:var(--accent); color:var(--on-accent,var(--bg)); font-size:10px;
+  font-weight:700; font-variant-numeric:tabular-nums;
+}
+html[data-focus-comms] .main .view[data-comm-under=true] {
+  opacity:1; transform:none; filter:none; visibility:visible;
+  content-visibility:visible; pointer-events:none; transition:none;
+}
+/* .views is relative and lies entirely above the transport bar. */
+html[data-focus-comms] .main .view[data-comm-panel=true] {
+  position:absolute; inset:4px 6px 6px auto; z-index:90;
+  width:clamp(335px,35vw,470px); max-width:calc(100% - 12px);
+  display:flex; flex-direction:column; min-height:0;
+  padding:0 14px 14px; border:1px solid var(--line-2);
+  border-radius:19px; background:var(--bg); color:var(--text);
+  box-shadow:0 14px 38px rgb(0 0 0/.28);
+  text-shadow:none; isolation:isolate; overflow:auto;
+  scrollbar-gutter:auto; overscroll-behavior:contain;
+  opacity:1; transform:none; filter:none; visibility:visible;
+  content-visibility:visible; pointer-events:auto; transition:none;
+}
+html[data-focus-comms] .main .view[data-comm-panel=true] .comm-header-slot {
+  position:sticky; top:0; z-index:6; flex:none;
+  margin-inline:-14px; background:var(--bg); padding:0 14px 8px;
+  border-bottom:1px solid var(--line);
+}
+.comm-chrome { display:grid; gap:4px; min-width:0; }
+.comm-titlebar { display:flex; align-items:center; gap:8px; min-height:58px; }
+.comm-titlebar h2 {
+  flex:1; min-width:0; margin:0;
+  color:var(--text); font-size:21px; font-weight:690;
+  letter-spacing:-.04em; line-height:1.15; overflow-wrap:anywhere;
+}
+#comm-close {
+  width:44px; height:44px; min-height:44px; flex:none;
+  display:grid; place-items:center; border-radius:50%; color:var(--text);
+  background:var(--surf); border:1px solid var(--line); padding:0;
+}
+.comm-tabs,.comm-room-tabs {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px; min-width:0; margin:0; padding:3px;
+  border-radius:13px; background:var(--surf);
+}
+.comm-room-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:3px; }
+.comm-tabs>button,.comm-room-tabs>button {
+  display:grid; place-items:center; min-width:0; min-height:44px;
+  border-radius:10px; padding:4px 2px; color:var(--mute); background:none;
+  font-size:12px; font-weight:600; line-height:1.15; overflow-wrap:anywhere;
+}
+.comm-tabs>button[aria-selected=true],.comm-room-tabs>button[aria-selected=true] {
+  color:var(--bg); background:var(--text); font-weight:680;
+}
+:is(#comm-close,.comm-launch,.comm-tabs>button,.comm-room-tabs>button):focus-visible {
+  outline:2px solid currentColor; outline-offset:-3px;
+}
+.comm-guest {
+  margin:16px 0 10px; padding:18px 12px; border:1px solid var(--line);
+  background:var(--surf); border-radius:16px; text-align:center;
+}
+.comm-guest b { font-size:16px; font-weight:680; color:var(--text); }
+.comm-guest p { margin:8px 0 12px; color:var(--mute); font-size:13px; line-height:1.45; }
+.comm-guest button { min-height:44px; white-space:normal; }
+html[data-focus-comms] .view[data-comm-guest=true] :is(#peoplebody,#peopletabs,.vh) { display:none!important; }
+/* Chat always uses the existing compact list-or-conversation state,
+   independent of desktop viewport. Avoid duplicating message nodes. */
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] { overflow:hidden; padding-bottom:10px; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] #msgr {
+  display:grid; flex:1 1 auto; height:auto; min-width:0; min-height:0;
+  grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+  gap:0; margin-top:8px;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] #msgr[data-auth=false] {
+  display:block; overflow:auto; overscroll-behavior:contain; margin-top:0;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .msgr-auth { margin:10px auto 0; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] #msgr[data-open=true] .msgr-side,
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] #msgr:not([data-open=true]) .msgr-main { display:none; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] :is(.msgr-side,.msgr-main) {
+  border:0; border-radius:0; background:transparent;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .msgr-side-hd {
+  padding:0 0 4px; min-height:48px;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .msgr-side-hd h2 {
+  font-size:16px; letter-spacing:-.02em;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .msgr-search {
+  min-height:44px; height:44px; margin:0 0 8px;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .msgr-list { padding-inline:0; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mli {
+  min-height:64px; padding:8px 4px;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mhead {
+  min-width:0; min-height:54px; padding:3px 0; gap:2px;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mback { display:grid; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mwho {
+  flex:1 1 auto; min-width:0; gap:7px; padding:2px;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mwho-t { min-width:0; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mhead [data-mact=profile] { display:none; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] :is(.mhead,.msgr-side-hd) .ic {
+  flex:none; width:44px; min-width:44px; min-height:44px; padding:0;
+}
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mhead .me2e { width:24px; flex:none; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mlog { padding:8px 0; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mb { max-width:86%; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mcomp { padding:6px 0 0; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .msend { width:44px; height:44px; }
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mcomp textarea { min-height:44px; font-size:16px; }
+/* People and rooms retain real body/controls, narrow wrapping for a 350dp panel. */
+html[data-focus-comms] .view[data-comm-panel=true]>.vh {
+  min-height:44px; margin:8px 0 4px; padding:0; flex:none; gap:6px;
+}
+html[data-focus-comms] .view[data-comm-panel=true]>.vh h2 {
+  margin:0; font-size:19px; letter-spacing:-.025em;
+}
+html[data-focus-comms] .view[data-comm-panel=true] #peopletabs {
+  display:flex; flex:none; gap:4px; overflow-x:auto; min-height:44px; padding:0;
+  scrollbar-width:none;
+}
+html[data-focus-comms] .view[data-comm-panel=true] #peopletabs>button {
+  min-height:44px; flex:1 1 auto; padding:5px 8px; white-space:normal; overflow-wrap:anywhere;
+}
+html[data-focus-comms] .view[data-comm-panel=true] #peoplebody { padding-bottom:8px; min-width:0; }
+html[data-focus-comms] .view[data-comm-panel=true] .friends-grid { grid-template-columns:minmax(0,1fr); }
+html[data-focus-comms] .view[data-comm-panel=true] .friend-card { flex-wrap:wrap; padding:10px; min-width:0; }
+html[data-focus-comms] .view[data-comm-panel=true] .friend-info { min-width:0; }
+html[data-focus-comms] .view[data-comm-panel=true] .friend-actions { flex-wrap:wrap; justify-content:flex-end; }
+html[data-focus-comms] .view[data-comm-panel=true] .friend-actions>button { min-height:44px; min-width:44px; }
+html[data-focus-comms] .view[data-comm-panel=true] #roombody { min-width:0; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-hero {
+  grid-template-columns:minmax(0,1fr); gap:12px; padding:13px; border-radius:16px;
+}
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-hero h3 { font-size:20px; }
+html[data-focus-comms] .view[data-comm-panel=true] :is(.rmx-make,.rmx-join) { flex-wrap:wrap; gap:6px; }
+html[data-focus-comms] .view[data-comm-panel=true] :is(.rmx-make,.rmx-join) .rmx-in { flex-basis:100%; min-width:0; }
+html[data-focus-comms] .view[data-comm-panel=true] :is(.rmx-make,.rmx-join)>button { flex:1 1 auto; min-height:44px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-card { min-width:0; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-room { gap:10px; padding-bottom:12px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-top { gap:6px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-title { min-width:100%; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-title b { font-size:17px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-top-acts { gap:5px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-top-acts :is(.btn,.rmx-code) { min-height:44px; height:auto; padding-inline:9px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-top-acts .btn>span:not(.material-symbols-rounded) { display:inline; }
+html[data-focus-comms] .view[data-comm-panel=true] #roomnow.rmx-stage {
+  display:flex; flex-direction:row; align-items:center; gap:10px;
+  min-height:0; padding:12px; border-radius:16px;
+}
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-stage-art { width:70px; height:70px; border-radius:10px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-stage-meta { min-width:0; gap:4px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-stage-t { font-size:16px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-stage-a { font-size:12px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-stage .rmx-ctl { gap:5px; margin-top:3px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-ctl .btn { min-height:44px; padding-inline:8px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-cols { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-panel { min-width:0; padding:10px; border-radius:14px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-row { min-height:48px; padding:4px; gap:5px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-row .acts { flex-wrap:wrap; opacity:1; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-row .acts button { width:44px; height:44px; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-mchip { min-height:44px; height:auto; overflow-wrap:anywhere; }
+html[data-focus-comms] .view[data-comm-panel=true] .rmx-mchip .tools button { width:44px; height:44px; }
+html[data-focus-comms] .view[data-comm-panel=true][data-comm-room-pane=queue] :is(#rmx-mem,.roomchatcol),
+html[data-focus-comms] .view[data-comm-panel=true][data-comm-room-pane=chat] :is(#rmx-mem,.rmx-cols>.rmx-panel:first-child),
+html[data-focus-comms] .view[data-comm-panel=true][data-comm-room-pane=members] .rmx-cols { display:none; }
+/* Bottom sheet stays above existing mini-player and nav. At short heights,
+   use all the space available inside .views instead of hiding the composer. */
+@media(max-width:760px) {
+  #focus-comm-trigger-host { display:none; }
+  html[data-focus-comms] .main .view[data-comm-panel=true] {
+    inset:auto 0 0; width:100%; max-width:100%; height:min(86%,590px);
+    border-radius:24px 24px 0 0; border-bottom:0;
+    padding:0 10px 10px;
+    box-shadow:0 -16px 38px rgb(0 0 0/.30);
+  }
+  html[data-focus-comms] .main .view[data-comm-panel=true] .comm-header-slot {
+    padding:2px 10px 7px; margin-inline:-10px;
+  }
+  html[data-focus-comms] #v-chats.view[data-comm-panel=true]:has(#msgr[data-open=true]) { height:100%; }
+  html[data-focus-comms] .view[data-comm-panel=true] .comm-titlebar { min-height:50px; }
+  html[data-focus-comms] .view[data-comm-panel=true] .comm-titlebar h2 { font-size:20px; }
+  html[data-focus-comms] .view[data-comm-panel=true] .comm-tabs>button { font-size:11.5px; }
+  html[data-focus-comms] .view[data-comm-panel=true] :is(input:not([type=checkbox]),textarea) { font-size:16px; }
+}
+@media(max-width:760px) and (max-height:740px) {
+  html[data-focus-comms] .main .view[data-comm-panel=true] { height:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-focus-comms] .view[data-comm-panel=true],html[data-focus-comms] .view[data-comm-under=true] {
+    animation:none!important; transition:none!important;
+  }
+}

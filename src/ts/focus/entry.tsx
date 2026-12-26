@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { PrimaryNavigation } from "./Navigation";
 import { Tabs } from "./Tabs";
 import { SearchHint } from "./SearchHint";
+import { Communications } from "../communications/Panel";
 import { Choices } from "./ChoiceSheet";
 import { MobilePlayer } from "./MobilePlayer";
 import { navigate, useAccount, useRoute } from "./store";
@@ -33,6 +34,7 @@ function Shell({hosts}:{hosts:Fields}):ReactElement {
   useLayoutEffect(()=>{ document.documentElement.dataset.focusReady="true"; },[]);
   return <>
     {createPortal(<PrimaryNavigation current={primary}/>,hosts.nav)}
+    <Communications/>
     {(view==="more"||moreVisited)&&createPortal(
       <Suspense fallback={<p role="status">{language==="ru"?"Открываем…":"Loading…"}</p>}>
         <MoreSection language={language}/></Suspense>,hosts.more)}

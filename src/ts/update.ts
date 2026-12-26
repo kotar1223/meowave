@@ -49,6 +49,7 @@ export interface Updater {
 declare global {
   interface Window {
     mwUpdate?: Updater;
+    MWBuildInfo?: unknown;
   }
 }
 
@@ -61,6 +62,13 @@ const tf = (k: string, vars?: Record<string, unknown>): string => {
 
 const STRINGS = {
   ru: {
+    "upd.previewManual": "Предварительная сборка Focus. Установите новую APK из той же ветки и с тем же идентификатором пакета вручную. Проверка обычного релиза для этой сборки не выполняется.",
+    "upd.qaManual": "Тестовая сборка Native QA. Получите новую тестовую APK и установите вручную; это не обычный релиз.",
+    "upd.mobileManual": "Автоматическое обновление в мобильной сборке недоступно. Установите новую APK вручную из доверенного источника.",
+    "upd.mobileManualIos": "Автоматическое обновление этой мобильной сборки недоступно. Обновите приложение вручную через исходный способ установки.",
+    "upd.manualState": "Проверка обновлений не выполняется",
+    "upd.manualLabel": "Ручное обновление",
+    "upd.manualButton": "Недоступно",
     "upd.latest": "{v} — актуальная версия",
     "upd.latest.t": "Установлена актуальная версия — {v}",
     "upd.src": "Сборка из исходников: при запуске проверяем ветку {b} на GitHub, обновление — git pull одной кнопкой, окно перезапустится само.",
@@ -85,6 +93,13 @@ const STRINGS = {
     "upd.open": "Обновить",
   },
   en: {
+    "upd.previewManual": "Focus preview build. Install a new matching APK from the same branch and package identifier manually. Regular release checks are not performed for this build.",
+    "upd.qaManual": "Native QA test build. Obtain a new test APK and install it manually; this is not a regular release.",
+    "upd.mobileManual": "Automatic updates are unavailable in this mobile build. Install a new APK manually from a trusted source.",
+    "upd.mobileManualIos": "Automatic updates are unavailable in this mobile build. Update manually using the original installation method.",
+    "upd.manualState": "Update checks are not performed",
+    "upd.manualLabel": "Manual update",
+    "upd.manualButton": "Unavailable",
     "upd.latest": "{v} — up to date",
     "upd.latest.t": "You have the latest version — {v}",
     "upd.src": "Built from source: at startup we check branch {b} on GitHub; updating is a one-click git pull and the window restarts by itself.",
@@ -110,6 +125,24 @@ const STRINGS = {
   },
 };
 
+type PreviewIdentity={kind:"preview"|"native-qa";commit:string;branch:string;packageId:string};
+function buildIdentity():PreviewIdentity|null {
+  const b=window.MWBuildInfo;if(!b||typeof b!=="object")return null;
+  const x=b as Partial<PreviewIdentity>;
+  if((x.kind!=="preview"&&x.kind!=="native-qa")||typeof x.commit!=="string"||!/^[a-f0-9]{40}$/i.test(x.commit)||
+    typeof x.branch!=="string"||!/^[-A-Za-z0-9._/]{1,100}$/.test(x.branch)||
+    typeof x.packageId!=="string"||!/^[-A-Za-z0-9_.]{1,160}$/.test(x.packageId))return null;
+  return {kind:x.kind,commit:x.commit.toLowerCase(),branch:x.branch,packageId:x.packageId}
+}
+function nativeMobile(){const os=document.documentElement.dataset.os;return !!TAURI&&(os==="android"||os==="ios")}
+function manualOnly(){return nativeMobile()||!!buildIdentity()}
+function localize(el:HTMLElement|null,key:string){if(el){el.dataset.i18n=key;el.textContent=t(key)}}
+function paintManual(){
+  const id=buildIdentity(),key=id?.kind==="preview"?"upd.previewManual":id?.kind==="native-qa"?"upd.qaManual":document.documentElement.dataset.os==="ios"?"upd.mobileManualIos":"upd.mobileManual";
+  localize(document.querySelector<HTMLElement>('[data-i18n="upd.s"],[data-i18n="upd.s.src"],[data-i18n="upd.previewManual"],[data-i18n="upd.qaManual"],[data-i18n="upd.mobileManual"],[data-i18n="upd.mobileManualIos"]'),key);
+  localize(document.querySelector<HTMLElement>('[data-i18n="upd.check"],[data-i18n="upd.manualLabel"]'),"upd.manualLabel");
+  localize($("upd-state"),"upd.manualState");const btn=$("upd-btn") as HTMLButtonElement|null;localize(btn,"upd.manualButton");if(btn)btn.disabled=true;
+}
 let VER: AppVersion | null = null;
 async function version(): Promise<AppVersion> {
   if (VER) return VER;
@@ -120,14 +153,19 @@ const label = (v: Partial<AppVersion> | null | undefined): string => v?.label ||
 
 async function paint(): Promise<void> {
   if (!TAURI) return;
+  // Disable before awaiting IPC, so startup/manual checks cannot race a
+  // native platform where the trusted updater does not exist.
+  const manual=manualOnly();if(manual)paintManual();
   const v = await version();
-  const el = $("appver");
-  if (el && v.version) {
+  const el = $("appver"),id=buildIdentity();
+  if(el&&id){const release=v.version?`${v.version} · `:"";el.textContent=`${id.kind==="preview"?"Focus Preview":"Native QA"} (${release}${id.commit.slice(0,8)} · ${id.branch})`;el.title=id.packageId;}
+  else if (el && v.version) {
     const extra = v.source && v.commit ? ` · ${v.branch || "HEAD"} @ ${v.commit}` : "";
     el.textContent = `${v.label} (${v.version}${extra})`;
   }
   /* The panel's description says how this copy updates. It stays a data-i18n
      element so switching the language rewrites it like everything else. */
+  if(manual)return;
   const s = document.querySelector<HTMLElement>('[data-i18n="upd.s"],[data-i18n="upd.s.src"]');
   if (s && v.source) {
     for (const L of ["ru", "en"]) {
@@ -167,6 +205,7 @@ function changes(u: UpdateInfo): string {
 }
 
 async function install(u: UpdateInfo): Promise<void> {
+  if(manualOnly()){paintManual();return}
   if (u.kind !== "git") {
     toast(t("upd.installing"), 20000);
     await inv("update_install");
@@ -197,6 +236,7 @@ async function install(u: UpdateInfo): Promise<void> {
 const SKIP = "mw.upd.skip";
 async function check(manual?: boolean): Promise<void> {
   if (!TAURI) return;
+  if(manualOnly()){paintManual();return}
   const st = $("upd-state");
   if (manual && st) st.textContent = t("upd.checking");
   const v = await version();

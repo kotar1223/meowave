@@ -97,7 +97,7 @@
  /* swipe up on the mini player opens the full-screen one */
  const bar=document.querySelector(".bar");
  if(bar)swipe(bar,{
-  allow:e=>!e.target.closest("input,.track,button"),
+  allow:e=>!!e.target.closest("#np-open")||!e.target.closest("input,.track,button"),
   onEnd:(axis,dx,dy)=>{if(axis==="y"&&dy<-40){haptic();try{openFP()}catch{}}}});
 
  /* the player is (re)built by renderFP(): add the tabs whenever it appears */

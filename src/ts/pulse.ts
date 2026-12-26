@@ -4,7 +4,9 @@
  * Actual local-audio pulses reuse the app's existing frequency analysis.
  * In its absence the artwork only moves slowly; no synthetic beat is used.
  */
-import {mountPulseLook} from "./pulse-look";
+import {mountPulseLook,type PulseMotionReason} from "./pulse-look";
+import {LINE_COUNT,pulseLinePath,readPulseStyle} from "./pulse-lines";
+import type {PulseStyle} from "./pulse-lines";
 const SVG_NS="http://www.w3.org/2000/svg";
 let gradientId=0;
 const installed=new WeakMap<HTMLElement,()=>void>();
@@ -51,15 +53,18 @@ export function initPulse():void {
  const defs=svg("defs");
  const grad=svg("linearGradient",{id:id+"-filament",x1:"0%",y1:"50%",x2:"100%",y2:"50%"});
  const offsets=[0,.14,.39,.61,.85,1],alpha=[0,.36,.86,1,.36,0];
- offsets.forEach((v,i)=>grad.append(svg("stop",{offset:v,
-  "stop-color":"var(--pulse-color-"+(i+1)+",#fff)","stop-opacity":alpha[i]??0})));
+ // Use a literal presentation color as a fallback for WebViews which do
+ // not resolve CSS custom properties in an SVG presentation attribute.
+ const stop=(offset:number,n:number,opacity:number,fallback="#fff")=>{
+  const el=svg("stop",{offset,"stop-color":fallback,"stop-opacity":opacity});
+  el.style.setProperty("stop-color",`var(--pulse-color-${n},${fallback})`);return el
+ };
+ offsets.forEach((v,i)=>grad.append(stop(v,i+1,alpha[i]??0)));
  const alternate=grad.cloneNode(true) as SVGLinearGradientElement;
  alternate.id=id+"-alternate";
- [...alternate.children].forEach((el,i)=>el.setAttribute("stop-color","var(--pulse-color-"+(6-i)+",#fff)"));
+ [...alternate.children].forEach((el,i)=>(el as SVGStopElement).style.setProperty("stop-color",`var(--pulse-color-${6-i},#fff)`));
  const mist=svg("radialGradient",{id:id+"-mist"});
- mist.append(svg("stop",{offset:0,"stop-color":"var(--pulse-color-3,#fff)","stop-opacity":.17}),
-  svg("stop",{offset:.45,"stop-color":"var(--pulse-color-4,#ccc)","stop-opacity":.10}),
-  svg("stop",{offset:1,"stop-color":"var(--pulse-color-4,#ccc)","stop-opacity":0}));
+ mist.append(stop(0,3,.17),stop(.45,4,.10,"#ccc"),stop(1,4,0,"#ccc"));
  const soft=svg("filter",{id:id+"-soft",x:"-35%",y:"-70%",width:"170%",height:"240%","color-interpolation-filters":"sRGB"});
  soft.append(svg("feGaussianBlur",{stdDeviation:3.4}));
  defs.append(grad,alternate,mist,soft);root.append(defs);
@@ -76,24 +81,55 @@ export function initPulse():void {
  function path(parent:SVGElement,d:string,stroke:string,width:number,opacity:number){
   parent.append(svg("path",{d,stroke,"stroke-width":width,opacity,fill:"none"}));
  }
- for(let i=0;i<20;i++){
-  const d=impulsePath(-1.05+2.10*i/19);
-  path(g,d,normal,1.25,.19);
-  path(i%2===0?fibers:shimmer,d,i%2===0?normal:other,i%6===0?1.3:.7,i%6===0?.50:.25);
- }
- path(core,impulsePath(0),normal,1.35,.87);
+ // Switch only artwork paths, not the renderer, transport or analyser.
+ // No invisible duplicate groups or animated offscreen alternate variant.
+ const paintVariant=(style:PulseStyle)=>{
+  if(host.dataset.variant===style&&fibers.childElementCount)return;
+  for(const layer of [g,fibers,shimmer,core])layer.replaceChildren();
+  host.dataset.variant=style;
+  if(style==="lines"){
+   for(let i=0;i<LINE_COUNT;i++){
+    const d=pulseLinePath(i),q=Math.abs(2*i/(LINE_COUNT-1)-1);
+    // Edge strands are finer; evenly spaced middle lines remain luminous.
+    const alpha=.39+.34*(1-q),w=i%7===0?.95:.61;
+    if(i%3===0)path(g,d,normal,1.3,.24);
+    path(i%2===0?fibers:shimmer,d,i%2===0?normal:other,w,alpha);
+   }
+   path(core,pulseLinePath(14),normal,1.02,.68);
+  }else{
+   for(let i=0;i<20;i++){
+    const d=impulsePath(-1.05+2.10*i/19);
+    path(g,d,normal,1.25,.19);
+    path(i%2===0?fibers:shimmer,d,i%2===0?normal:other,i%6===0?1.3:.7,i%6===0?.50:.25);
+   }
+   path(core,impulsePath(0),normal,1.35,.87);
+  }
+ };
  breath.append(haze,g,fibers,shimmer,core);
- host.dataset.variant="impulse";host.append(root);host.setAttribute("aria-hidden","true");
- const look=mountPulseLook(host,hero);
+ paintVariant(readPulseStyle());host.append(root);host.setAttribute("aria-hidden","true");
+ const look=mountPulseLook(host,hero,paintVariant);
 
  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
  const fine=matchMedia("(hover:hover) and (pointer:fine)");
  const nav=navigator as Navigator&{deviceMemory?:number};
  const weak=(typeof nav.deviceMemory==="number"&&nav.deviceMemory<=2)||(nav.hardwareConcurrency>0&&nav.hardwareConcurrency<=2);
- let onScreen=!("IntersectionObserver" in window),dead=false;
+ let onScreen=true,dead=false,geometryFrame=0;
  let pointerTimer:ReturnType<typeof setTimeout>|null=null,audioTimer:ReturnType<typeof setTimeout>|null=null;
  let lastSample=0,tx=0,ty=0,ease=260;
- const staticOnly=()=>weak||reduce.matches||html.hasAttribute("data-lite");
+ const flow=host.closest<HTMLElement>(".pulse-home-scroll");
+ // Android WebView may expose rounded/limited RAM and CPU values. Lower
+ // the work budget; never disable a visual solely on those reported hints.
+ const staticOnly=()=>reduce.matches||html.hasAttribute("data-lite");
+ const lowBudget=()=>weak||html.hasAttribute("data-mobile")||window.MWAura?.fps===30;
+ const meterDelay=()=>weak?67:34;
+ function visibleGeometry(){
+  const rect=host!.getBoundingClientRect();if(!rect.width||!rect.height)return false;
+  const vv=window.visualViewport,left=vv?.offsetLeft||0,top=vv?.offsetTop||0;
+  const right=left+(vv?.width||innerWidth),bottom=top+(vv?.height||innerHeight);
+  const clip=flow?.getBoundingClientRect();
+  return Math.min(rect.right,right,clip?.right??right)-Math.max(rect.left,left,clip?.left??left)>1&&
+    Math.min(rect.bottom,bottom,clip?.bottom??bottom)-Math.max(rect.top,top,clip?.top??top)>1;
+ }
  const bgMode=()=>window.MWAura?.bg||html.dataset.bg||"impulse";
  const modeOff=()=>{
   const mode=bgMode();
@@ -140,7 +176,7 @@ export function initPulse():void {
    energy(0,0);lastSample=0;attr("analysis","unavailable");attr("meterSource","none");
    audioTimer=setTimeout(sample,180);return;
   }
-  const now=performance.now(),dt=lastSample?Math.min(.15,(now-lastSample)/1000):.034;
+  const now=performance.now(),dt=lastSample?Math.min(.15,(now-lastSample)/1000):meterDelay()/1000;
   lastSample=now;
   try{
    // The existing physics renderer already reads the analyser once per
@@ -158,9 +194,10 @@ export function initPulse():void {
    const silent=raw instanceof Uint8Array&&!raw.some(value=>value!==0);
    energy(silent?0:a.lvl,silent||a.lvl<=.015?0:a.beat);attr("analysis","local");
   }catch{energy(0,0);attr("analysis","unavailable");attr("meterSource","none")}
-  if(allow()&&localPlaying())audioTimer=setTimeout(sample,34);
+  if(allow()&&localPlaying())audioTimer=setTimeout(sample,meterDelay());
  }
  function state(){
+  onScreen=visibleGeometry();
   const moving=allow();
   look.sync();
   // Appearance is reachable both from the Wave and the Settings pane.
@@ -172,9 +209,11 @@ export function initPulse():void {
   attr("motion",moving?"on":"off");
   attr("playing",hero?.dataset.playing==="true"?"true":"false");
   attr("static",String(staticOnly()));attr("bgOff",String(modeOff()));
-  let low=window.MWAura?.fps===30;
-  try{if(!window.MWAura)low=localStorage.getItem("mw.bg.fps")==="30"}catch{}
+  let low=lowBudget();
+  try{if(!window.MWAura)low=low||localStorage.getItem("mw.bg.fps")==="30"}catch{}
   attr("budget",low?"low":"normal");
+  const reason:PulseMotionReason=reduce.matches?"reduced":html.hasAttribute("data-lite")?"lite":modeOff()?"background":!moving?"hidden":low?"low":"active";
+  attr("motionReason",reason);look.setMotion(reason);
   if(!moving){
    if(pointerTimer!==null)clearTimeout(pointerTimer);pointerTimer=null;tx=ty=0;
    pointer.style.removeProperty("transform");
@@ -182,7 +221,7 @@ export function initPulse():void {
   if(!moving||!localPlaying()){
    if(audioTimer!==null)clearTimeout(audioTimer);audioTimer=null;lastSample=0;
    energy(0,0);attr("analysis",moving?"idle":"disabled");attr("meterSource","none");
-  }else if(audioTimer===null){audioTimer=setTimeout(sample,34)}
+  }else if(audioTimer===null){audioTimer=setTimeout(sample,meterDelay())}
  }
  function flush(){
   pointerTimer=null;if(!allow())return;
@@ -197,8 +236,16 @@ export function initPulse():void {
   ty=Math.max(-8,Math.min(8,(2*(e.clientY-r.top)/r.height-1)*8));kick();
  }
  function leave(){ease=400;tx=ty=0;kick()}
- const ob="IntersectionObserver" in window?new IntersectionObserver(es=>{onScreen=es[0]?.isIntersecting===true;state()},{threshold:.03}):null;
- if(ob)ob.observe(card);
+  const checkGeometry=()=>{if(!geometryFrame)geometryFrame=requestAnimationFrame(()=>{geometryFrame=0;state()})};
+ const ob="IntersectionObserver" in window?new IntersectionObserver(checkGeometry,{threshold:[0,.03,.5,1]}):null;
+ if(ob)ob.observe(host);
+ // The native renderer may suspend/resume without a focus event. Geometry
+ // fallback also handles old WebView intersections and keyboard resize.
+ const sizeObserver=typeof ResizeObserver==="function"?new ResizeObserver(checkGeometry):null;
+ sizeObserver?.observe(host);flow?.addEventListener("scroll",checkGeometry,{passive:true});
+ window.addEventListener("resize",checkGeometry,{passive:true});window.addEventListener("pageshow",state);
+ window.visualViewport?.addEventListener("resize",checkGeometry,{passive:true});
+ window.addEventListener("mw:render-visibility",state);
  const attrs=new MutationObserver(state);
  attrs.observe(hero,{attributes:true,attributeFilter:["data-playing","data-state","data-key"]});
  const paletteCover=hero.querySelector<HTMLElement>("#pulse-current-cover");
@@ -213,7 +260,9 @@ export function initPulse():void {
  reduce.addEventListener?.("change",state);fine.addEventListener?.("change",leave);
  wide.addEventListener?.("change",artAspect);window.addEventListener("focus",state);
  installed.set(host,()=>{
-  dead=true;state();ob?.disconnect();attrs.disconnect();look.destroy();
+  dead=true;state();ob?.disconnect();sizeObserver?.disconnect();attrs.disconnect();look.destroy();cancelAnimationFrame(geometryFrame);
+  flow?.removeEventListener("scroll",checkGeometry);window.removeEventListener("resize",checkGeometry);window.removeEventListener("pageshow",state);
+  window.visualViewport?.removeEventListener("resize",checkGeometry);window.removeEventListener("mw:render-visibility",state);
   pointerSurface.removeEventListener("pointermove",move);pointerSurface.removeEventListener("pointerleave",leave);
   document.removeEventListener("visibilitychange",state);
   reduce.removeEventListener?.("change",state);fine.removeEventListener?.("change",leave);

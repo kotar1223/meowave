@@ -1,0 +1,174 @@
+name: Focus native WebView QA (x86 debug)
+
+# Temporary, isolated native validation branch. No release and no production
+# signer. This is not the arm64 preview package or a physical-device test.
+on:
+  push:
+    branches:
+      - focus-next-native-qa
+
+permissions:
+  contents: read
+
+concurrency:
+  group: focus-native-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-webview:
+    name: Offline Android emulator / real WebView
+    if: github.repository == 'kotar1223/meowave' && github.ref == 'refs/heads/focus-next-native-qa' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      QA_APP_ID: app.meowave.nativeqa
+      QA_AVD: MeowaveNativeQA
+      QA_IMAGE: system-images;android-35;google_apis;x86_64
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c
+        with:
+          targets: x86_64-linux-android
+
+      - name: Validate runner and install official emulator SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test -c /dev/kvm || { echo '::error::No KVM device; native emulator not tested'; exit 1; }
+          # Disposable standard hosted runner, not a user's device.
+          sudo chmod 666 /dev/kvm
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [[ -z "$ndk" || ! -d "$ndk" ]]; then
+            ndk="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          fi
+          test -f "$ndk/source.properties"
+          echo "NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          sdk="$(command -v sdkmanager || true)"
+          avd="$(command -v avdmanager || true)"
+          [[ -n "$sdk" ]] || sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [[ -n "$avd" ]] || avd="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          test -x "$sdk" && test -x "$avd"
+          set +o pipefail
+          yes | "$sdk" --licenses >/dev/null
+          accepted="${PIPESTATUS[1]}"
+          set -o pipefail
+          test "$accepted" = 0
+          "$sdk" --install 'emulator' "$QA_IMAGE"
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          printf 'no\n' | "$avd" create avd --force -n "$QA_AVD" -k "$QA_IMAGE" -d pixel_2
+          command -v ffmpeg || { sudo apt-get update; sudo apt-get install -y ffmpeg; }
+          python3 -m venv "$RUNNER_TEMP/meowave-qa-python"
+          "$RUNNER_TEMP/meowave-qa-python/bin/pip" install --disable-pip-version-check websocket-client==1.8.0
+          mkdir -p native-qa-report
+
+      - name: Build exact isolated x86 debug package
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          node scripts/android-native-qa-configure.mjs
+          node scripts/write-build-info.mjs native-qa
+          npm run check:js
+          npm run web:build
+          (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum) > native-qa-report/dist.sha256
+          mkdir -p src-tauri/ffmpeg
+          touch src-tauri/ffmpeg/ffmpeg-x86_64-linux-android
+          chmod +x src-tauri/ffmpeg/ffmpeg-x86_64-linux-android
+          npx tauri android init --ci
+          npx tauri android build --apk --target x86_64 --debug --ci
+          (cd dist && sha256sum -c ../native-qa-report/dist.sha256)
+          apk="$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*debug.apk' -print -quit)"
+          test -s "$apk"
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$bt/apksigner" verify --verbose "$apk" > native-qa-report/debug-signature.txt
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/qa-badging.txt"
+          grep -F "package: name='$QA_APP_ID'" "$RUNNER_TEMP/qa-badging.txt" | tee native-qa-report/package.txt
+          grep -Fx "native-code: 'x86_64'" "$RUNNER_TEMP/qa-badging.txt" | tee -a native-qa-report/package.txt
+          grep -F 'application-debuggable' "$RUNNER_TEMP/qa-badging.txt" | tee -a native-qa-report/package.txt
+          printf 'commit=%s\n' "$GITHUB_SHA" >> native-qa-report/package.txt
+          sha256sum "$apk" >> native-qa-report/package.txt
+          echo "QA_APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Verify the embedded frontend assets
+        id: embedded
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib="$(unzip -Z1 "$QA_APK" | grep -E '^lib/x86_64/libmeowave_lib\.so$')"
+          test -n "$lib"
+          unzip -p "$QA_APK" "$lib" > "$RUNNER_TEMP/meowave-lib-qa.so"
+          node tests/verify-tauri-elf-assets.mjs "$RUNNER_TEMP/meowave-lib-qa.so" dist native-qa-report/embedded-assets.json "$RUNNER_TEMP/meowave-embedded-index.html"
+          rm -f "$RUNNER_TEMP/meowave-lib-qa.so" "$RUNNER_TEMP/meowave-embedded-index.html"
+
+      - name: Start offline emulator and install isolated debug app
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd "$QA_AVD" -no-window -no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 -accel on > "$RUNNER_TEMP/meowave-emulator.log" 2>&1 &
+          timeout 160 adb wait-for-device
+          timeout 180 bash -c 'while [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" != "1" ]; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
+          [[ "$(adb shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+          # Record actual platform/WebView capability; no sign-in or live provider.
+          adb shell getprop ro.build.version.release | tr -d '\r' > native-qa-report/emulator.txt
+          adb shell getprop ro.product.cpu.abi | tr -d '\r' >> native-qa-report/emulator.txt
+          adb shell dumpsys webviewupdate | grep -i 'Current WebView package' >> native-qa-report/emulator.txt || true
+          adb shell wm size 1080x2340
+          adb shell wm density 420
+          adb install "$QA_APK"
+
+      - name: Exercise packaged native WebView with generated local fixtures
+        id: webview
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/meowave-qa-python/bin/python" tests/native-android-webview-qa.py --app-id "$QA_APP_ID" --dist dist --out native-qa-report
+
+      - name: Report complete verification, not just a successful launch
+        if: always()
+        env:
+          EMBEDDED_RESULT: ${{ steps.embedded.outcome }}
+          WEBVIEW_RESULT: ${{ steps.webview.outcome }}
+        run: |
+          mkdir -p native-qa-report
+          printf 'embedded_assets=%s\nnative_webview=%s\n' "$EMBEDDED_RESULT" "$WEBVIEW_RESULT" | tee native-qa-report/result.txt
+          test "$EMBEDDED_RESULT" = success && test "$WEBVIEW_RESULT" = success
+
+      - name: Record emulator startup failure category
+        if: failure()
+        run: |
+          mkdir -p native-qa-report
+          if test -f "$RUNNER_TEMP/meowave-emulator.log"; then
+            grep -Ei '(^error|^fatal|KVM|accelerat|GPU|Vulkan|emulator: ERROR|emulator: FATAL)' "$RUNNER_TEMP/meowave-emulator.log" | tail -n 40 > native-qa-report/emulator-status.txt || true
+          fi
+
+      - name: Stop emulator
+        if: always()
+        run: adb emu kill || true
+
+      - name: Upload native QA evidence only (no debug APK)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Focus-native-x86-debug-QA-evidence
+          path: native-qa-report/
+          if-no-files-found: warn
+          retention-days: 7

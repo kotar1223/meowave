@@ -2,9 +2,10 @@
 PCM has alternating silence and short nonmusical sine-frequency bursts.
 Playwright blocks every network request except the locally built UI.
 """
-import array, math, statistics, time
+import array, math, statistics, time, os
 from interface import *
 PULSE='#hero .mw-pulse-art'
+STYLE='lines' if os.environ.get('MEOWAVE_TEST_PULSE_STYLE')=='lines' else 'impulse'
 def burst():
     rate=16000; duration=16
     wave_data=io.BytesIO()
@@ -35,6 +36,7 @@ def run(browser,mobile):
     opts=dict(viewport={'width':w,'height':h},device_scale_factor=1,reduced_motion='no-preference',service_workers='block',locale='ru-RU')
     if mobile:opts.update(is_mobile=True,has_touch=True,user_agent=UA)
     ctx=browser.new_context(**opts)
+    if STYLE=='lines':ctx.add_init_script("try{localStorage.setItem('mw.pulse.style','lines')}catch{}")
     ctx.add_init_script("""Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>8});
         Object.defineProperty(navigator,'deviceMemory',{get:()=>8});""")
     ctx.route('**/*',route)
@@ -47,10 +49,11 @@ def run(browser,mobile):
         for s in range(5):p.locator('#obnext').click()
         p.wait_for_function("document.querySelector('#ob').hidden")
         wait_state(p,'idle')
+        assert p.locator(PULSE).get_attribute('data-variant')==STYLE
         p.locator('[data-nav=library]').click()
+        p.locator('#libtabs [data-tab=loc]').click()
         import_btn=p.locator('#pulse-add-files')
-        if not import_btn.is_visible():
-            p.locator('#libtabs [data-tab=loc]').click();import_btn=p.locator('#loc-add')
+        assert import_btn.is_visible()
         with p.expect_file_chooser() as picker:import_btn.click()
         picker.value.set_files(TESTFILES)
         if p.locator('#libtabs [data-tab=loc]').get_attribute('aria-selected')!='true':

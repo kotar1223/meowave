@@ -28,9 +28,10 @@
 
 - **Your library, first.** Play your own audio files without connecting a music account. Build playlists and manage one playback queue.
 - **A dedicated full-screen player.** Artwork, lyrics and queue views keep what matters in reach.
-- **Meowave Wave.** Build a finite discovery queue from available local files, adjust the character and diversity, and learn from your listening preferences. Choose Service Wave separately; no official provider radio is configured in this preview.
-- **Impulse.** A delicate, responsive Wave visualization with white, accent or actual available artwork colors and a glow adjustment. Classic background physics and Aura remain options.
-- **One clean interface.** Four primary destinations on desktop and Android, and a wide-screen now-playing panel with your next tracks. Profile, friends, chats, rooms, rankings and settings are grouped in More.
+- **Meowave Wave.** Build a finite discovery queue from available local files, adjust the character and diversity in one Regulation panel, and learn from your listening preferences. Choose Service Wave separately; no official provider radio is configured in this preview. Meowave collections show your favorites, history, playlists and files as a real cover grid.
+- **Impulse and Lines.** Responsive Wave visualizations with white, accent or actual available artwork colors and adjustable glow. A visible idle shimmer has a lighter rendering budget on weaker devices; reduced-motion and disabled settings stay static. Classic background physics and Aura remain options.
+- **Local artwork.** Supported embedded MP3/FLAC raster artwork is read only from user-selected HTML/Android picker files and stays in a bounded in-memory view cache. The native Linux path importer still uses filename metadata.
+- **One clean interface.** Four primary destinations on desktop and Android, and a wide-screen now-playing panel with your next tracks. Profile, friends, chats, rooms, rankings and settings are grouped in More; a compact Communications panel gives quick access without interrupting playback.
 - **Make it personal.** Adjust the appearance and sound settings; use the mobile interface with familiar touch gestures.
 
 These features describe the project under development. The public beta and the current source are not identical, and provider-dependent features can change.
@@ -43,7 +44,7 @@ These features describe the project under development. The public beta and the c
   <a href="docs/assets/readme/focus-next-player-android.webp"><img src="docs/assets/readme/focus-next-player-android.webp" width="31%" alt="Focus mobile full-screen player"></a>
 </p>
 
-[More hub on Android](docs/assets/readme/focus-next-more-android.webp) · [Wave appearance controls](docs/assets/readme/focus-next-wave-look-android.webp)
+[Regulation on Android](docs/assets/readme/focus-next-regulation-android.webp) · [Collection grid](docs/assets/readme/focus-next-collections-android.webp) · [More hub on Android](docs/assets/readme/focus-next-more-android.webp) · [Wave appearance controls](docs/assets/readme/focus-next-wave-look-android.webp) · [Lines on Android](docs/assets/readme/focus-next-lines-android.webp) · [Appearance presets](docs/assets/readme/focus-next-presets-android.webp)
 
 <details>
 <summary>Explore the desktop library</summary>
@@ -54,9 +55,22 @@ These features describe the project under development. The public beta and the c
 
 ![Focus More hub with social areas and settings](docs/assets/readme/focus-next-more-desktop.webp)
 
+![Optional Lines Wave visualization](docs/assets/readme/focus-next-lines-desktop.webp)
+
 </details>
 
-<sub>Actual Focus development UI captured in Chromium at desktop and Android-emulated viewports. Original procedural artwork and generated silent WAV files with invented metadata; no live music services or accounts. These screenshots are not photos of a native APK or the current public build.</sub>
+<details>
+<summary>Compact communication panels</summary>
+
+![Desktop chat panel and the continuing player](docs/assets/readme/focus-next-comms-desktop.webp)
+
+[Compact Android room participants panel](docs/assets/readme/focus-next-comms-android.webp)
+
+<sub>Offline interface fixtures: fictional contacts and room, test-only crypto availability, no actual messages sent or room joined.</sub>
+
+</details>
+
+<sub>Actual Focus development UI captured in Chromium at desktop and Android-emulated viewports. Original procedural artwork and generated silent MP3 and WAV files with invented metadata; no live music services or accounts. These screenshots are not photos of a native APK or the current public build.</sub>
 
 ## Get Meowave
 

@@ -21,6 +21,7 @@ with sync_playwright() as pw:
     buff=io.BytesIO()
     with wave.open(buff,"wb") as w:
         w.setparams((1,2,8000,0,"NONE","")); w.writeframes(b"\0"*8000*2*20)
+    pg.locator('#libtabs [data-tab=loc]').click()
     with pg.expect_file_chooser() as picker:pg.locator('#pulse-add-files').click()
     picker.value.set_files({'name':'QA - Local sample.wav','mimeType':'audio/wav','buffer':buff.getvalue()})
     pg.locator('#libbody .row .meta b').first.click()
@@ -29,7 +30,7 @@ with sync_playwright() as pw:
     # lyrics/editor independent of third-party providers during the test.
     pg.evaluate("""() => localStorage.setItem('mw.custom_lyrics.'+trackKey(S.current),
       JSON.stringify({source:'custom',synced:true,lines:[{at:0.5,text:'TEST ROW A'}]}))""")
-    pg.locator('#expand').click();pg.locator('#mfp-tabs [data-pane=lyrics]').click()
+    pg.locator('#np-open').click();pg.locator('#mfp-tabs [data-pane=lyrics]').click()
     cta=pg.locator('#lyr-edit-alt')
     cta.wait_for();rect=cta.bounding_box();assert rect and rect['height']>=44
     assert pg.evaluate("document.documentElement.scrollWidth===innerWidth")

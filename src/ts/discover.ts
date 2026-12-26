@@ -8,7 +8,7 @@ declare function toggleDislike(tr:MwTrack):void;
      character and language settings and real feedback, or — without a Yandex
      account — a wave mixed from the free services' radios seeded by the
      user's favourites, with the same knobs;
-   - the pull-up collections sheet on the home screen (charts, new releases,
+   - the in-flow collections on the home screen (library groups and optional provider charts, new releases,
      moods, editorial playlists of every connected service);
    - collection pages and artist pages (Spotify's public artist card: header,
      monthly listeners, top tracks with play counts, releases, related);
@@ -111,6 +111,7 @@ interface DcApi {
   waveSource(): string;
   hsLoad(id: string, force?: boolean): Promise<void>;
   hsSet(open: boolean): void;
+  paintCollections(): void;
   dcRender(): void;
   shelvesHTML(shelves: MwShelf[] | null | undefined): string;
   mixBatch(src: string, first: boolean): Promise<MwTrack[]>;
@@ -446,15 +447,18 @@ function paintFocusWave(){
  const next=$("focus-wave-next-row");
  if(!next)return;
  const tr=queue.find(x=>x&&x.mode!=="empty");
+ const section=$("focus-wave-next");if(section)section.hidden=!tr;
+ const displayArt=tr?(window.mwPresentationArt?.(tr)||tr.art||""):"";
  const sig=tr?JSON.stringify([trackKey(tr),tr.t,tr.a,!!tr.fav,isDisliked(tr),LANG]):"empty:"+LANG;
- if(next.dataset.signature===sig&&focusNextArt===tr?.art)return;
- next.dataset.signature=sig;focusNextArt=tr?.art;
+ if(next.dataset.signature===sig&&focusNextArt===displayArt)return;
+ next.dataset.signature=sig;focusNextArt=displayArt;
  if(!tr){next.innerHTML=`<p class="ph">${esc(t("q.none"))}</p>`;return}
- next.innerHTML=`<button type="button" class="focus-wave-next-media row" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}"><span class="art" ${coverStyle(tr.art,tr.l1,tr.l2)}></span><span class="focus-wave-next-copy meta"><b>${esc(tr.t||"—")}</b><small>${esc(tr.a||"")}${tr.s==="local"?" · "+esc(t("pulse.device")):""}</small></span></button>
+ next.innerHTML=`<button type="button" class="focus-wave-next-media row" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}"><span class="art" ${coverStyle(displayArt,tr.l1,tr.l2)}></span><span class="focus-wave-next-copy meta"><b>${esc(tr.t||"—")}</b><small>${esc(tr.a||"")}${tr.s==="local"?" · "+esc(t("pulse.device")):""}</small></span></button>
  <div class="focus-wave-feedback"><button type="button" class="focus-wave-feedback-btn" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="${esc(t("act.fav"))}">${ICON("thumb_up",21)}</button>
  <button type="button" class="focus-wave-feedback-btn" data-wave-dislike="1" aria-pressed="${isDisliked(tr)}" aria-label="${esc(t("np.dislike"))}">${ICON("thumb_down",21)}</button></div>`;
 }
 function paintHero(){
+ if(S.view==="home")paintCollections();
  const hero=$("hero");if(!hero)return;
  paintFocusWave();
  const tr=S.current!,has=!!tr&&tr.mode!=="empty",live=has&&waveLive();
@@ -485,16 +489,17 @@ function paintHero(){
  const cover=$("pulse-current-cover") as HTMLButtonElement|null;
  if(cover){
   cover.hidden=!has;
-  const u=has?cssUrlRaw(tr.art):"";
+  const u=has?cssUrlRaw(window.mwPresentationArt?.(tr)||tr.art):"";
   if(cover.dataset.art!==u){cover.dataset.art=u;cover.style.backgroundImage=u?`url("${u.replace(/"/g,"%22")}")`:""}
   cover.dataset.empty=String(!u);cover.setAttribute("aria-label",t("pulse.player")+(has&&tr.t?": "+tr.t:""));
  }
- const st=$("start");
+ const st=$("start") as HTMLButtonElement|null;
  if(st){
-  const [ic,lab]=cfg.mode==="service"||!cfg.sources.includes("local")?["tune",t("wv.tune")]:
+  const blocked=cfg.mode==="service"||!cfg.sources.includes("local");st.disabled=blocked;
+  const [ic,lab]=blocked?["graphic_eq",t("home.start")]:
    ownWave.isExhausted()?["restart_alt",waveWord("Новая волна","New wave")]:
    state==="wave"?(S.playing?["pause",t("np.pause")]:["play_arrow",t("wv.resume")]):
-   source?["graphic_eq",t("home.start")]:["add",t("loc.add")];
+   source?["graphic_eq",t("home.start")]:["add",waveWord("Добавить музыку","Add music")];
   const sig=ic+"|"+lab;
   if(st.dataset.sig!==sig){st.dataset.sig=sig;st.innerHTML=`${ICON(ic,20)}<span>${esc(lab)}</span>`}
   st.dataset.wave=live&&S.playing?"on":"off"}
@@ -507,7 +512,7 @@ const TUNE:DcTune={open:false,layer:null,back:null,t:0};
 function tuneBuild(){
  let el=$("wvs");if(el)return el;
  el=document.createElement("div");
- el.id="wvs";el.className="wvs-wrap";el.hidden=true;el.dataset.open="false";
+ el.id="wvs";el.className="wvs-wrap";el.hidden=true;el.inert=true;el.dataset.open="false";
  el.innerHTML=`<div class="wvs-scrim" data-wvs-close></div>
   <aside class="wvs" role="dialog" aria-modal="true" aria-labelledby="wvs-t" tabindex="-1">
    <i class="wvs-handle" aria-hidden="true"></i>
@@ -515,6 +520,7 @@ function tuneBuild(){
     <div class="wvs-htxt"><h2 id="wvs-t"></h2><p class="wvs-sub" id="wvs-sub"></p></div>
     <button class="m3i" data-wvs-close id="wvs-x">${ICON("close",22)}</button>
    </header>
+   <div class="wvs-look"><button class="wt-li" type="button" id="wave-look-open" aria-haspopup="dialog" aria-controls="pulse-wave-settings" aria-expanded="false"><span class="wt-lead">${ICON("palette",22)}</span><span class="wt-txt"><b></b><small></small></span>${ICON("chevron_right",20)}</button></div>
    <div class="wvs-body" id="wvs-body"></div>
    <footer class="wvs-foot">
     <button class="m3b m3b-outlined" id="wvs-reset">${ICON("restart_alt",18)}<span></span></button>
@@ -524,6 +530,7 @@ function tuneBuild(){
  document.body.appendChild(el);
  el.addEventListener("click",e=>{
   if((e.target as Element).closest("[data-wvs-close]")){tuneSet(false);return}
+  const look=(e.target as Element).closest<HTMLElement>("#wave-look-open");if(look){window.MWPulseLook?.openFrom(look);return}
   const o=(e.target as Element).closest<HTMLElement>("[data-wvk]");if(o?.dataset.wvk==="mode"){
    ownWave.setSettings({mode:o.dataset.wvv==="service"?"service":"meowave"});return}
   if((e.target as Element).closest("#wvs-reset")){ownWave.reset();return}
@@ -545,9 +552,16 @@ function tuneBuild(){
   }
  });
  el.addEventListener("keydown",e=>{
+  if(e.key==="Tab"){
+   const tabbables=[...el.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled),select:not(:disabled),summary")].filter(x=>x.getClientRects().length);
+   const first=tabbables[0],last=tabbables.at(-1),sheet=el.querySelector(".wvs");
+   if(first&&last&&e.shiftKey&&(document.activeElement===first||document.activeElement===sheet)){e.preventDefault();last.focus()}
+   else if(first&&last&&!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+   return
+  }
   if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
   const li=(e.target as Element).closest?.<HTMLElement>(".wt-li");if(!li)return;
-  const all=[...el.querySelectorAll<HTMLElement>(".wt-li")],i=all.indexOf(li)+(e.key==="ArrowDown"?1:-1);
+  const all=[...el.querySelectorAll<HTMLElement>("button.wt-li:not(:disabled)")],i=all.indexOf(li)+(e.key==="ArrowDown"?1:-1);
   if(all[i]){e.preventDefault();all[i].focus()}});
  /* Bottom-sheet drag on a phone: pull the handle down to close. */
  const sheet=el.querySelector<HTMLElement>(".wvs")!;let drag:{y0:number;id:number;dy:number}|null=null;
@@ -565,22 +579,23 @@ function tuneRows(){
  let html=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Режим волны","Wave mode"))}</h3>
   <div class="wt-list" role="radiogroup" aria-label="${esc(waveWord("Режим волны","Wave mode"))}">
    ${mode("meowave",waveWord("Волна Meowave","Meowave Wave"),waveWord("Собственный подбор из доступной библиотеки","Recommendations from the available library"))}
-   ${mode("service",waveWord("Волна сервисов","Service Wave"),waveWord("Официально доступное радио сервиса","Authorized provider radio"))}
+   ${mode("service",waveWord("Волна сервисов","Service Wave"),waveWord("Официальное радио сервисов пока не подключено","Official provider radio is not connected yet"))}
   </div></section><p id="wave-runtime-status" class="wt-now" role="status">${esc(ownWave.status())}</p>`;
  if(cfg.mode==="service")return html+`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Радио сервисов","Provider radio"))}</h3><div class="wt-list">${["ym","ytm","sc","dz","sp","am","vk"].map(id=>`<button type="button" class="wt-li" disabled><span class="wt-lead">${SVC_ICONS[id]||ICON("music_note",18)}</span><span class="wt-txt"><b>${esc(svc(id).name||id)}</b><small>${esc(waveWord("Нет доступного официального радио","No authorized radio available"))}</small></span></button>`).join("")}</div></section>`;
  const local=ownWave.choices(),count=local.filter(x=>x.ready&&!x.disliked).length;
  html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Источники","Sources"))}</h3>
   <div class="wt-list"><label class="wt-li"><span class="wt-lead">${ICON("folder_open",22)}</span><span class="wt-txt"><b>${esc(t("lib.loc"))}</b><small>${esc(waveWord("На устройстве · доступно: ","On device · available: ")+count)}</small></span>
-   <input type="checkbox" id="wave-source-local" ${cfg.sources.includes("local")?"checked":""} aria-label="${esc(t("lib.loc"))}"></label>
-  ${["sp","ym","ytm","sc","dz","am","vk"].map(id=>`<button type="button" disabled class="wt-li"><span class="wt-lead">${SVC_ICONS[id]||ICON("music_note",18)}</span><span class="wt-txt"><b>${esc(svc(id).name||id)}</b><small>${esc(id==="sp"?waveWord("Метаданные, не звук","Metadata, not playback"):waveWord("Воспроизведение не подтверждено","Playback unavailable"))}</small></span></button>`).join("")}</div></section>`;
+   <input type="checkbox" id="wave-source-local" ${cfg.sources.includes("local")?"checked":""} aria-label="${esc(t("lib.loc"))}"></label></div></section>`;
+ const unavailable=`<section class="wt-sec"><details class="wt-unavailable" id="wave-unavailable"><summary><span>${esc(waveWord("Недоступные сервисы (7)","Unavailable services (7)"))}</span></summary><div class="wt-list">${["sp","ym","ytm","sc","dz","am","vk"].map(id=>`<button type="button" disabled class="wt-li"><span class="wt-lead">${SVC_ICONS[id]||ICON("music_note",18)}</span><span class="wt-txt"><b>${esc(svc(id).name||id)}</b><small>${esc(id==="sp"?waveWord("Метаданные, не звук","Metadata, not playback"):waveWord("Воспроизведение не подтверждено","Playback unavailable"))}</small></span></button>`).join("")}</div></details></section>`;
  const slider=(id:string,label:string,v:number)=>`<label class="wt-wave-range wt-txt" for="${id}"><b>${esc(label)} <output id="${id}-value">${v}%</output></b><input type="range" id="${id}" min="0" max="100" step="1" value="${v}"></label>`;
- html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Характер","Character"))}</h3><div class="wt-list">${slider("wave-discovery",waveWord("Знакомое → Новое","Familiar → New"),cfg.discovery)}${slider("wave-diversity",waveWord("Разнообразие","Diversity"),cfg.diversity)}</div></section>`;
+ const chosen=cfg.discovery<=24?0:cfg.discovery>=76?100:48;
+ html+=`<section class="wt-sec" id="focus-wave-character"><h3 class="wt-h">${esc(waveWord("Характер","Character"))}</h3><div class="wt-list"><div class="focus-wave-segment" role="group" aria-label="${esc(t("pulse.character"))}">${([0,48,100] as const).map((value,i)=>`<button type="button" data-focus-character="${value}" aria-pressed="${value===chosen}">${esc(t(["pulse.familiar","pulse.balance","pulse.discover"][i]!))}</button>`).join("")}</div>${slider("wave-discovery",waveWord("Знакомое → Новое","Familiar → New"),cfg.discovery)}${slider("wave-diversity",waveWord("Разнообразие","Diversity"),cfg.diversity)}</div></section>`;
  const opts=local.slice(0,150).map(x=>`<option value="${esc(waveKey(x))}" ${cfg.seeds.tracks.includes(waveKey(x))?"selected":""}>${esc((x.artist?x.artist+" · ":"")+(x.title||"—"))}</option>`).join("");
  html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Предпочтения","Seeds"))}</h3><div class="wt-list">
   <label class="wt-txt wt-wave-range" for="wave-seed-artist"><b>${esc(waveWord("Артисты (через запятую)","Artists (comma separated)"))}</b><input id="wave-seed-artist" type="text" value="${esc(cfg.seeds.artists.join(", "))}" maxlength="320"></label>
   <label class="wt-txt wt-wave-range" for="wave-seed-genre"><b>${esc(waveWord("Жанры из тегов","Genres from tags"))}</b><input id="wave-seed-genre" type="text" value="${esc(cfg.seeds.genres.join(", "))}" maxlength="320"></label>
   <label class="wt-txt wt-wave-range" for="wave-seed-track"><b>${esc(waveWord("Трек для подбора","Seed track"))}</b><select id="wave-seed-track"><option value="">${esc(waveWord("Не выбран","None"))}</option>${opts}</select></label></div></section>`;
- return html;
+ return html+unavailable;
 }
 function tuneNow(){return ""}
 function tunePaint(){
@@ -588,19 +603,25 @@ function tunePaint(){
  const body=$("wvs-body")!,st=body.scrollTop,html=tuneNow()+tuneRows();
  const focused=document.activeElement as HTMLElement|null;
  const f=focused?.closest?.("[data-wvk]") as HTMLElement|null|undefined;
- const fk=f?`[data-wvk="${f.dataset.wvk}"][data-wvv="${f.dataset.wvv}"]`:"";
+ const preset=focused?.closest<HTMLElement>("[data-focus-character]");
+ const fk=f?`[data-wvk="${f.dataset.wvk}"][data-wvv="${f.dataset.wvv}"]`:preset?`[data-focus-character="${preset.dataset.focusCharacter}"]`:"";
  const fid=focused&&body.contains(focused)?focused.id:"";
  const typed=focused instanceof HTMLInputElement&&focused.type==="text"?{
   value:focused.value,start:focused.selectionStart,end:focused.selectionEnd}:null;
  const cache=body as HTMLElement&{_waveHtml?:string};
  if(cache._waveHtml!==html){
-  cache._waveHtml=html;body.innerHTML=html;body.scrollTop=st;
+  const expanded=body.querySelector<HTMLDetailsElement>("#wave-unavailable")?.open===true;
+  cache._waveHtml=html;body.innerHTML=html;
+  const details=body.querySelector<HTMLDetailsElement>("#wave-unavailable");if(details)details.open=expanded;
+  body.scrollTop=st;
   const restore=fid?document.getElementById(fid):fk?body.querySelector<HTMLElement>(fk):null;
   if(restore){restore.focus({preventScroll:true});
    if(typed&&restore instanceof HTMLInputElement){restore.value=typed.value;
     if(typed.start!==null&&typed.end!==null)try{restore.setSelectionRange(typed.start,typed.end)}catch{}}
   }
  }
+ const look=$("wave-look-open") as HTMLButtonElement|null;
+ if(look){look.disabled=!window.MWPulseLook;look.querySelector(".wt-txt b")!.textContent=waveWord("Вид волны","Wave appearance");look.querySelector(".wt-txt small")!.textContent=waveWord("Стиль, цвет и свечение","Style, color and glow");}
  $("wvs-t")!.textContent=t("wv.sheet");
  $("wvs-sub")!.textContent=t("wv.sheet.s");
  $("wvs-x")!.setAttribute("aria-label",t("snk.close"));$("wvs-x")!.title=t("snk.close");
@@ -614,12 +635,13 @@ function tuneSet(open:boolean){
  $("wv-tune")?.setAttribute("aria-expanded",String(open));
  if(open){
   TUNE.back=document.activeElement as HTMLElement|null;
-  el.hidden=false;tunePaint();void el.offsetWidth;el.dataset.open="true";
+  el.hidden=false;el.inert=false;tunePaint();void el.offsetWidth;el.dataset.open="true";
   TUNE.layer={close:()=>tuneSet(false)};window.MW3?.layer.push(TUNE.layer);
   document.documentElement.dataset.wvs="open";
   requestAnimationFrame(()=>el.querySelector<HTMLElement>(".wvs")?.focus({preventScroll:true}))}
  else{
-  el.dataset.open="false";window.MW3?.layer.drop(TUNE.layer!);TUNE.layer=null;
+  if($("wave-look-open")?.getAttribute("aria-expanded")==="true")window.MWPulseLook?.closeIfOpen();
+  el.dataset.open="false";el.inert=true;window.MW3?.layer.drop(TUNE.layer!);TUNE.layer=null;
   delete document.documentElement.dataset.wvs;
   TUNE.t=setTimeout(()=>{if(!TUNE.open)el.hidden=true},360);
   const b=TUNE.back;TUNE.back=null;if(b&&b.isConnected)try{b.focus({preventScroll:true})}catch(_){}}}
@@ -632,7 +654,41 @@ function waveReset(){
  Object.assign(waveCfg(),WV_DEF);save();paintWaveUI();
  if(waveLive())waveRetune()}
 
-/* ═════════════════════ collections sheet ═════════════════════ */
+/* In-flow local collections. Stable tab links read the actual library state.
+   Covers use ONLY the already decoded local art cache, not provider URLs. */
+let collectionsSignature="",collectionsPending=false;
+function localCollectionArt(tracks:readonly MwTrack[]):string[]{
+ const covers:string[]=[];
+ for(const tr of tracks){
+  if(tr.s!=="local")continue;
+  const url=window.MWLocalArt?.get(tr);
+  if(url?.startsWith("blob:")&&!covers.includes(url)){covers.push(url);if(covers.length===4)break}
+ }
+ return covers
+}
+function paintCollections(){
+ if(S.view!=="home"||collectionsPending)return;
+ collectionsPending=true;requestAnimationFrame(()=>{collectionsPending=false;if(S.view==="home")renderCollections()})
+}
+function renderCollections(){
+ const grid=$("focus-collections-grid");if(!grid)return;
+ const fav=TRACKS.filter(x=>x.fav),local=TRACKS.filter(x=>x.s==="local"),recent=HISTORY.flatMap(h=>h.tr?[h.tr]:[]);
+ const count=(n:number)=>LANG==="ru"?`${n} ${n%100>=11&&n%100<=14?"треков":n%10===1?"трек":n%10>=2&&n%10<=4?"трека":"треков"}`:`${n} ${n===1?"track":"tracks"}`;
+ const groups=[
+  {kind:"favorites",tab:"fav",title:t("lib.fav"),caption:count(fav.length),icon:"favorite",art:localCollectionArt(fav)},
+  {kind:"recent",tab:"rec",title:t("lib.rec"),caption:count(recent.length),icon:"history",art:localCollectionArt(recent)},
+  {kind:"playlists",tab:"pl",title:t("lib.pl"),caption:waveWord(`Плейлисты: ${PLAYLISTS.length}`,`Playlists: ${PLAYLISTS.length}`),icon:"queue_music",art:localCollectionArt(PLAYLISTS.flatMap(p=>p.tracks||[]))},
+  {kind:"local",tab:"loc",title:t("lib.loc"),caption:count(local.length),icon:"folder_open",art:localCollectionArt(local)}
+ ];
+ const signature=JSON.stringify(groups);if(signature===collectionsSignature)return;
+ const active=document.activeElement?.closest<HTMLElement>("[data-collection-tab]")?.dataset.collectionTab;
+ collectionsSignature=signature;
+ grid.innerHTML=groups.map(g=>`<button type="button" class="focus-collection-card" data-kind="${g.kind}" data-collection-tab="${g.tab}"><span class="focus-collection-cover focus-collection-art" data-art-count="${g.art.length}">${ICON(g.icon,30)}${g.art.length?`<span class="focus-collection-mosaic">${g.art.map(url=>img(url)).join("")}</span>`:""}</span><span class="focus-collection-copy"><b>${esc(g.title)}</b><small>${esc(g.caption)}</small></span></button>`).join("");
+ if(active)grid.querySelector<HTMLElement>(`[data-collection-tab="${active}"]`)?.focus({preventScroll:true});
+}
+
+/* Optional provider collection disclosure: no wheel/touch interception,
+   no duplicate data source or background catalogue prefetch. */
 const HS:DcSheet={svc:"",cache:new Map(),open:false};
 const CARDS=new Map<string,{c:MwCard;shelf:string|null}>(),SHELVES=new Map<string,DcShelfRec>();let CARD_N=0,SHELF_N=0;
 const KIND_IC:Record<string,string|undefined>={track:"music_note",album:"album",playlist:"queue_music",radio:"radio",chart:"leaderboard",browse:"explore",artist:"person"};
@@ -646,7 +702,9 @@ function regShelf(sh:MwShelf){
  const k="s"+(++SHELF_N);
  SHELVES.set(k,{title:sh.title||"",s:sh.s||"",tracks:(sh.cards||[]).filter(c=>c&&c.kind==="track"&&c.track).map(c=>c.track!)});
  trim(SHELVES,800);return k}
-function hsServices(){return [...(ymReady()?["ym"]:[]),...["ytm","sc","dz","am"].filter(id=>svc(id).on)]}
+// A search/connection flag is not an authorized feed capability. There is
+// deliberately no registered official provider collection adapter here.
+function hsServices():string[]{return []}
 function hsTabs(){
  const el=$("hs-tabs");if(!el)return;
  const list=hsServices();
@@ -666,7 +724,10 @@ async function hsShelves(id:string,force?:boolean):Promise<MwShelf[]>{
 const stateBox=(icon:string,title:string,sub?:string,btns?:string)=>`<div class="hs-state">${ICON(icon,24)}<b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}${btns||""}</div>`;
 async function hsLoad(id:string,force?:boolean){
  const body=$("hs-body");if(!body)return;
- if(!id){body.innerHTML=stateBox("cloud_off",t("hs.empty"),t("wv.none"));return}
+ if(!hsServices().includes(id)){
+  body.dataset.svc="";
+  body.innerHTML=stateBox("cloud_off",waveWord("Подборки сервисов недоступны","Provider collections unavailable"),waveWord("Официальное подключение подборок пока не подтверждено. Подборки Meowave доступны выше.","No authorized collection integration is available yet. Meowave collections are available above."));return
+ }
  HS.svc=id;hsTabs();
  body.dataset.svc=id;
  const cached=HS.cache.get(id);
@@ -674,32 +735,32 @@ async function hsLoad(id:string,force?:boolean){
  try{
   const shelves=await hsShelves(id,force);
   if(HS.svc!==id)return;
-  body.innerHTML=shelvesHTML(shelves);icons();
+  body.innerHTML=shelvesHTML(shelves,true);icons();
  }catch(e){
   if(HS.svc!==id)return;
   const msg=errText(e);
   const tok=id==="ym"&&/не подключена|token|401|403/i.test(msg);
   body.innerHTML=stateBox("cloud_off",t("hs.err"),tok?t("hs.ymtok"):msg,
    `<span class="hs-state-act"><button class="btn" data-hsretry>${ICON("refresh",16)}<span>${esc(t("hs.retry"))}</span></button></span>`)}}
-function shelvesHTML(shelves:MwShelf[]|null|undefined){
- const out=(shelves||[]).map(shelfHTML).filter(Boolean);
+function shelvesHTML(shelves:MwShelf[]|null|undefined,grid=false){
+ const out=(shelves||[]).map(sh=>shelfHTML(sh,grid)).filter(Boolean);
  return out.length?out.join(""):stateBox("inbox",t("hs.empty"))}
-function shelfHTML(sh:MwShelf){
+function shelfHTML(sh:MwShelf,grid=false){
  const cards=(sh&&sh.cards||[]).filter(c=>c&&c.id&&c.t);
  if(!cards.length)return "";
  const k=regShelf(sh);
- const pills=cards.every(c=>c.kind==="browse"&&!c.art);
+ const pills=!grid&&cards.every(c=>c.kind==="browse"&&!c.art);
  const tracks=SHELVES.get(k)!.tracks.length;
  const head=`<div class="hs-head">${sh.title?`<h3>${esc(sh.title)}</h3>`:"<span></span>"}
   ${tracks?`<button class="ic sm hs-shplay" data-shplay="${k}" title="${esc(t("dv.play"))}" aria-label="${esc(t("dv.play"))}">${ICON("play_arrow",18)}</button>`:""}
-  ${pills?"":`<span class="hs-nav"><button class="ic sm" data-hsscroll="-1" aria-label="prev">${ICON("chevron_left",18)}</button><button class="ic sm" data-hsscroll="1" aria-label="next">${ICON("chevron_right",18)}</button></span>`}</div>`;
+  ${pills||grid?"":`<span class="hs-nav"><button class="ic sm" data-hsscroll="-1" aria-label="prev">${ICON("chevron_left",18)}</button><button class="ic sm" data-hsscroll="1" aria-label="next">${ICON("chevron_right",18)}</button></span>`}</div>`;
  const inner=pills
   ?`<div class="hs-pills">${cards.map(c=>pillHTML(c,k)).join("")}</div>`
-  :`<div class="hs-row">${cards.map(c=>cardHTML(c,k)).join("")}</div>`;
+  :`<div class="hs-row">${cards.map(c=>cardHTML(c,k,grid)).join("")}</div>`;
  return `<section class="hs-shelf${pills?" is-pills":""}">${sh.title||!pills?head:""}${inner}</section>`}
-function cardHTML(c:MwCard,sk:string|null){
+function cardHTML(c:MwCard,sk:string|null,grid=false){
  const k=regCard(c,sk);
- const art=c.art||c.track?.art||"";
+ const art=grid?"":c.art||c.track?.art||"";
  const cc=safeColor(c.color);
  const go=c.kind==="track"?"play_arrow":c.kind==="artist"?"person":"arrow_forward";
  return `<button class="hs-card${c.kind==="artist"?" is-artist":""}" data-card="${k}" data-kind="${esc(c.kind)}" title="${esc(c.t)}">`
@@ -724,102 +785,40 @@ function playShelf(k:string){
  const key="x:sh:"+k;xlistSet(key,sh.title||t("hs.t"),sh.tracks);
  setTrack(sh.tracks[0]!,true,false,key)}
 function hsSet(open:boolean){
- const sh=$("hsheet");if(!sh)return;
+ const sh=$("hsheet"),toggleEl=$("hs-toggle"),content=$("hs-content"),body=$("hs-body");
+ if(!sh||!content||!body)return;
  HS.open=!!open;
- const toggleEl=$("hs-toggle"),body=$("hs-body");
- if(!HS.open&&body?.contains(document.activeElement))toggleEl?.focus({preventScroll:true});
- if(body)body.inert=!HS.open;
- sh.dataset.open=String(HS.open);sh.style.removeProperty("--hs-y");
+ if(!HS.open&&content.contains(document.activeElement))toggleEl?.focus({preventScroll:true});
+ content.hidden=!HS.open;content.inert=!HS.open;body.inert=!HS.open;
+ sh.dataset.open=String(HS.open);
  toggleEl?.setAttribute("aria-expanded",String(HS.open));
- if(HS.open)document.documentElement.dataset.hs="open";else delete document.documentElement.dataset.hs;
- if(HS.open){tuneSet(false);hsTabs();const b=$("hs-body");if(b&&b.dataset.svc!==HS.svc)hsLoad(HS.svc)}}
+ if(HS.open){hsTabs();if(body.dataset.svc!==HS.svc||!body.hasChildNodes())void hsLoad(HS.svc)}
+}
 function hsTab(id:string|undefined){
  if(!id)return;
  HS.svc=id;hsTabs();
- if(!HS.open)hsSet(true);
- hsLoad(id)}
-function hsHint(){
- const hint=$("hs-scroll-hint");
- if(hint)hint.textContent=LANG==="ru"?"Пролистните":"Scroll to explore";
+ if(!HS.open)hsSet(true);else void hsLoad(id)
 }
+function hsHint(){const tabs=$("hs-tabs");if(tabs)tabs.setAttribute("aria-label",waveWord("Сервисы","Services"))}
 function hsInit(){
- const sh=$("hsheet"),button=$("hs-toggle"),home=$("v-home"),body=$("hs-body");
- if(!sh||!button||!home||!body)return;
- body.inert=!HS.open;
- hsHint();
- const inHome=()=>S.view==="home"&&fp.dataset.open!=="true"&&document.documentElement.dataset.setov!=="open"&&!TUNE.open&&$("modal")?.dataset.open!=="true";
- const controls="button,input,textarea,select,a,[role=button],[role=tab], [contenteditable]";
- const horizontal=".hs-row,.hs-pills,.hs-tabs";
- const px=(v:number,mode:number)=>v*(mode===1?22:mode===2?home.clientHeight:1);
- let wheelAt=0,wheelY=0,wheelEligible=false,wheelUsed=false;
- home.addEventListener("wheel",e=>{
-  if(!inHome()||e.ctrlKey||e.shiftKey)return;
-  const target=e.target instanceof Element?e.target:null;
-  const now=performance.now(),y=px(e.deltaY,e.deltaMode),x=px(e.deltaX,e.deltaMode);
-  if(now-wheelAt>190||!wheelAt){
-   wheelY=0;wheelUsed=false;
-   wheelEligible=!target?.closest(horizontal)&&(!HS.open||!target?.closest("#hs-body")||body.scrollTop<=1);
-  }
-  wheelAt=now;
-  if(!wheelEligible||wheelUsed||!y||Math.abs(x)>Math.abs(y)*.65||target?.closest(horizontal))return;
-  const flow=home.querySelector<HTMLElement>(".pulse-home-scroll");
-  if(!HS.open&&flow&&target?.closest(".pulse-home-scroll")&&((y>0&&flow.scrollTop<flow.scrollHeight-flow.clientHeight-1)||(y<0&&flow.scrollTop>1))){wheelY=0;return}
-  if((HS.open&&y>0)||(!HS.open&&y<0)){wheelY=0;return}
-  if(HS.open&&target?.closest("#hs-body")&&body.scrollTop>1){wheelEligible=false;return}
-  wheelY+=Math.abs(y);
-  if(wheelY>=(HS.open?90:36)){wheelUsed=true;hsSet(!HS.open)}
- },{passive:true});
-
- let gesture:{id:number;x:number;y:number;grip:boolean;active:boolean}|null=null;
- let ignoreClickUntil=0;
- const threshold=48;
- home.addEventListener("pointerdown",e=>{
-  if(!inHome()||!e.isPrimary||e.button!==0||!(e.target instanceof Element))return;
-  const grip=button.contains(e.target);
-  if(!grip&&(e.pointerType!=="touch"||HS.open||e.target.closest(controls)||e.target.closest(horizontal)))return;
-  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,grip,active:false};
-  if(grip)try{button.setPointerCapture(e.pointerId)}catch(_){}
- });
- home.addEventListener("pointermove",e=>{
-  const g=gesture;if(!g||g.id!==e.pointerId)return;
-  const dx=e.clientX-g.x,dy=e.clientY-g.y;
-  if(!g.active&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){gesture=null;return}
-  if(Math.abs(dy)<8||Math.abs(dx)>Math.abs(dy)*.8)return;
-  g.active=true;
-  if(!g.grip||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const max=Math.max(0,sh.offsetHeight-button.offsetHeight);
-  sh.dataset.drag="1";
-  sh.style.setProperty("--hs-y",Math.max(0,Math.min(max,(HS.open?0:max)+dy))+"px");
- });
- const end=(e:PointerEvent)=>{
-  const g=gesture;if(!g||g.id!==e.pointerId)return;
-  gesture=null;
-  delete sh.dataset.drag;sh.style.removeProperty("--hs-y");
-  if(e.type==="pointercancel")return;
-  const dx=e.clientX-g.x,dy=e.clientY-g.y;
-  if(g.grip&&(g.active||Math.abs(dx)>12||Math.abs(dy)>12))ignoreClickUntil=performance.now()+400;
-  if(Math.abs(dy)<threshold||Math.abs(dx)>Math.abs(dy)*.8)return;
-  if((!HS.open&&dy<0)||(HS.open&&g.grip&&dy>0))hsSet(!HS.open);
- };
- home.addEventListener("pointerup",end);
- home.addEventListener("pointercancel",end);
- /* Let the native button handle Space, not the global playback shortcut. */
+ const button=$("hs-toggle"),body=$("hs-body"),grid=$("focus-collections-grid");
+ if(!button||!body||!grid)return;
+ hsSet(false);hsHint();paintCollections();
  button.addEventListener("keydown",e=>{if(e.code==="Space")e.stopPropagation()});
- button.addEventListener("click",e=>{
-  if(e.detail&&performance.now()<ignoreClickUntil)return;
-  hsSet(!HS.open);
+ button.addEventListener("click",()=>hsSet(!HS.open));
+ grid.addEventListener("click",e=>{
+  if(!(e.target instanceof Element))return;
+  const tab=e.target.closest<HTMLElement>("[data-collection-tab]")?.dataset.collectionTab;
+  if(!tab||!["fav","rec","loc","pl"].includes(tab))return;
+  showLibTab(tab);
  });
- document.addEventListener("keydown",e=>{
-  if(!inHome()||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.repeat)return;
-  const target=e.target instanceof Element?e.target:null,atToggle=target===button;
-  if(!atToggle&&(target?.closest(controls)||target?.closest("#hs-body")))return;
-  const dir=e.key==="ArrowDown"||e.key==="PageDown"?true:e.key==="ArrowUp"||e.key==="PageUp"?false:null;
-  const flow=home.querySelector<HTMLElement>(".pulse-home-scroll");
-  if(!atToggle&&!HS.open&&flow&&dir!==null&&((dir&&flow.scrollTop<flow.scrollHeight-flow.clientHeight-1)||(!dir&&flow.scrollTop>1)))return;
-  if(dir!==null&&dir!==HS.open){e.preventDefault();hsSet(dir)}
- });
- /* Broken artwork falls back to the kind icon underneath. */
- for(const id of ["hs-body","dcbody"])$(id)?.addEventListener("error",e=>{if((e.target as Element|null)?.tagName==="IMG")(e.target as Element).remove()},true)}
+ /* Broken artwork falls back to the original collection icon. */
+ for(const id of ["hs-body","dcbody","focus-collections-grid"])$(id)?.addEventListener("error",e=>{
+  if(!(e.target instanceof HTMLImageElement))return;
+  const mosaic=e.target.closest<HTMLElement>(".focus-collection-mosaic");e.target.remove();
+  if(mosaic){const cover=mosaic.parentElement,n=mosaic.childElementCount;if(cover)cover.dataset.artCount=String(n);if(!n)mosaic.remove()}
+ },true)
+}
 
 /* ═════════════════ collection and artist pages ═════════════════ */
 const DC:{stack:DcPage[];from:string}={stack:[],from:"home"};
@@ -880,7 +879,7 @@ function colHTML(st:DcColPage){
  if(st.err)return html+errBox(st.err);
  if(!d)return html+loadingBox();
  const rows=n?`<div class="rows dc-rows" data-listctx="${esc(st.key)}">${d.tracks.map(x=>row(x)).join("")}</div>`:"";
- const shelves=d.shelves.length?`<div class="dc-shelves">${d.shelves.map(shelfHTML).join("")}</div>`:"";
+ const shelves=d.shelves.length?`<div class="dc-shelves">${d.shelves.map(sh=>shelfHTML(sh)).join("")}</div>`:"";
  return html+(rows||shelves?rows+shelves:stateBox("inbox",t("hs.empty")))}
 function libArtist(name:string){
  const f=MWM.fold(name).trim();if(!f)return null;
@@ -1146,13 +1145,13 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{
  if(e.key!=="Escape"||e.defaultPrevented)return;
  if(TUNE.open){tuneSet(false);return}
- if(HS.open&&S.view==="home"&&fp.dataset.open!=="true"&&!(typeof settingsIsOpen==="function"&&settingsIsOpen()))hsSet(false)});
+ if(HS.open&&S.view==="home"&&$("hsheet")?.contains(document.activeElement)&&fp.dataset.open!=="true"&&!(typeof settingsIsOpen==="function"&&settingsIsOpen()))hsSet(false)});
 
 /* Services connect late (the keychain answers after boot) and the language
    can change: the sheet tabs, the wave caption and an open page follow. */
 function refreshAll(){
- hsHint();hsTabs();paintWaveUI();
- if(HS.open){const b=$("hs-body");if(b&&b.dataset.svc!==HS.svc)hsLoad(HS.svc)}}
+ hsHint();hsTabs();paintCollections();paintWaveUI();
+ if(HS.open&&S.view==="home"){const b=$("hs-body");if(b&&b.dataset.svc!==HS.svc)hsLoad(HS.svc)}}
 const legacyRenderSrv=window.renderSrv;
 if(typeof legacyRenderSrv==="function")window.renderSrv=function(this:unknown){const r=legacyRenderSrv.apply(this,arguments as unknown as []);try{refreshAll()}catch(_){}return r};
 const legacyI18n=window.applyI18n;
@@ -1197,6 +1196,6 @@ Object.assign(window,{tuneSet,
  waveNoteStart:(tr:MwTrack|null|undefined)=>ownWave.noteSelection(tr),
  waveNoteEnd:(tr:MwTrack|null|undefined,finished:boolean)=>ownWave.noteEnd(tr,finished),
  openArtistPage,openCollection,openLink,
- MWDISC:{WV,HS,DC,waveCfg,waveSource,hsLoad,hsSet,dcRender,shelvesHTML,mixBatch,waveFilter}});
+ MWDISC:{WV,HS,DC,waveCfg,waveSource,hsLoad,hsSet,paintCollections,dcRender,shelvesHTML,mixBatch,waveFilter}});
 init();
 }

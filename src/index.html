@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html lang="ru" data-theme="dark" data-accent="none" data-view="home">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <!-- Theme, platform and splash icon before the first paint (see boot.js). -->
 <script src="./boot.js"></script>
+<script src="./build-info.js"></script>
 <!-- Phones get their own interface layer (src/mobile/). -->
 <script src="./mobile/detect.js"></script>
 <!-- Icons and supabase-js are bundled locally, not from a CDN: the CDN is
@@ -16,8 +19,6 @@
      classic scripts below; what needs their globals waits for ready.js. -->
 <script type="module" src="./ts/main.ts"></script>
 
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#101017">
 <title>Meowave</title>
 <link rel="icon" href="./icons/icon.png" type="image/png">
@@ -40,6 +41,11 @@
 <link rel="stylesheet" href="./pulse-art.css">
 <link rel="stylesheet" href="./focus-desktop.css">
 <link rel="stylesheet" href="./focus-mobile.css">
+<link rel="stylesheet" href="./focus-appearance.css">
+<link rel="stylesheet" href="./focus-r5-desktop.css">
+<link rel="stylesheet" href="./focus-mobile-next.css">
+<link rel="stylesheet" href="./focus-mobile-compat.css">
+<link rel="stylesheet" href="./pulse-mobile-motion.css">
 </head>
 <body>
 
@@ -168,7 +174,8 @@
         <input id="q" type="search" autocomplete="off" placeholder="Поиск по всем сервисам" data-i18n-ph="top.ph">
         <button class="search-clear-btn" id="search-clear" aria-label="Clear search" data-i18n-title="search.clear" title="Очистить"><span class="material-symbols-rounded">close</span></button>
       </div>
-      <div class="srv-dropdown-wrap" id="srv-dd-wrap">
+      <span id="focus-comm-trigger-host"></span>
+    <div class="srv-dropdown-wrap" id="srv-dd-wrap">
         <button class="srv-dropdown-btn" id="srv-dd-btn" aria-expanded="false" aria-haspopup="true">
           <span class="material-symbols-rounded srv-dd-icon">tune</span>
           <span class="srv-dd-label" id="srv-dd-label" data-i18n="srv.btn">Сервисы</span>
@@ -194,7 +201,7 @@
       <div class="view" id="v-home" data-active="true">
         <div class="pulse-home-scroll">
           <div class="hero" id="hero" data-state="idle">
-            <div class="pulse-home-heading"><h2 data-i18n="nav.home">Волна</h2><div class="focus-wave-tools"><button class="focus-sources" id="focus-sources" type="button"><span class="material-symbols-rounded" aria-hidden="true">tune</span><span data-i18n="pulse.sources">Источники</span></button><div class="pulse-wave-settings-host"></div></div></div>
+            <div class="pulse-home-heading"><h2 data-i18n="nav.home">Волна</h2><div class="pulse-wave-settings-host" hidden></div></div>
             <div class="mw-pulse-card">
               <div class="mw-pulse-art" aria-hidden="true"></div>
               <div class="pulse-hero-copy">
@@ -211,19 +218,27 @@
             </div>
           <div class="row2">
             <button class="primary hero-go" id="start"><span class="material-symbols-rounded" style="font-size:20px">graphic_eq</span><span>Запустить волну</span></button>
-            <button class="m3b m3b-tonal wv-tune" id="wv-tune" aria-expanded="false" aria-haspopup="dialog" data-i18n-title="wv.sheet" title="Регулировка волны"><span class="material-symbols-rounded" style="font-size:20px">tune</span><span data-i18n="wv.tune">Регулировка</span></button>
+            <button class="m3b m3b-tonal wv-tune" id="wv-tune" aria-expanded="false" aria-haspopup="dialog" aria-controls="wvs" data-i18n-title="wv.sheet" title="Регулировка волны"><span class="material-symbols-rounded" style="font-size:20px">tune</span><span data-i18n="wv.tune">Регулировка</span></button>
             <button class="m3i m3i-tonal" id="hero-skip" hidden data-i18n-title="np.next" title="Следующий" aria-label="next"><span class="material-symbols-rounded" style="font-size:22px">skip_next</span></button>
           </div>
           </div>
-          <section class="focus-wave-character focus-wave-pref" id="focus-wave-character">
-            <div class="pulse-recent-heading focus-section-head"><h2 data-i18n="pulse.character">Характер волны</h2><button class="focus-wave-setting-shortcut" id="focus-wave-tune" type="button"><span class="material-symbols-rounded" aria-hidden="true">tune</span><span data-i18n="pulse.configure">Настроить</span></button></div>
-            <div class="focus-wave-segment" role="group" aria-label="Характер волны">
-              <button type="button" data-focus-character="0" aria-pressed="false" data-i18n="pulse.familiar">Знакомое</button>
-              <button type="button" data-focus-character="48" aria-pressed="true" data-i18n="pulse.balance">Баланс</button>
-              <button type="button" data-focus-character="100" aria-pressed="false" data-i18n="pulse.discover">Новое</button>
-            </div>
+          <section class="focus-collections" id="focus-collections" aria-labelledby="focus-collections-title">
+            <div class="focus-collections-head pulse-recent-heading"><h2 id="focus-collections-title" data-i18n="focus.collections">Подборки Meowave</h2></div>
+            <div class="focus-collections-grid" id="focus-collections-grid"></div>
+            <section class="focus-service-collections hsheet" id="hsheet" data-open="false" aria-labelledby="hs-toggle">
+              <div class="hs-grip" id="hs-grip">
+                <button type="button" class="hs-toggle" id="hs-toggle" aria-expanded="false" aria-controls="hs-content">
+                  <span class="hs-title"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome_motion</span><span data-i18n="focus.serviceCollections">Подборки сервисов</span></span>
+                  <span class="hs-chev material-symbols-rounded" aria-hidden="true">expand_more</span>
+                </button>
+              </div>
+              <div id="hs-content" hidden inert>
+                <div class="hs-tabs" id="hs-tabs" role="tablist" aria-label="Сервисы"></div>
+                <div class="hs-body" id="hs-body" inert></div>
+              </div>
+            </section>
           </section>
-          <section class="focus-wave-next" id="focus-wave-next">
+          <section class="focus-wave-next" id="focus-wave-next" hidden>
             <div class="pulse-recent-heading focus-section-head"><h2 data-i18n="pulse.next">Следующее</h2><button class="focus-wave-setting-shortcut" id="focus-wave-openqueue" type="button"><span class="material-symbols-rounded" aria-hidden="true">queue_music</span><span data-i18n="queue">Очередь</span></button></div>
             <div id="focus-wave-next-row" data-listctx="queue" class="focus-wave-next-track"></div>
           </section>
@@ -234,18 +249,6 @@
             <div class="pulse-recent-grid" id="pulse-recent-grid" data-listctx="rec"></div>
           </section>
         </div>
-        <section class="hsheet" id="hsheet" data-open="false" aria-label="Подборки">
-          <div class="hs-grip" id="hs-grip">
-            <button type="button" class="hs-toggle" id="hs-toggle" aria-expanded="false" aria-controls="hs-body" aria-describedby="hs-scroll-hint">
-              <i class="hs-bar" aria-hidden="true"></i>
-              <span class="hs-title"><span class="material-symbols-rounded" aria-hidden="true" style="font-size:18px">auto_awesome_motion</span><span data-i18n="hs.t">Подборки</span></span>
-              <span class="hs-hint" id="hs-scroll-hint">Пролистните</span>
-              <span class="hs-chev material-symbols-rounded" aria-hidden="true">expand_less</span>
-            </button>
-            <div class="hs-tabs" id="hs-tabs" role="tablist"></div>
-          </div>
-          <div class="hs-body" id="hs-body"></div>
-        </section>
       </div>
 
       <!-- Collections, charts and artist pages opened from the home sheet,
@@ -267,10 +270,10 @@
           <button type="button" class="m3b m3b-tonal" id="pulse-shuffle-files" disabled><span class="material-symbols-rounded" aria-hidden="true">shuffle</span><span data-i18n="pulse.shuffle">Случайно</span></button>
         </div>
         <div class="tabs" role="tablist" id="libtabs">
-          <button role="tab" aria-selected="false" data-tab="loc"><span class="material-symbols-rounded">folder</span><span data-i18n="lib.loc">Мои файлы</span></button>
-          <button role="tab" aria-selected="true" data-tab="pl"><span class="material-symbols-rounded">queue_music</span><span data-i18n="lib.pl">Плейлисты</span></button>
-          <button role="tab" aria-selected="false" data-tab="fav"><span class="material-symbols-rounded">favorite</span><span data-i18n="lib.fav">Избранное</span></button>
+          <button role="tab" aria-selected="true" data-tab="fav"><span class="material-symbols-rounded">favorite</span><span data-i18n="lib.fav">Избранное</span></button>
+          <button role="tab" aria-selected="false" data-tab="pl"><span class="material-symbols-rounded">queue_music</span><span data-i18n="lib.pl">Плейлисты</span></button>
           <button role="tab" aria-selected="false" data-tab="rec"><span class="material-symbols-rounded">history</span><span data-i18n="lib.rec">Недавнее</span></button>
+          <button role="tab" aria-selected="false" data-tab="loc"><span class="material-symbols-rounded">folder</span><span data-i18n="lib.loc">Мои файлы</span></button>
           <button role="tab" aria-selected="false" data-tab="art"><span class="material-symbols-rounded">person</span><span data-i18n="lib.art">Артисты</span></button>
         </div>
         <div id="libbody"></div>
@@ -441,6 +444,8 @@
         <div class="panel pane">
           <h3 data-i18n="set.look">Вид</h3>
           <p class="ph" data-i18n="set.look.s">Плотность частиц влияет на нагрузку сильнее всего остального.</p>
+          <div class="field"><div><label data-i18n="cz.jump">Готовые стили</label><small data-i18n="cz.jump.s">Выбери стиль и настрой детали</small></div><button id="settings-cz-jump" class="btn" type="button" data-i18n="cz.open">Открыть</button></div>
+          <div class="field"><div><label data-i18n="cz.fp.jump">Оформление плеера</label><small data-i18n="cz.fp.jump.s">Фон, шрифт, обложка, текст песни и движение</small></div><button id="settings-fp-jump" class="btn" type="button" data-i18n="cz.open">Открыть</button></div>
           <div class="field"><div><label data-i18n="pulse.appearance">Вид волны</label><small data-i18n="pulse.appearance.s">Белый, акцент или цвета обложки и свечение.</small></div><button id="settings-wave-look" class="btn" type="button" data-i18n="pulse.configure">Настроить</button></div>
           <div class="field"><div><label data-i18n="pulse.wave.settings">Настройка волны</label><small data-i18n="pulse.wave.settings.s">Режим, источники, характер и предпочтения.</small></div><button id="settings-wave-tune" class="btn" type="button" data-i18n="pulse.configure">Настроить</button></div>
           <div class="field">
@@ -1251,6 +1256,7 @@
 <script src="./app.js" defer></script>
 
 <script src="./ready.js" defer></script>
+<script src="./focus-compat.js" defer></script>
 <dialog id="download-options" aria-labelledby="download-options-title">
   <form method="dialog">
     <header>

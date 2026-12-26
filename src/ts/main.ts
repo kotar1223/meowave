@@ -8,6 +8,7 @@ import { attachRowPages } from "./row-pages";
    right after the last classic script (src/ready.js). Order of the starts
    is the order the old scripts had on the page. */
 import "./editor/install";
+import { mountLocalArt } from "./local-art-host";
 import "./naudio";
 import "./e2e";
 import "./fx";
@@ -29,6 +30,7 @@ import { initPulse } from "./pulse";
    the messenger after search and before chat, where messenger.js stood
    (its applyI18n() at start goes through m3's and discover's wrappers). */
 attachRowPages();
+afterLegacy(mountLocalArt);
 afterLegacy(initM3);
 afterLegacy(initDiscover);
 afterLegacy(initSearch);

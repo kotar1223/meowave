@@ -57,7 +57,7 @@ export function bindMobileGestures(frame:HTMLElement,card:HTMLElement,bar:HTMLEl
     end:(axis,_x,y)=>{ clear();if(axis==="y"&&y>110)closeFP(); }
   },signal);
   if(bar)onSwipe(bar,{
-    allow:e=>!matches(e,"button,input,.track"),
+    allow:e=>!!matches(e,"#np-open")||!matches(e,"button,input,.track"),
     end:(axis,_x,y)=>{if(axis==="y"&&y<-40)openFP();}
   },signal);
   return ()=>{life.abort();clear();};

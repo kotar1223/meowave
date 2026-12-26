@@ -58,7 +58,7 @@ interface CzItem {
   g?: string;
 }
 interface CzGroup { id: string; ic: string; only?: () => boolean; items: CzItem[] }
-interface CzPreset { id: string; v: Partial<MwCzStore> }
+interface CzPreset { id: string; v: Partial<MwCzStore>; theme?: "d"|"l" }
 interface CzApi {
   apply(persist: boolean): void;
   render(): void;
@@ -96,6 +96,10 @@ Object.assign(I18N.ru,{
  "cz.imp.bad":"Это не похоже на тему Meowave","cz.imp.done":"Тема применена","cz.reset.q":"Сбросить все настройки конструктора?","cz.reset.ok":"Сбросить",
  "cz.reset.done":"Вид сброшен","cz.p":"Готовые стили","cz.p.done":"Стиль «{n}» применён","cz.p.std":"Стандарт","cz.p.compact":"Компактный","cz.p.soft":"Мягкий",
  "cz.p.strict":"Строгий","cz.p.solid":"Без стекла","cz.p.oled":"OLED","cz.p.paper":"Бумага",
+ "cz.p.desc.std":"Фирменный Focus","cz.p.desc.compact":"Больше в кадре","cz.p.desc.soft":"Мягкие формы","cz.p.desc.strict":"Чёткая геометрия","cz.p.desc.solid":"Сплошные панели","cz.p.desc.oled":"Глубокий чёрный","cz.p.desc.paper":"Тёплый светлый",
+ "cz.p.hint":"Готовый вид, который можно донастроить. Не меняет музыку, источники и эффекты фона.","cz.p.confirm":"Применить стиль «{n}»?","cz.p.confirm.s":"Это заменит общие визуальные настройки и цвета текущей темы. Твой предыдущий вид можно вернуть до следующего ручного изменения.","cz.p.confirm.ok":"Применить","cz.p.undo":"Вернуть предыдущий вид","cz.p.undone":"Предыдущий вид возвращён","cz.p.theme.d":"Только для тёмной темы","cz.p.theme.l":"Только для светлой темы",
+ "cz.seekStyle":"Стиль прогресса","cz.seekStyle.wave":"Волна","cz.seekStyle.classic":"Обычный","cz.seekStyle.thin":"Тонкий","cz.fpTitleAlign":"Название и артист","cz.fpTitleAlign.left":"Слева","cz.fpTitleAlign.center":"По центру","cz.fpStageQueue":"Очередь рядом с обложкой","cz.fpStageQueue.s":"На широком экране, с обычным размером обложки. Вкладка очереди остаётся доступной.",
+ "cz.jump":"Готовые стили","cz.jump.s":"Выбери стиль и настрой детали","cz.fp.jump":"Оформление плеера","cz.fp.jump.s":"Фон, шрифт, обложка, текст песни и движение","cz.open":"Открыть",
  "cz.g.base":"Основа","cz.g.base.s":"Фон, текст, линии, размер","cz.g.panel":"Панели","cz.g.panel.s":"Цвет, прозрачность, скругление, тени",
  "cz.g.rail":"Боковое меню","cz.g.rail.s":"Фон, выбранный пункт, подписи","cz.g.bar":"Плеер","cz.g.bar.s":"Фон, полоса прогресса, кнопки",
  "cz.g.cov":"Обложки","cz.g.cov.s":"Скругление, тени, движение","cz.g.ctl":"Кнопки и переключатели","cz.g.ctl.s":"Форма и цвета",
@@ -130,6 +134,10 @@ Object.assign(I18N.en,{
  "cz.imp.bad":"That doesn't look like a Meowave theme","cz.imp.done":"Theme applied","cz.reset.q":"Reset everything in the designer?","cz.reset.ok":"Reset",
  "cz.reset.done":"Appearance reset","cz.p":"Presets","cz.p.done":"“{n}” applied","cz.p.std":"Standard","cz.p.compact":"Compact","cz.p.soft":"Soft",
  "cz.p.strict":"Sharp","cz.p.solid":"Solid","cz.p.oled":"OLED","cz.p.paper":"Paper",
+ "cz.p.desc.std":"Signature Focus","cz.p.desc.compact":"More in view","cz.p.desc.soft":"Soft shapes","cz.p.desc.strict":"Crisp geometry","cz.p.desc.solid":"Solid panels","cz.p.desc.oled":"Deep black","cz.p.desc.paper":"Warm light",
+ "cz.p.hint":"A ready-made look you can refine. Music, sources and background effects stay unchanged.","cz.p.confirm":"Apply “{n}”?","cz.p.confirm.s":"This replaces shared visual settings and colors for the current theme. You can restore the previous look until your next manual edit.","cz.p.confirm.ok":"Apply","cz.p.undo":"Restore previous look","cz.p.undone":"Previous look restored","cz.p.theme.d":"Dark theme only","cz.p.theme.l":"Light theme only",
+ "cz.seekStyle":"Progress style","cz.seekStyle.wave":"Wave","cz.seekStyle.classic":"Classic","cz.seekStyle.thin":"Thin","cz.fpTitleAlign":"Title and artist","cz.fpTitleAlign.left":"Left","cz.fpTitleAlign.center":"Center","cz.fpStageQueue":"Queue beside cover","cz.fpStageQueue.s":"On wide screens with normal cover size. The queue tab stays available.",
+ "cz.jump":"Appearance presets","cz.jump.s":"Choose a style and tune the details","cz.fp.jump":"Player appearance","cz.fp.jump.s":"Background, type, cover, lyrics and motion","cz.open":"Open",
  "cz.g.base":"Basics","cz.g.base.s":"Background, text, lines, size","cz.g.panel":"Panels","cz.g.panel.s":"Colour, opacity, corners, shadows",
  "cz.g.rail":"Side menu","cz.g.rail.s":"Background, selected item, labels","cz.g.bar":"Player bar","cz.g.bar.s":"Background, progress bar, buttons",
  "cz.g.cov":"Covers","cz.g.cov.s":"Corners, shadows, motion","cz.g.ctl":"Buttons & switches","cz.g.ctl.s":"Shape and colours",
@@ -198,7 +206,13 @@ const G:CzGroup[]=[
   {k:"barBg",ty:"c",th:1,pv:[".app>footer.bar","background-color"],css:(v:string,P:string,c:CzCtx)=>`${P} .app>footer.bar{background:${mix(v,c.A)}!important}`},
   {k:"barR",ty:"r",min:0,max:36,step:1,def:24,u:"px",css:(v:number,P:string)=>`${P} .app>footer.bar{border-radius:${px(v)}!important}`},
   {k:"seekC",ty:"c",th:1,pv:"var(--accent)",css:(v:string,P:string)=>`${P} #btrack .m3w{color:${v}!important}${P} #btrack .m3w-rest{background:${mix(v,24)}!important}${P} #btrack .f,${P} #btrack .h{background:${v}!important}`},
-  {k:"seekWave",ty:"t",def:1},
+  // Legacy toggle is retained in the validator only, to migrate old themes.
+  {k:"seekWave",ty:"t",def:1,only:()=>false},
+  {k:"seekStyle",ty:"s",def:"wave",opts:["wave","classic","thin"],css:(v:string,P:string)=>{
+   if(v==="wave")return "";
+   const sel=`${P} :is(#btrack,#fptrack)`,stroke=v==="thin"?2:4,knob=v==="thin"?7:11;
+   return `${sel} .m3w-path{stroke-width:${stroke}px!important}${sel} .m3w-rest{height:${stroke}px!important;margin-top:${-stroke/2}px!important}${sel} .m3w-stop{display:none!important}${sel} .m3w-thumb{width:${knob}px!important;height:${knob}px!important;left:${-knob/2}px!important;margin-top:${-knob/2}px!important;border-radius:50%!important}${sel}.track:hover .m3w-thumb,${sel}.track:active .m3w-thumb{transform:scale(1.13)!important}`;
+  }},
   {k:"playBg",ty:"c",th:1,pv:[".app>footer.bar .play","background-color"],css:(v:string,P:string)=>`${P} .app>footer.bar .play{background:${v}!important;color:${onC(v)}!important}${P} .app>footer.bar .play .material-symbols-rounded{color:${onC(v)}!important}`},
   {k:"barIc",ty:"c",th:1,pv:[".app>footer.bar .ctrls .ic","color"],css:(v:string,P:string)=>`${P} .app>footer.bar .ic:not([aria-pressed="true"]):not(:hover){color:${v}!important}${P} .app>footer.bar .seek .t{color:${v}!important}`},
   {k:"artR",ty:"r",min:0,max:21,step:1,def:10,u:"px",css:(v:number,P:string)=>`${P} .app>footer.bar .np .art{border-radius:${px(v)}!important}`}]},
@@ -225,6 +239,8 @@ const G:CzGroup[]=[
   {k:"fieldC",ty:"c",th:1,pv:"rgb(var(--pr) var(--pg) var(--pb))"},
   {k:"fieldA",ty:"r",min:0,max:100,step:5,def:100,u:"%",css:(v:number,P:string)=>`${P}{--cz-fa:${v/100}!important}`}]},
  {id:"fp",ic:"fullscreen",items:[
+  {k:"fpTitleAlign",ty:"s",def:"left",opts:["left","center"],css:(v:string,P:string)=>v==="center"?`${P} #fpc .fpx-titles{align-items:center!important;text-align:center!important}${P} #fpc .fpx-title{justify-content:center!important;max-width:100%!important}${P} #fpc .fpx-artist{align-self:center!important;text-align:center!important}`:""},
+  {k:"fpStageQueue",ty:"t",def:1,hint:1,only:()=>!de.hasAttribute("data-mobile")},
   {k:"fpCovR",ty:"r",min:0,max:48,step:1,def:null,ph:22,u:"px",css:(v:number,P:string)=>`${P} .fpx-cover{border-radius:${px(v)}!important}`},
   {k:"lyA",ty:"c",pv:"#ffffff",css:(v:string,P:string)=>`${P} #fplyr[data-synced="true"] p[data-on="true"]{background:linear-gradient(90deg,${v} calc(var(--karaoke-pct,0%) - 3%),${mix(v,42)} calc(var(--karaoke-pct,0%) + 3%))!important;-webkit-background-clip:text!important;background-clip:text!important}${P} :is(#fplyr[data-synced="false"] p,#fplyr[data-karaoke="off"] p[data-on="true"]){color:${v}!important;-webkit-text-fill-color:${v}!important}`},
   {k:"lyI",ty:"c",pv:"#ffffff",css:(v:string,P:string)=>`${P} :is(#fplyr[data-synced="true"] p:not([data-on="true"]),#fplyr[data-karaoke="off"] p:not([data-on="true"])){color:${v}!important;-webkit-text-fill-color:${v}!important;background:none!important}`}]},
@@ -254,17 +270,17 @@ const G:CzGroup[]=[
 const ITEMS=G.flatMap(g=>g.items.map(it=>(it.g=g.id,it)));
 const BY:Record<string,CzItem|undefined>=Object.fromEntries(ITEMS.map(it=>[it.k,it]));
 
-/* Presets replace the whole set. Colours only where a preset is about colour,
-   and then for the theme it was drawn for. */
+/* Presets replace the active theme's colors and shared visual styling only.
+   The other theme and independent player controls remain intact. */
 const PRESETS:CzPreset[]=[
  {id:"std",v:{}},
  {id:"compact",v:{a:{fontK:90,dens:"compact",radius:16,barR:16,covR:12,artR:7,railLbl:0,scW:"thin",mR:12,dlgR:20}}},
  {id:"soft",v:{a:{radius:32,barR:32,covR:30,artR:16,fpCovR:40,mR:24,dlgR:36}}},
  {id:"strict",v:{a:{radius:6,barR:6,covR:4,artR:3,fpCovR:6,shape:"square",mR:6,dlgR:10,shadow:0,covSh:0,covLift:0}}},
  {id:"solid",v:{a:{surfA:100,shadow:0}}},
- {id:"oled",v:{a:{surfA:100},d:{bg:"#000000",surf:"#0b0b0e",line:"#34343c",railBg:"#0b0b0e",barBg:"#0b0b0e",search:"#0b0b0e",hsBg:"#0b0b0e",
+ {id:"oled",theme:"d",v:{a:{surfA:100},d:{bg:"#000000",surf:"#0b0b0e",line:"#34343c",railBg:"#0b0b0e",barBg:"#0b0b0e",search:"#0b0b0e",hsBg:"#0b0b0e",
   mPane:"#050507",mIn:"#17171c",menuBg:"#121216",dlgBg:"#0b0b0e",tbBg:"#000000"}}},
- {id:"paper",v:{l:{bg:"#f3eee4",surf:"#fbf8f1",text:"#2a251f",mute:"#776c5f",line:"#8c7c66",railBg:"#f8f4ec",barBg:"#f8f4ec",search:"#fbf8f1",
+ {id:"paper",theme:"l",v:{l:{bg:"#f3eee4",surf:"#fbf8f1",text:"#2a251f",mute:"#776c5f",line:"#8c7c66",railBg:"#f8f4ec",barBg:"#f8f4ec",search:"#fbf8f1",
   hsBg:"#f8f4ec",mPane:"#fbf8f1",mIn:"#ffffff",mOut:"#e9dfcd",menuBg:"#fbf8f1",dlgBg:"#f8f4ec",priBg:"#2a251f",selBg:"#2a251f"}}}];
 
 /* ── store ── */
@@ -284,14 +300,37 @@ function clean(o:unknown):MwCzStore|null{
  for(const it of ITEMS)for(const s of it.th?["d","l"] as const:["a"] as const){
   const v=valid(it,(o as CzIn)[s]?.[it.k]);
   if(v!==undefined&&v!==it.def)out[s][it.k]=v}
- return out}
+ return migrateSeek(out)}
+function migrateSeek(c:MwCzStore):MwCzStore{
+ if(c.a.seekWave===0&&c.a.seekStyle===undefined)c.a.seekStyle="classic";
+ delete c.a.seekWave;
+ return c;
+}
 const isEmpty=(c:MwCzStore|null|undefined)=>!c||!["a","d","l"].some(s=>c[s as CzSlot]&&Object.keys(c[s as CzSlot]).length);
 function CZ():MwCzStore{
  if(!S.x.cz||typeof S.x.cz!=="object")S.x.cz=empty();
  for(const s of ["a","d","l"] as const)if(!S.x.cz[s]||typeof S.x.cz[s]!=="object")S.x.cz[s]=empty()[s];
- return S.x.cz}
+ return migrateSeek(S.x.cz)}
 const TK=()=>de.dataset.theme==="light"?"l":"d";
 const slot=(it:CzItem)=>it.th?TK():"a";
+const INDEPENDENT=new Set(["seekStyle","fpTitleAlign","fpStageQueue"]);
+const storeCopy=(c:MwCzStore)=>clean(c)||empty();
+function activeSignature(c:MwCzStore,theme:"d"|"l"){
+ const sorted=(v:Record<string,CzV>)=>Object.entries(v).sort(([a],[b])=>a.localeCompare(b));
+ return JSON.stringify([sorted(Object.fromEntries(Object.entries(c.a).filter(([k])=>!INDEPENDENT.has(k)))),sorted(c[theme])]);
+}
+function presetView(p:CzPreset,current:MwCzStore,theme:"d"|"l"):MwCzStore{
+ const next=storeCopy(current),work=clean(p.v)||empty();
+ const keep=Object.fromEntries(Object.entries(next.a).filter(([k])=>INDEPENDENT.has(k)));
+ next.a={...work.a,...keep};next[theme]=work[theme];return next;
+}
+let presetUndo:{before:MwCzStore;preset:string}|null=null;
+let presetApplying=false;
+const hasActiveStyle=(c:MwCzStore,theme:"d"|"l")=>activeSignature(c,theme)!==activeSignature(empty(),theme);
+function activePreset():string{
+ const c=CZ(),theme=TK(),sig=activeSignature(c,theme);
+ return PRESETS.find(p=>(!p.theme||p.theme===theme)&&activeSignature(clean(p.v)||empty(),theme)===sig)?.id||"";
+}
 const getV=(it:CzItem)=>CZ()[slot(it)][it.k];
 function setV(it:CzItem,v:CzV|null|undefined):void{
  const c=CZ(),s=slot(it);
@@ -327,13 +366,13 @@ function apply(persist:boolean):void{
  let st=$("cz-style");
  if(!st){st=document.createElement("style");st.id="cz-style";document.head.appendChild(st)}
  if(st.textContent!==css)st.textContent=css;
- window.CZ_FLAT=c.a.seekWave===0;
+ window.CZ_FLAT=c.a.seekStyle==="classic"||c.a.seekStyle==="thin";
  const fc=c[TK()].fieldC;window.CZ_FIELD=fc?rgbOf(fc as string):null;
  zoomApply();
  if(persist)try{css?localStorage.setItem("meowave_cz_css",css):localStorage.removeItem("meowave_cz_css")}catch(_){}
  requestAnimationFrame(()=>{try{paintRail()}catch(_){}})}
 const applySoon=()=>{if(!RAF)RAF=requestAnimationFrame(()=>{RAF=0;apply(false)})};
-function commit(){S.x.czp="";apply(true);save();try{pushPrefs()}catch(_){}paintHead()}
+function commit(){presetUndo=null;S.x.czp="";apply(true);save();try{pushPrefs()}catch(_){}paintHead()}
 
 /* Appearance travels with the account (pushPrefs spreads this in). A blob
    too big for the prefs cap is simply not sent. */
@@ -341,7 +380,7 @@ window.customPrefs=()=>{const c=CZ();if(isEmpty(c))return {cz:null};
  const s=JSON.stringify(c);return s.length<=3000?{cz:JSON.parse(s)}:{}};
 /* A machine that has never been customised takes the account's look. */
 window.czAdopt=r=>{const v=clean(r);if(!v||isEmpty(v)||!isEmpty(CZ()))return;
- S.x.cz=v;apply(true);save();render()};
+ presetUndo=null;S.x.cz=v;apply(true);save();render()};
 
 /* ── editor ── */
 const cv=document.createElement("canvas");cv.width=cv.height=1;
@@ -378,9 +417,15 @@ function groupHTML(gr:CzGroup):string{
   <span class="cz-n" aria-hidden="true"></span><span class="material-symbols-rounded cz-chev" aria-hidden="true">expand_more</span></summary>
   <div class="cz-body">${gr.items.filter(visible).map(rowHTML).join("")}
   <div class="cz-gfoot"><button type="button" class="btn ghost sm" data-rsg="${gr.id}" data-i18n="cz.resetg">${esc(t("cz.resetg"))}</button></div></div></details>`}
+function presetCard(p:CzPreset):string{
+ return `<button type="button" class="cz-preset-card" data-czp="${p.id}" aria-pressed="false"${p.theme?` data-czp-theme="${p.theme}"`:""}>
+  <span class="cz-preset-preview" aria-hidden="true"><i class="cz-preview-rail"><i></i><i></i><i></i></i><i class="cz-preview-stage"><i class="cz-preview-cover"></i><i class="cz-preview-copy"><i></i><i></i><i></i></i></i><i class="cz-preview-bar"><i></i><i></i><i></i></i><i class="cz-preview-check"></i></span>
+  <span class="cz-preset-name" data-i18n="cz.p.${p.id}">${esc(t("cz.p."+p.id))}</span><small class="cz-preset-desc" data-i18n="cz.p.desc.${p.id}">${esc(t("cz.p.desc."+p.id))}</small>
+  ${p.theme?`<small class="cz-preset-theme" data-i18n="cz.p.theme.${p.theme}">${esc(t("cz.p.theme."+p.theme))}</small>`:""}</button>`;
+}
 function build(host:HTMLElement):void{
  host.innerHTML=`<h3 data-i18n="cz.t">${esc(t("cz.t"))}</h3><p class="ph" data-i18n="cz.s">${esc(t("cz.s"))}</p>
-  <div class="cz-presets" role="group" aria-label="${esc(t("cz.p"))}"><span class="cz-pl" data-i18n="cz.p">${esc(t("cz.p"))}</span>${PRESETS.map(p=>`<button type="button" class="cz-chip" data-czp="${p.id}" aria-pressed="false" data-i18n="cz.p.${p.id}">${esc(t("cz.p."+p.id))}</button>`).join("")}</div>
+  <section class="cz-preset-section" aria-labelledby="cz-presets-label" id="cz-presets-section" tabindex="-1"><div class="cz-preset-heading"><h4 id="cz-presets-label" data-i18n="cz.p">${esc(t("cz.p"))}</h4><button type="button" id="cz-preset-undo" class="btn ghost sm" hidden><span class="material-symbols-rounded" aria-hidden="true">undo</span><span data-i18n="cz.p.undo">${esc(t("cz.p.undo"))}</span></button></div><p class="cz-preset-hint" data-i18n="cz.p.hint">${esc(t("cz.p.hint"))}</p><div class="cz-preset-grid" role="group" aria-labelledby="cz-presets-label">${PRESETS.map(presetCard).join("")}</div></section>
   <div class="cz-top"><label class="cz-find"><span class="material-symbols-rounded" aria-hidden="true">search</span><input type="search" id="cz-q" autocomplete="off" data-i18n-ph="cz.find" placeholder="${esc(t("cz.find"))}"></label>
    <button type="button" class="btn" id="cz-exp"><span class="material-symbols-rounded" aria-hidden="true">ios_share</span><span data-i18n="cz.exp">${esc(t("cz.exp"))}</span></button>
    <button type="button" class="btn" id="cz-imp"><span class="material-symbols-rounded" aria-hidden="true">download</span><span data-i18n="cz.imp">${esc(t("cz.imp"))}</span></button>
@@ -412,7 +457,12 @@ function paintRow(row:HTMLElement):void{
 function paintHead(){
  const host=$("cz-panel");if(!host||!host.firstElementChild)return;
  const th=$("cz-th");if(th)th.textContent=t(TK()==="l"?"cz.th.l":"cz.th.d");
- host.querySelectorAll<HTMLElement>(".cz-chip").forEach(b=>b.setAttribute("aria-pressed",String((S.x.czp||(isEmpty(CZ())?"std":""))===b.dataset.czp)));
+ const current=activePreset(),theme=TK();
+ host.querySelectorAll<HTMLButtonElement>(".cz-preset-card").forEach(b=>{
+  b.setAttribute("aria-pressed",String(current===b.dataset.czp));
+  b.disabled=!!b.dataset.czpTheme&&b.dataset.czpTheme!==theme;
+ });
+ const undo=$("cz-preset-undo");if(undo)undo.hidden=!presetUndo;
  const c=CZ();
  host.querySelectorAll<HTMLElement>(".cz-g").forEach(gd=>{
   const n=G.find(x=>x.id===gd.dataset.g)!.items.filter(it=>visible(it)&&c[slot(it)][it.k]!==undefined).length;
@@ -463,10 +513,31 @@ async function onClick(e:MouseEvent):Promise<void>{
  if(segB){const it=BY[segB.closest<HTMLElement>("[data-cz]")!.dataset.cz!];setV(it!,valid(it,segB.dataset.v));commit();paintRow(segB.closest<HTMLElement>(".cz-it")!);return}
  const sw=(e.target as Element).closest<HTMLElement>(".cz-it .sw");
  if(sw){const it=BY[sw.dataset.cz!];const on=sw.getAttribute("aria-pressed")!=="true";setV(it!,on?1:0);commit();paintRow(sw.closest<HTMLElement>(".cz-it")!);return}
- const chip=(e.target as Element).closest<HTMLElement>("[data-czp]");
- if(chip){const p=PRESETS.find(x=>x.id===chip.dataset.czp);if(!p)return;
-  S.x.cz=clean(p.v)||empty();apply(true);S.x.czp=p.id;save();try{pushPrefs()}catch(_){}render();
-  toast(t("cz.p.done").replace("{n}",t("cz.p."+p.id)),2200,{icon:"palette"});return}
+ if((e.target as Element).closest("#cz-preset-undo")){
+  if(!presetUndo)return;
+  const prior=presetUndo;presetUndo=null;S.x.cz=prior.before;S.x.czp=prior.preset;
+  apply(true);save();try{pushPrefs()}catch(_){}render();
+  (host?.querySelector<HTMLButtonElement>('.cz-preset-card[aria-pressed="true"]')||$("cz-presets-section"))?.focus({preventScroll:true});
+  toast(t("cz.p.undone"),2200,{icon:"undo"});return;
+ }
+ const chip=(e.target as Element).closest<HTMLButtonElement>("[data-czp]");
+ if(chip){
+  const p=PRESETS.find(x=>x.id===chip.dataset.czp),theme=TK();if(!p||chip.disabled||presetApplying)return;
+  const before=storeCopy(CZ()),next=presetView(p,before,theme);
+  if(activeSignature(before,theme)===activeSignature(next,theme))return;
+  presetApplying=true;
+  try{
+   if(hasActiveStyle(before,theme)){
+    const ok=await askConfirm(t("cz.p.confirm").replace("{n}",t("cz.p."+p.id)),t("cz.p.confirm.ok"),false,{icon:"palette",sub:t("cz.p.confirm.s")});
+    if(!ok||theme!==TK()||JSON.stringify(storeCopy(CZ()))!==JSON.stringify(before))return;
+   }
+   presetUndo={before,preset:S.x.czp||""};
+   S.x.cz=next;apply(true);S.x.czp=p.id;save();try{pushPrefs()}catch(_){}render();
+   chip.focus({preventScroll:true});
+   toast(t("cz.p.done").replace("{n}",t("cz.p."+p.id)),2200,{icon:"palette"});
+  }finally{presetApplying=false}
+  return;
+ }
  if((e.target as Element).closest("#cz-exp")){
   const c=CZ(),body=JSON.stringify({meowave:"theme",v:1,a:c.a,d:c.d,l:c.l});
   const ok=await (window.MW3?.copyText?window.MW3.copyText(body):navigator.clipboard.writeText(body).then(()=>true,()=>false));
@@ -481,7 +552,7 @@ async function onClick(e:MouseEvent):Promise<void>{
   if(isEmpty(CZ()))return;
   const ok=await askConfirm(t("cz.reset.q"),t("cz.reset.ok"),true,{icon:"restart_alt"});
   if(!ok)return;
-  S.x.cz=empty();S.x.czp="std";apply(true);save();try{pushPrefs()}catch(_){}render();toast(t("cz.reset.done"),2200,{icon:"restart_alt"})}
+  presetUndo=null;S.x.cz=empty();S.x.czp="std";apply(true);save();try{pushPrefs()}catch(_){}render();toast(t("cz.reset.done"),2200,{icon:"restart_alt"})}
  void host}
 
 function init(){

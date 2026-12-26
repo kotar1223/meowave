@@ -1,0 +1,400 @@
+/*
+ * R6 Android/WebView compatibility layer. Loaded after Focus R5.
+ * Only mobile layout and fallback rendering. Feature flags are set before
+ * first paint by mobile/detect.js; normal modern-engine layout is unchanged.
+ * User theme/accent, artwork, backgrounds and playback are never disabled.
+ */
+
+/* These actual controls must not depend on selector(:has) support. */
+html[data-mobile] #hero .pulse-wave-settings-host[hidden] {display:none!important}
+html[data-mobile] #v-home .pulse-home-scroll {touch-action:pan-y pinch-zoom}
+html[data-mobile] #focus-collections-grid .focus-collection-card {min-width:0;min-height:44px}
+html[data-mobile] #wv-tune,html[data-mobile] #start,
+html[data-mobile] #hero-skip:not([hidden]),html[data-mobile] #expand,
+html[data-mobile] .comm-tabs>button,html[data-mobile] .comm-room-tabs>button {
+  min-height:44px;
+}
+html[data-mobile] #wvs .wvs-body,html[data-mobile] #setov .setov-body,
+html[data-mobile] #msgr .mlog,html[data-mobile] #msgr-list {
+  min-height:0;overflow-y:auto;overscroll-behavior-y:contain;
+}
+html[data-mobile] #msgr .mcomp,html[data-mobile] #wvs .wvs-foot {flex:none}
+html[data-mobile] #msgr .minp {min-width:0; min-height:44px}
+html[data-mobile] #v-home .focus-service-collections .hs-toggle {min-height:44px}
+html[data-mobile] #hero-skip[hidden],html[data-mobile] .view [hidden].focus-wave-next,
+html[data-mobile] .view [hidden].pulse-recent {display:none!important}
+
+/* WebView <105 (or an embedded engine reporting no :has support). The
+ * selectors use existing real routes, explicit hidden/data attributes,
+ * and the real mosaic artwork count instead of guessing DOM structure. */
+@media(max-width:700px) {
+  html[data-mobile][data-css-has=false][data-orient=port]:not([data-view=search]) .main>.top #search-bar,
+  html[data-mobile][data-css-has=false][data-orient=port]:not([data-view=search]) .main>.top #srv-dd-wrap {display:none}
+  html[data-mobile][data-css-has=false][data-orient=port][data-view=search] .main>.top {
+    flex-wrap:wrap;
+  }
+  html[data-mobile][data-css-has=false][data-orient=port][data-view=search] .main>.top #search-bar {
+    order:3;display:flex;flex:1 1 calc(100% - 55px);max-width:none;min-width:0;
+    min-height:48px;height:48px;border-radius:12px;background:var(--surf);
+    border:1px solid var(--line);margin:3px 0 2px;
+  }
+  html[data-mobile][data-css-has=false][data-orient=port][data-view=search] .main>.top #srv-dd-wrap {
+    display:block;order:4;flex:none;
+  }
+  html[data-mobile][data-css-has=false][data-orient=port][data-view=search] .focus-mobile-brand {flex:1 1 auto}
+  html[data-mobile][data-css-has=false][data-orient=port][data-view=search] .main>.top #srv-dd-btn {
+    width:44px;height:44px;border-radius:12px;
+  }
+  html[data-mobile][data-css-has=false][data-orient=port] #app #v-home {padding-bottom:0}
+  html[data-mobile][data-css-has=false][data-orient=port] #v-home .pulse-home-scroll {
+    flex:1 1 0;min-height:0;overflow:auto;overflow-x:hidden;
+  }
+  html[data-mobile][data-css-has=false] #v-home #hsheet.focus-service-collections {
+    position:relative;inset:auto;transform:none;clip-path:none;overflow:visible;
+    height:auto;max-height:none;box-shadow:none;background:transparent!important;
+    padding:0;z-index:auto;
+  }
+  html[data-mobile][data-css-has=false] #v-home #hsheet.focus-service-collections::after {display:none}
+  html[data-mobile][data-css-has=false] #v-home #hsheet.focus-service-collections #hs-content[hidden] {display:none!important}
+  html[data-mobile][data-css-has=false] #v-home #hsheet.focus-service-collections[data-open=true] #hs-body {
+    opacity:1;pointer-events:auto;
+  }
+  html[data-mobile][data-css-has=false] #v-home .focus-collection-cover[data-art-count="1"] .focus-collection-mosaic {
+    grid-template-columns:1fr;grid-template-rows:1fr;gap:0;
+  }
+  html[data-mobile][data-css-has=false] #v-home .focus-collection-cover[data-art-count="2"] .focus-collection-mosaic {
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr;
+  }
+  html[data-mobile][data-css-has=false] #v-home .focus-collection-cover[data-art-count="3"] .focus-collection-mosaic>img:first-child {
+    grid-row:span 2;
+  }
+  html[data-mobile][data-css-has=false] #v-home .focus-collection-cover[data-art-count="4"] .focus-collection-mosaic {
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+  }
+  html[data-mobile][data-css-has=false] #v-home .focus-collection-cover:not([data-art-count="0"])::before {display:none}
+  html[data-mobile][data-css-has=false] #v-home .focus-collection-cover:not([data-art-count="0"])>.material-symbols-rounded {
+    position:absolute;right:6px;bottom:6px;width:23px;height:23px;
+    display:grid;place-items:center;z-index:3;font-size:15px!important;
+    border-radius:50%;background:#141418;color:#fff;text-shadow:none;
+    border:1px solid #fff3;
+  }
+  html[data-mobile][data-css-has=false][data-focus-comms] #app #v-chats.view[data-comm-panel=true][data-comm-thread=true] {
+    height:min(78%,520px);
+  }
+  html[data-mobile][data-css-has=false][data-focus-comms] #app #v-chats.view[data-comm-panel=true]:focus-within .mcomp {
+    flex:none;
+  }
+}
+
+/* Older viewport-unit implementations: the JS viewport observer supplies
+ * pixels where available, conventional vh is the harmless fallback. */
+html[data-mobile][data-css-dvh=false] body,
+html[data-mobile][data-css-dvh=false] #app {
+  height:var(--mw-viewport-height,100vh);
+  max-height:var(--mw-viewport-height,100vh);
+}
+html[data-mobile][data-css-dvh=false][data-orient=port] #fpc .fpx[data-layout=stage] {
+  --cov:min(85vw,330px,max(120px,calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px) - 322px)))!important;
+}
+html[data-mobile][data-css-dvh=false][data-orient=land] #fpc .fpx,
+html[data-mobile][data-css-dvh=false][data-orient=land] #fpc .fpx[data-layout=lyrics] {
+  --cov:clamp(72px,calc(var(--mw-viewport-height,100vh) - 300px),180px)!important;
+}
+html[data-mobile][data-css-dvh=false][data-orient=port] #fplyr.lyr-big {padding:6vh 2px 21vh}
+html[data-mobile][data-css-dvh=false][data-orient=port] #wvs .wvs {
+  height:calc(var(--mw-viewport-height,100vh) * .93);
+  max-height:calc(var(--mw-viewport-height,100vh) * .93);
+}
+html[data-mobile][data-css-dvh=false] .pulse-look-panel {max-height:calc(var(--mw-viewport-height,100vh) - 24px)}
+html[data-mobile][data-css-dvh=false][data-orient=port] #ob .ob-shell {
+  max-height:calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px));
+}
+html[data-mobile][data-css-dvh=false][data-orient=port] #ob .obc {
+  max-height:calc(var(--mw-viewport-height,100vh) - var(--m-st,30px) - var(--m-sb,16px) - 143px);
+}
+html[data-mobile][data-css-dvh=false] .importbox {max-height:calc(var(--mw-viewport-height,100vh) - 48px)}
+
+/* Real VisualViewport keyboard state, not width>height. The persistent
+ * orientation remains correct while keyboard shrinks usable height. */
+html[data-mobile][data-keyboard-open=true] body,
+html[data-mobile][data-keyboard-open=true] #app {
+  height:var(--mw-viewport-height,100vh);max-height:var(--mw-viewport-height,100vh);
+}
+html[data-mobile][data-keyboard-open=true] #fp,
+html[data-mobile][data-keyboard-open=true] #setov,
+html[data-mobile][data-keyboard-open=true] #wvs,
+html[data-mobile][data-keyboard-open=true] .pulse-look-overlay {
+  top:0;bottom:auto;height:var(--mw-viewport-height,100vh);max-height:var(--mw-viewport-height,100vh);
+}
+html[data-mobile][data-keyboard-open=true] #wvs .wvs {
+  height:100%; max-height:100%;border-radius:16px 16px 0 0;
+}
+html[data-mobile][data-keyboard-open=true] .pulse-look-panel {max-height:calc(var(--mw-viewport-height,100vh) - 12px)}
+html[data-mobile][data-keyboard-open=true][data-focus-comms] #app .main .view[data-comm-panel=true] {
+  inset:0 0 0;width:100%;max-width:100%;height:100%;border-radius:12px;
+}
+html[data-mobile][data-keyboard-open=true][data-focus-comms] #app #v-chats.view[data-comm-panel=true] #msgr {
+  min-height:0;flex:1 1 0;
+}
+html[data-mobile][data-keyboard-open=true][data-focus-comms] #app #v-chats.view[data-comm-panel=true] .mlog {
+  min-height:0;flex:1 1 0;
+}
+html[data-mobile][data-keyboard-open=true][data-focus-comms] #app #v-chats.view[data-comm-panel=true] .comm-titlebar {
+  min-height:44px;
+}
+
+/* sRGB-compatible surface fallback. Leave --accent (set by app runtime)
+ * untouched in color-mix-only fallback. Custom/designer styles are still
+ * authoritative, and all background renderers remain enabled. */
+html[data-mobile][data-css-color-mix=false] {
+  --m3-sec-c:var(--surf-2);--m3-inv-primary:var(--accent);
+  --glass:var(--surf);--glass-hi:var(--surf-2);--glass-line:var(--line-2);
+}
+html[data-mobile][data-css-color-mix=false] [data-acctw] {--m3-sec-c:var(--surf-2);--m3-inv-primary:var(--accent)}
+html[data-mobile][data-css-color-mix=false] .pulse-look-button,
+html[data-mobile][data-css-color-mix=false] #wv-tune {background:var(--surf);color:var(--text)}
+html[data-mobile][data-css-color-mix=false] .wt-now,
+html[data-mobile][data-css-color-mix=false] .wt-li[aria-checked=true] {background:var(--surf-2);color:var(--text)}
+html[data-mobile][data-css-color-mix=false] :is(#wv-tune,#start,#hero-skip,.comm-tabs>button,.comm-room-tabs>button):focus-visible {
+  outline:2px solid currentColor;outline-offset:-3px;
+}
+
+/* OKLCH appeared later than the oldest WebViews running this JS.
+ * These are legibility-critical sRGB fallbacks, only on that engine.
+ * Actual runtime custom/cover accent RGB remains intact. */
+html[data-mobile][data-css-oklch=false][data-theme=dark] {
+  --bg:#101012;--surf:#1a1b1e;--surf-2:#25262a;
+  --text:#f4f4f4;--mute:#aaaab1;--mute-2:#85858c;
+  --line:rgba(255,255,255,.11);--line-2:rgba(255,255,255,.19);--red:#e46b72;
+  --m3-surf-low:#151518;--m3-surf:#1a1b1e;--m3-surf-high:#232428;--m3-surf-highest:#2c2d31;
+  --m3-sec-c:#26272b;--m3-inv-surf:#eeeeef;--m3-inv-on:#242428;--m3-inv-err:#b82632;
+  --m3-err:#df9297;--m3-ok:#a8d7b8;--m3-warn:#e7ce91;
+  --dlg-bg:#1a1b1e;--dlg-line:rgba(255,255,255,.12);--dlg-scrim:rgba(0,0,0,.62);
+  --tf-bg:#1e1e22;--tf-bg-f:#29292d;--tf-line:#38383d;--tf-line-h:#5b5b62;
+}
+html[data-mobile][data-css-oklch=false][data-theme=light] {
+  --bg:#f4f4f5;--surf:#fff;--surf-2:#e9e9eb;
+  --text:#222227;--mute:#5f5f68;--mute-2:#74747b;
+  --line:rgba(0,0,0,.13);--line-2:rgba(0,0,0,.23);--red:#ae2336;
+  --m3-surf-low:#f8f8f9;--m3-surf:#f1f1f2;--m3-surf-high:#e9e9ec;--m3-surf-highest:#dedee2;
+  --m3-sec-c:#e5e5e8;--m3-inv-surf:#303036;--m3-inv-on:#f5f5f6;--m3-inv-err:#ffb4bc;
+  --m3-err:#b92e40;--m3-ok:#358253;--m3-warn:#876321;
+  --dlg-bg:#fafafa;--dlg-line:rgba(0,0,0,.12);--dlg-scrim:rgba(0,0,0,.36);
+  --tf-bg:#ececef;--tf-bg-f:#fff;--tf-line:#d4d4d9;--tf-line-h:#9a9aa0;
+}
+html[data-mobile][data-css-oklch=false][data-theme=dark][data-accent=none] {
+  --accent:#f4f4f4;--accent-rgb:244 244 244;--accent-soft:rgba(244,244,244,.14);--on-accent:#101012;--md-sys-color-on-primary:#101012;
+}
+html[data-mobile][data-css-oklch=false][data-theme=light][data-accent=none] {
+  --accent:#26262a;--accent-rgb:38 38 42;--accent-soft:rgba(38,38,42,.12);--on-accent:#fff;--md-sys-color-on-primary:#fff;
+}
+html[data-mobile][data-css-oklch=false] .primary,
+html[data-mobile][data-css-oklch=false] .play {
+  background:var(--accent);color:var(--on-accent);
+}
+html[data-mobile][data-css-oklch=false] .wt-li[aria-checked=true] .wt-radio {border-color:var(--accent)}
+
+/* Baseline geometry fallbacks for engines older than these independent
+ * CSS features. No blanket disabling of advanced effects. */
+@supports not (padding-top:env(safe-area-inset-top,0px)) {
+  html[data-mobile=android][data-orient=port] {--m-st:30px;--m-sb:16px;--focus-side:8px;--focus-side-r:8px;}
+  html[data-mobile=android][data-orient=land] {--m-st:6px;--m-sb:8px;--focus-side:8px;--focus-side-r:8px;}
+}
+@supports not (aspect-ratio:1/1) {
+  @media(max-width:700px) {
+    html[data-mobile][data-orient=port] #v-home .focus-collection-cover {height:calc((100vw - 74px)/2)}
+  }
+  @media(max-width:359px) {
+    html[data-mobile][data-orient=port] #v-home .focus-collection-cover {height:calc((100vw - 64px)/2)}
+  }
+}
+@supports not (overflow:clip) {
+  html[data-mobile] #fp,html[data-mobile] .fpc {overflow:hidden}
+}
+@supports not (inset:0px) {
+  html[data-mobile] .view,
+  html[data-mobile] .pulse-look-overlay,
+  html[data-mobile] .setov-scrim,
+  html[data-mobile] #wvs,
+  html[data-mobile] #fp,
+  html[data-mobile] #setov {top:0;right:0;bottom:0;left:0}
+  html[data-mobile] .focus-collection-mosaic {top:0;right:0;bottom:0;left:0}
+  @media(max-width:700px) {
+    html[data-mobile][data-focus-comms] #app .main .view[data-comm-panel=true] {top:auto;right:4px;bottom:4px;left:4px}
+    html[data-mobile][data-keyboard-open=true][data-focus-comms] #app .main .view[data-comm-panel=true] {top:0;right:0;bottom:0;left:0}
+  }
+}
+/* At exceptionally narrow/zoomed sizes, wrap actions before truncating
+ * the label, and keep every actual action a reachable 44dp target. */
+@media(max-width:305px) {
+  html[data-mobile][data-orient=port] #v-home #hero .row2 {flex-wrap:wrap}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #start {flex:1 1 100%;min-height:44px}
+  html[data-mobile][data-orient=port] #v-home #hero .row2 #wv-tune {flex:1 1 auto;min-width:110px;min-height:44px}
+  html[data-mobile][data-orient=port] .rail .navbtn span[data-i18n] {white-space:normal;overflow-wrap:anywhere}
+}
+
+/* Startup watchdog: only visible if the core bundle truly failed. */
+html[data-mobile] #focus-compat-alert[hidden] {display:none!important}
+html[data-mobile][data-focus-core=missing] #focus-compat-alert:not([hidden]) {
+  position:fixed;left:8px;right:8px;top:calc(var(--m-st,30px) + 8px);z-index:1000;
+  display:block;padding:10px 12px;border-radius:10px;
+  background:#202024;color:#fff;border:1px solid #fff3;
+  font:500 12px/1.4 system-ui,sans-serif;overflow-wrap:anywhere;white-space:normal;
+}
+
+/* Explicit gesture boundaries: Chromium must not seize horizontal cover
+ * navigation or the mini-player's vertical pull. Scrollable lyrics, queue
+ * and collections retain native vertical pan; sliders remain separate. */
+html[data-mobile] #fp #fpx-cover {touch-action:none}
+html[data-mobile] .bar .np {touch-action:pan-x pinch-zoom}
+html[data-mobile] #fplyr,html[data-mobile] #fpq .fpq-list {touch-action:pan-y pinch-zoom}
+
+/* Device recording audit: Search already has a real, accessible input in
+ * the top bar. Keep its page heading semantically present but visually
+ * de-duplicate it on phones; the result count/status remains on screen. */
+@media(max-width:700px) {
+  html[data-mobile][data-orient=port][data-view=search] #v-search>.vh {
+    min-height:0;position:relative;padding:0 3px;margin:0;
+  }
+  html[data-mobile][data-orient=port][data-view=search] #v-search>.vh h2 {
+    position:absolute;width:1px;height:1px;overflow:hidden;padding:0;margin:-1px;
+    clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%);border:0;
+  }
+  html[data-mobile][data-orient=port][data-view=search] #v-search>.vh #scount:empty {display:none}
+  html[data-mobile][data-orient=port][data-view=search] #v-search>.vh #scount:not(:empty) {
+    display:block;padding:3px 0 5px;line-height:1.35;
+  }
+  /* A horizontal list must start at its leading edge; negative top margins
+   * and centered overflow made the first provider only partly reachable. */
+  html[data-mobile][data-orient=port] #v-search #s-scope:not([hidden]) {
+    display:flex;align-items:center;justify-content:flex-start;
+    gap:6px;min-width:0;width:100%;max-width:100%;
+    padding:3px 5px 8px;margin:3px 0 8px;box-sizing:border-box;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+    scroll-padding-inline:5px;scroll-snap-type:x proximity;
+    touch-action:pan-x pinch-zoom;
+  }
+  html[data-mobile][data-orient=port] #v-search #s-scope[hidden] {display:none!important}
+  html[data-mobile][data-orient=port] #v-search #s-scope::after {content:"";flex:0 0 1px;width:1px}
+  html[data-mobile][data-orient=port] #v-search #s-scope button {
+    flex:none;display:inline-flex;align-items:center;gap:6px;
+    height:44px;min-height:44px;min-width:44px;padding:0 11px;
+    border-radius:22px;scroll-snap-align:start;
+    color:var(--text);background:var(--surf);border:1px solid var(--line-2);
+    font-size:12px;line-height:1.2;font-weight:550;white-space:nowrap;
+  }
+  html[data-mobile][data-orient=port] #v-search #s-scope button[aria-pressed=true] {
+    background:var(--accent);color:var(--on-accent,var(--bg));
+    border-color:var(--accent);font-weight:700;
+  }
+  html[data-mobile][data-orient=port] #v-search #s-scope button .sic {flex:none;color:inherit}
+  html[data-mobile][data-orient=port] #v-search #s-scope button:focus-visible {
+    outline:2px solid currentColor;outline-offset:-3px;
+  }
+
+  /* Chat privacy settings is one proper sheet with an independent, naturally
+   * scrollable body and an always reachable Close footer, including on short
+   * devices. Only this real dialog is restyled. */
+  html[data-mobile] .cs-dlg.mdd {
+    box-sizing:border-box;width:100%;max-width:540px;min-height:0;
+    max-height:calc(var(--mw-viewport-height,100vh) - max(8px,var(--m-st,30px)) - 6px);
+    padding:13px 15px max(12px,var(--m-sb,16px));border-radius:22px 22px 0 0;
+    overflow:hidden;display:flex;flex-direction:column;
+    background:var(--bg);color:var(--text);
+  }
+  html[data-mobile] .cs-dlg .mdd-h {
+    flex:none;gap:10px;margin:0 0 7px;min-height:44px;
+  }
+  html[data-mobile] .cs-dlg .mdd-h .mdd-ic {width:44px;height:44px;flex:none}
+  html[data-mobile] .cs-dlg .mdd-h .mdd-t {font-size:20px;font-weight:680;line-height:1.2}
+  html[data-mobile] .cs-dlg .mdd-b {
+    flex:1 1 auto;min-height:0;min-width:0;
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    margin:0;padding:4px 3px 14px;scroll-padding-bottom:16px;
+    scrollbar-width:thin;touch-action:pan-y;
+  }
+  html[data-mobile] .cs-dlg .mdd-a {
+    flex:none;min-width:0;min-height:48px;display:flex;
+    margin:6px 0 0;padding-top:8px;gap:8px;border-top:1px solid var(--line);
+    justify-content:flex-end;align-items:center;
+  }
+  html[data-mobile] .cs-dlg .mdd-a button {min-width:106px;min-height:44px}
+  html[data-mobile] .cs-dlg .cs {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;
+  }
+  html[data-mobile] .cs-dlg .cs-row {min-height:44px;gap:8px;min-width:0}
+  html[data-mobile] .cs-dlg .cs-row>div {min-width:0;overflow-wrap:anywhere}
+  html[data-mobile] .cs-dlg .cs-row b {font-size:14px;line-height:1.3}
+  html[data-mobile] .cs-dlg .cs-row small,
+  html[data-mobile] .cs-dlg .cs-hint {font-size:12px;line-height:1.35}
+  html[data-mobile] .cs-dlg .cs-hint {margin:0 0 3px}
+  html[data-mobile] .cs-dlg .cs-kinds {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}
+  html[data-mobile] .cs-dlg .cs-k {
+    min-width:0;min-height:44px;padding:6px 8px;gap:6px;
+    white-space:normal;overflow-wrap:anywhere;font-size:12px;
+  }
+  html[data-mobile] .cs-dlg .cs-vol {gap:5px;min-width:0}
+  html[data-mobile] .cs-dlg #cs-vol {min-height:44px;min-width:0;flex:1 1 0}
+  html[data-mobile] .cs-dlg .cs-vol output {min-width:2.8em;font-size:12px}
+  html[data-mobile] .cs-dlg .cs-vol [data-try] {width:44px;height:44px;flex:none}
+  /* Actual switch control has 48×44 hitbox. The visual 46×28 track is
+   * centred, preserving familiar appearance rather than stretching it. */
+  html[data-mobile] .cs-dlg .cs-sw {
+    width:48px;height:44px;min-height:44px;flex:none;
+    position:relative;background:transparent!important;border:0;border-radius:12px;
+  }
+  html[data-mobile] .cs-dlg .cs-sw::before {
+    content:"";position:absolute;left:1px;top:8px;width:46px;height:28px;
+    border-radius:999px;background:var(--line-2);
+  }
+  html[data-mobile] .cs-dlg .cs-sw span {
+    top:12px;left:5px;width:20px;height:20px;z-index:1;background:var(--text);
+  }
+  html[data-mobile] .cs-dlg .cs-sw[aria-checked=true]::before {background:var(--accent)}
+  html[data-mobile] .cs-dlg .cs-sw[aria-checked=true] span {
+    background:var(--on-accent,var(--bg));
+  }
+  html[data-mobile] .cs-dlg .cs-sw:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+}
+
+/* Device recording annotation: the now-playing cover and title are the
+ * actual player-open target, not a second tiny fullscreen icon. Markers
+ * are set only after the real native button and handler are mounted. */
+html[data-mobile][data-mobile-np=true] #app>.bar #np[data-mobile-open=true] #np-open {
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  min-height:44px;min-width:0;width:100%;flex:1 1 auto;padding:0;
+  background:transparent;border:0;border-radius:8px;color:inherit;text-align:start;
+  touch-action:none;cursor:pointer;
+}
+html[data-mobile][data-mobile-np=true] #app>.bar #np-open:focus-visible {
+  outline:2px solid currentColor;outline-offset:-2px;
+}
+html[data-mobile][data-mobile-np=true] #app>.bar #np-open .meta {min-width:0;flex:1 1 auto}
+html[data-mobile][data-mobile-np=true] #app>.bar #expand {display:none!important}
+html[data-mobile][data-mobile-np=true][data-orient=port] #app>.bar .barmain>.right {display:none!important}
+html[data-mobile][data-mobile-np=true][data-orient=port] #app>.bar .barmain>.ctrls {order:1}
+html[data-mobile] #app[data-player-empty=true]>.bar {display:none!important}
+
+/* Media has exactly five actual category tabs. Their order is defined by
+ * the runtime. On phones show them as 3 + 2 rather than partially clipping
+ * Favorites or hiding Artists when the selected tab scrolls to the end. */
+@media(max-width:700px) {
+  html[data-mobile][data-orient=port] #app #v-library #libtabs {
+    display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));
+    align-items:stretch;gap:5px;overflow:visible!important;
+    padding:0;margin:0 0 10px;min-width:0;width:100%;
+  }
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button {
+    grid-column:span 2;display:flex;align-items:center;justify-content:center;
+    width:100%;min-width:0;min-height:44px;height:auto;padding:5px 5px;
+    font-size:12px;line-height:1.16;font-weight:600;
+    white-space:normal;overflow-wrap:anywhere;text-align:center;border-radius:20px;
+  }
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button:nth-last-child(-n+2) {grid-column:span 3}
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button[aria-selected=true] {
+    background:var(--accent);color:var(--on-accent,var(--bg));border-color:var(--accent);font-weight:700;
+  }
+  html[data-mobile][data-orient=port] #app #v-library #libtabs>button:focus-visible {
+    outline:2px solid currentColor;outline-offset:-3px;
+  }
+}

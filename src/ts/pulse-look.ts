@@ -1,20 +1,27 @@
 /* Scoped appearance controls for the decorative Wave, not the player or
-   global theme. Only two non-sensitive preferences are persisted locally. */
+   global theme. Only non-sensitive appearance preferences are persisted locally. */
 import {coverPulsePalette,readPulsePrefs,savePulsePrefs} from "./pulse-palette";
 import type {PulseColorMode,PulsePalette} from "./pulse-palette";
+import {PULSE_STYLES,isPulseStyle,readPulseStyle,savePulseStyle,pulseLinePath} from "./pulse-lines";
+import type {PulseStyle} from "./pulse-lines";
 
 declare global {
  interface Window { MWPulseLook?:{closeIfOpen():boolean;openFrom(anchor:HTMLElement):void} }
 }
 const MODES:PulseColorMode[]=["white","accent","artwork"];
 const icon=(name:string)=>'<span class="material-symbols-rounded" aria-hidden="true">'+name+'</span>';
-type Look={sync(force?:boolean):void;close():boolean;openedFromSettings():boolean;destroy():void};
-export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
+export type PulseMotionReason="active"|"low"|"reduced"|"lite"|"background"|"hidden";
+type Look={sync(force?:boolean):void;setMotion(reason:PulseMotionReason):void;close():boolean;openedFromSettings():boolean;destroy():void};
+const stylePreview=(style:PulseStyle)=>style==="lines"
+ ? '<svg viewBox="0 0 390 176" aria-hidden="true" focusable="false">'+[0,4,8,12,16,20,24,27].map(i=>'<path d="'+pulseLinePath(i)+'"/>').join("")+'</svg>'
+ : '<svg viewBox="0 0 100 44" aria-hidden="true" focusable="false"><path d="M0 22 C16 22 17 10 31 16 S53 34 66 23 S78 20 100 22 M0 22 C16 22 25 8 39 15 S57 37 69 25 S83 20 100 22 M0 22 C21 22 32 19 42 17 S57 28 73 23 S84 21 100 22"/></svg>';
+export function mountPulseLook(art:HTMLElement,hero:HTMLElement,onStyle?:(style:PulseStyle)=>void):Look{
  const prefs=readPulsePrefs(),html=document.documentElement;
+ let style=readPulseStyle();
  const mount=hero.querySelector<HTMLElement>(".pulse-wave-settings-host");
  let version=0,lastSrc:string|null=null,lastMode:PulseColorMode|null=null,dead=false;
  let status="white";
- let current:readonly string[]=[];
+ let current:readonly string[]=[];let motion:PulseMotionReason="hidden";
  const ru=()=>html.lang.toLowerCase().startsWith("ru");
  const word=(r:string,e:string)=>ru()?r:e;
  const trigger=document.createElement("button");
@@ -30,9 +37,14 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
   '<div class="pulse-look-grip" aria-hidden="true"></div>'+
   '<div class="pulse-look-head"><h2 id="pulse-look-title"></h2><button type="button" class="pulse-look-close">'+icon("close")+'</button></div>'+
   '<p class="pulse-look-sub"></p>'+
+  '<div class="pulse-look-style-head" aria-hidden="true"></div>'+
+  '<div class="pulse-look-styles" role="group">'+PULSE_STYLES.map(s=>
+   '<button type="button" data-pulse-style="'+s+'" aria-pressed="false"><span class="pulse-style-preview">'+stylePreview(s)+'</span><span class="pulse-style-name"></span><span class="pulse-look-tick">'+icon("check")+'</span></button>').join("")+'</div>'+
+  '<div class="pulse-look-color-head" aria-hidden="true"></div>'+
   '<div class="pulse-look-modes" role="group">'+MODES.map(m=>
    '<button type="button" data-pulse-color="'+m+'" aria-pressed="false"><i class="pulse-look-swatch"></i><span class="pulse-look-label"></span><span class="pulse-look-tick">'+icon("check")+'</span></button>').join("")+'</div>'+
   '<p class="pulse-look-note" role="status"></p>'+
+  '<p class="pulse-motion-note pulse-look-note" role="status"></p>'+
   '<div class="pulse-glow-label"><label for="pulse-glow"></label><output id="pulse-glow-value" for="pulse-glow">40%</output></div>'+
   '<input type="range" id="pulse-glow" min="0" max="100" step="5" value="40">'+
   '<button type="button" class="pulse-look-done"></button>';
@@ -42,11 +54,23 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
  let returnAnchor:HTMLElement=trigger;
  let layer:{close():void}|null=null;
  const modeButtons=[...panel.querySelectorAll<HTMLButtonElement>("[data-pulse-color]")];
+ const styleButtons=[...panel.querySelectorAll<HTMLButtonElement>("[data-pulse-style]")];
  const closeButton=panel.querySelector<HTMLButtonElement>(".pulse-look-close")!;
  const done=panel.querySelector<HTMLButtonElement>(".pulse-look-done")!;
  const slider=panel.querySelector<HTMLInputElement>("#pulse-glow")!;
  const output=panel.querySelector<HTMLOutputElement>("#pulse-glow-value")!;
  const note=panel.querySelector<HTMLElement>(".pulse-look-note")!;
+ const motionNote=panel.querySelector<HTMLElement>(".pulse-motion-note")!;
+ function paintMotion(){
+  const message=motion==="reduced"?word("Движение отключено системным уменьшением анимаций.","Motion is off because the system requests reduced motion."):
+   motion==="lite"?word("Движение отключено экономным режимом.","Motion is off in Lite mode."):
+   motion==="background"?word("Выбран фон без Импульса. Выбери Импульс или Физику в настройках фона.","A background without Impulse is selected. Choose Impulse or Physics in background settings."):
+   motion==="hidden"?word("Мерцание возобновится, когда Волна видна.","Shimmer resumes when the Wave is visible."):
+   motion==="low"?word("Мягкое мерцание с меньшей частотой кадров. Отклик на биты только при доступном анализаторе локального звука.","Gentle low-rate shimmer. Beat response requires an available local audio analyzer."):
+   word("Мягкое мерцание. Отклик на биты только при доступном анализаторе локального звука.","Gentle shimmer. Beat response requires an available local audio analyzer.");
+  if(motionNote.textContent!==message)motionNote.textContent=message;
+ }
+ function setMotion(reason:PulseMotionReason){motion=reason;paintMotion()}
 
  function colorsFor(palette:readonly string[]):string[]{
   if(prefs.mode==="accent")return Array<string>(6).fill("var(--accent,#fff)");
@@ -56,6 +80,7 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
   return [a,a,b,c,d,d];
  }
  function paint(){
+  for(const button of styleButtons)button.setAttribute("aria-pressed",String(button.dataset.pulseStyle===style));
   art.dataset.colorMode=prefs.mode;
   art.dataset.paletteStatus=status;
   art.dataset.paletteCount=String(current.length);
@@ -82,15 +107,20 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
   }
  }
  function localize(){
+  paintMotion();
   trigger.setAttribute("aria-label",word("Вид волны","Wave appearance"));trigger.title=trigger.getAttribute("aria-label")||"";
   panel.querySelector("#pulse-look-title")!.textContent=word("Вид волны","Wave appearance");
   panel.querySelector(".pulse-look-sub")!.textContent=word("Меняет только визуализацию","Only changes the visualization");
   panel.querySelector(".pulse-look-modes")!.setAttribute("aria-label",word("Цвет волны","Wave color"));
+  panel.querySelector(".pulse-look-styles")!.setAttribute("aria-label",word("Стиль волны","Wave style"));
+  panel.querySelector(".pulse-look-style-head")!.textContent=word("Стиль","Style");
+  panel.querySelector(".pulse-look-color-head")!.textContent=word("Цвет","Color");
+  for(const b of styleButtons)b.querySelector(".pulse-style-name")!.textContent=b.dataset.pulseStyle==="lines"?word("Линии","Lines"):word("Импульс","Impulse");
   closeButton.setAttribute("aria-label",word("Закрыть","Close"));done.textContent=word("Готово","Done");
   panel.querySelector(".pulse-glow-label label")!.textContent=word("Свечение","Glow");
   for(const b of modeButtons)b.querySelector(".pulse-look-label")!.textContent=b.dataset.pulseColor==="white"?word("Белый","White"):b.dataset.pulseColor==="accent"?word("Акцент","Accent"):word("Обложка","Artwork");
  }
- const src=()=>typeof S==="object"&&typeof S.current?.art==="string"?S.current.art:"";
+ const src=()=>typeof S==="object"?(window.mwPresentationArt?.(S.current)||S.current?.art||""):"";
  function sync(force=false){
   if(dead)return;
   const source=src();
@@ -122,10 +152,11 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
   overlay.hidden=false;returnAnchor.setAttribute("aria-expanded","true");
   if(!layer){layer={close:()=>{close()}};window.MW3?.layer.push(layer)}
   sync(true);position();
-  (modeButtons.find(b=>b.dataset.pulseColor===prefs.mode)||closeButton).focus({preventScroll:true});
+  (styleButtons.find(b=>b.dataset.pulseStyle===style)||modeButtons.find(b=>b.dataset.pulseColor===prefs.mode)||closeButton).focus({preventScroll:true});
  }
  function openedFromSettings():boolean{
-  return !overlay.hidden&&!!returnAnchor.closest("#setov,#v-settings");
+  return !overlay.hidden&&(!!returnAnchor.closest("#setov,#v-settings")||
+   (!!returnAnchor.closest("#wvs")&&document.getElementById("setov")?.dataset.open==="true"));
  }
  function close():boolean{
   if(overlay.hidden)return false;
@@ -151,6 +182,10 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
  const la=new MutationObserver(languageChanged);la.observe(html,{attributes:true,attributeFilter:["lang"]});
  trigger.addEventListener("click",toggle);closeButton.addEventListener("click",close);done.addEventListener("click",close);
  overlay.addEventListener("click",e=>{if(e.target===overlay)close()});
+ for(const b of styleButtons)b.addEventListener("click",()=>{
+  const next=b.dataset.pulseStyle;if(!isPulseStyle(next)||style===next)return;
+  style=next;savePulseStyle(style);onStyle?.(style);paint();
+ });
  for(const b of modeButtons)b.addEventListener("click",()=>{
   const mode=b.dataset.pulseColor as PulseColorMode;
   if(!MODES.includes(mode)||prefs.mode===mode)return;
@@ -176,7 +211,7 @@ export function mountPulseLook(art:HTMLElement,hero:HTMLElement):Look{
  window.MWPulseLook={closeIfOpen:close,openFrom};
  localize();sync(true);
  return {
-  sync,close,openedFromSettings,
+  sync,setMotion,close,openedFromSettings,
   destroy(){
    dead=true;++version;close();la.disconnect();
    document.removeEventListener("mw:pulsepalette",paletteReady);document.removeEventListener("load",loaded,true);

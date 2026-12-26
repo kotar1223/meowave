@@ -46,6 +46,7 @@ with sync_playwright() as pw:
     page.locator('#libtabs [data-tab=loc]').click()
 
     def pick(name, data):
+        page.locator('#libtabs [data-tab=loc]').click()
         with page.expect_file_chooser() as picker:
             page.locator("#pulse-add-files").click()
         picker.value.set_files({"name": name, "mimeType": "audio/wav", "buffer": data})

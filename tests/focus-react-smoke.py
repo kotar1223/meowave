@@ -61,9 +61,18 @@ def run(browser,w,h,mobile):
     assert trigger.evaluate('(e)=>document.activeElement===e')
     # Settings remains open after Escape on nested dialog, then can close.
     assert pg.locator('#setov').get_attribute('data-open')=='true'
+    # The same regulation panel opened from Settings retains its nested
+    # appearance dialog and restores focus in both layers.
+    reg=pg.locator('#settings-wave-tune');reg.click()
+    pg.locator('#wave-look-open').click()
+    pg.locator('[data-pulse-style=lines]').click()
+    pg.keyboard.press('Escape');pg.wait_for_function("document.querySelector('#pulse-wave-settings-overlay').hidden && document.activeElement?.id==='wave-look-open'")
+    pg.keyboard.press('Escape');pg.wait_for_selector('#wvs',state='hidden')
+    assert reg.evaluate('(e)=>document.activeElement===e') and pg.locator('#setov').get_attribute('data-open')=='true'
     close=pg.locator('#setov-close').first;close.click()
     pg.locator('[data-nav=library]').click()
     assert pg.locator('#libtabs button').count()==5
+    pg.locator('#libtabs [data-tab=loc]').click()
     with pg.expect_file_chooser() as picker: pg.locator('#pulse-add-files').click()
     buff=io.BytesIO()
     with wave.open(buff,"wb") as wv: wv.setparams((1,2,8000,0,"NONE",""));wv.writeframes(b"\0"*8000*2*15)
@@ -76,7 +85,7 @@ def run(browser,w,h,mobile):
     pg.locator('#q').blur()
     pg.locator('[data-nav=home]').click()
     if mobile:
-        pg.locator('#expand').click()
+        pg.locator('#np-open').click()
         pg.wait_for_selector('#mfp-tabs[role=tablist]'); assert pg.locator('#mfp-tabs button').count()==3
         pg.locator('#mfp-tabs [data-pane=queue]').click()
         pg.wait_for_selector('.fpx[data-layout=lyrics][data-pane=queue]')

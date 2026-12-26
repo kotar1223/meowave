@@ -27,12 +27,20 @@ with sync_playwright() as pw:
         pg.locator('#libtabs [data-tab=fav]').click()
         rows=pg.locator('#libbody .row');pg.wait_for_function('document.querySelectorAll("#libbody .row").length>=60')
         assert rows.count()==60,rows.count()
-        for _ in range(3):
-            pg.locator('#libbody .rows-more').scroll_into_view_if_needed()
+        for target in [180,300,420]:
+            # Read and scroll the current actual node in one browser turn.
+            # Actionability retries on a stale observer sentinel can scroll
+            # multiple batches without representing one physical gesture.
+            top=pg.evaluate("""() => {document.querySelector('#libbody .rows-more').scrollIntoView({block:'end'});
+                return document.getElementById('v-library').scrollTop;}""")
             if legacy_io:pg.locator('#libbody .rows-more button').press('Enter')
-            old=60+_*120
-            pg.wait_for_function('n=>document.querySelectorAll("#libbody .row").length>=n',arg=old+120)
-        assert 420<=rows.count()<1800,rows.count()
+            pg.wait_for_function('n=>document.querySelectorAll("#libbody .row").length>=n',arg=target)
+            # Verify quiescence through multiple complete layout/IO cycles;
+            # the sentinel must not drag the viewport through further batches.
+            pg.evaluate("""() => new Promise(resolve=>{let frames=0;function frame(){
+                if(++frames===12)resolve(true);else requestAnimationFrame(frame);}requestAnimationFrame(frame);})""")
+            n=rows.count();new_top=pg.locator('#v-library').evaluate('n=>n.scrollTop')
+            assert n==target and new_top<top+700,(target,n,top,new_top)
         assert rows.first.locator('.meta b').first.text_content()!=""
         # A re-render keeps reached offset, doesn't reset list or duplicate IDs.
         before,after,unique=pg.evaluate("""() => {

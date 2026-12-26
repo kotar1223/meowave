@@ -129,7 +129,7 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
  }
  function status(){
   if(config.mode==="service")
-   return word("Нет доступного официального радио","No authorized service radio available");
+   return word("Официальное радио сервисов пока недоступно. Meowave использует доступную локальную библиотеку.","Official provider radio is not available yet. Meowave uses the available local library.");
   if(!config.sources.includes("local")||!playOn("local"))
    return word("Выберите доступный источник","Select an available source");
   if(phase==="planning")return word("Проверяем локальную библиотеку…","Checking local library…");
@@ -137,7 +137,7 @@ export function createLocalWave(paint:()=>void):OwnWaveRuntime{
   const n=playbackChoices().length;
   if(n)return word("Волна Meowave · доступно: "+n,"Meowave Wave · available: "+n);
   if(pendingPaths().length)return word("Файлы будут проверены перед запуском","Files will be checked before playback");
-  return word("Добавьте аудиофайлы с устройства","Add audio files from your device");
+  return word("Добавьте музыку с устройства или проверьте доступные источники в регулировке","Add music from your device or check available sources in Wave settings");
  }
  function saveFeedback(e:FeedbackEvent){
   feedback=recordWaveFeedback(feedback,e);

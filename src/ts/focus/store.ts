@@ -2,7 +2,12 @@ import { useMemo, useSyncExternalStore } from "react";
 import { currentPrimary } from "./routes";
 import type { Language, Route } from "./routes";
 
-export function navigate(route: Route): void { go(route); }
+export function navigate(route: Route): void {
+  if(window.MWCommunications&&["chats","people","rooms"].includes(route)){
+    window.MWCommunications.open(route==="people"?"friends":route==="rooms"?"rooms":"chats");return;
+  }
+  go(route);
+}
 export function lang(): Language { return document.documentElement.lang.startsWith("en") ? "en" : "ru"; }
 export function label(key: string, ru: string, en: string): string {
   const value = typeof t === "function" ? t(key) : "";

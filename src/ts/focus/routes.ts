@@ -14,8 +14,8 @@ export const routeLabels = {
   library: ["queue_music","nav.library","Медиа","Media"], more: ["more_horiz","nav.more","Ещё","More"],
 } as const;
 export const libraryTabs = [
-  ["loc","folder","lib.loc","Мои файлы","My files"], ["pl","queue_music","lib.pl","Плейлисты","Playlists"],
-  ["fav","favorite","lib.fav","Избранное","Favorites"], ["rec","history","lib.rec","Недавнее","Recent"],
+  ["fav","favorite","lib.fav","Избранное","Favorites"], ["pl","queue_music","lib.pl","Плейлисты","Playlists"],
+  ["rec","history","lib.rec","Недавнее","Recent"], ["loc","folder","lib.loc","Мои файлы","My files"],
   ["art","person","lib.art","Артисты","Artists"],
 ] as const;
 export const settingsTabs = [

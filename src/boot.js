@@ -26,6 +26,15 @@
   :/win/i.test(pf)||/Windows/.test(ua)?"win"
   :/linux|x11|bsd/i.test(pf+" "+ua)?"linux":"other";
  de.setAttribute("data-os",os);
+ // Honor an explicit saved language. On a fresh phone choose the supported
+ // language from system preferences, not a hardwired English/Russian reset.
+ var lang=st.lang==="ru"||st.lang==="en"?st.lang:null;
+ if(!lang&&(os==="android"||os==="ios")){
+  var langs=navigator.languages||[navigator.language||""];
+  for(var j=0;j<langs.length;j++){var base=String(langs[j]).split("-")[0].toLowerCase();if(base==="ru"||base==="en"){lang=base;break}}
+  if(!lang)lang="en";
+ }
+ if(lang)de.lang=lang;
  /* Inside the desktop shell, not a browser tab: the window chrome rules only
     apply there. Tauri injects its globals before any page script runs. */
  if(window.__TAURI_INTERNALS__||window.__TAURI__)de.setAttribute("data-shell","tauri");

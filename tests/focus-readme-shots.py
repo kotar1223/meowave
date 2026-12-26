@@ -1,11 +1,9 @@
-"""Generate real Focus README previews with original procedural SVG cover art and silent WAV files.
-
-Usage: python tests/focus-readme-shots.py DIST CHROMIUM OUTPUT_DIRECTORY
-Requires Python Playwright and Pillow. Never use a signed-in profile or fetch
-remote music/art. Album art in these screenshots is generated fixture data.
+"""Capture actual R6 UI using only locally created silent MP3 files and original art tags.
+Usage: python capture.py DIST CHROMIUM OUTPUT_DIRECTORY
+No account, external requests or protected music. The actual picker and actual UI actions are used.
 """
 from math import *
-import base64, io, mimetypes, sys, wave
+import base64, io, mimetypes, subprocess, sys, tempfile
 from pathlib import Path
 from urllib.parse import urlparse
 from PIL import Image
@@ -63,31 +61,35 @@ def art(which,hero=False):
     s+='</svg>'
     return 'data:image/svg+xml;base64,'+base64.b64encode(s.encode()).decode()
 
-
 DIST=Path(sys.argv[1]).resolve(); EXE=sys.argv[2]; OUT=Path(sys.argv[3]).resolve(); OUT.mkdir(parents=True,exist_ok=True)
 UA='Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36'
 TRACKS_FIXTURE=[('Meowave Studio','После тишины',204),('Meowave Studio','Медленный свет',186),('North Studio','Дальний берег',222),('North Studio','Окна в сумерках',192),('Meowave Studio','Тёплый шум',156)]
-
 def serve(r):
     u=urlparse(r.request.url)
     if u.hostname!='meowave.test':return r.abort()
     p=(DIST/(u.path.lstrip('/') or 'index.html')).resolve()
     if not p.is_relative_to(DIST) or not p.is_file():return r.fulfill(status=404,body='')
     return r.fulfill(path=p,content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
-
-def silence(seconds):
-    x=io.BytesIO()
-    with wave.open(x,'wb') as w:
-        w.setparams((1,2,8000,0,'NONE','not compressed')); w.writeframes(bytes(16000*seconds))
-    return x.getvalue()
-
 def shot(p,name):
     p.wait_for_timeout(250)
-    # Encoding only: no compositing, markup editing, or concept overlays.
-    Image.open(io.BytesIO(p.screenshot(animations='disabled'))).convert('RGB').save(OUT/(name+'.webp'),format='WEBP',quality=90,method=6)
-
-with sync_playwright() as pw:
+    png=p.screenshot(animations='disabled')
+    (OUT/(name+'.png')).write_bytes(png)
+    Image.open(io.BytesIO(png)).convert('RGB').save(OUT/(name+'.webp'),format='WEBP',quality=90,method=6)
+def create_tagged(browser,folder):
+    page=browser.new_page();page.route('**/*',lambda r:r.abort())
+    covers=page.evaluate("""async(data)=>await Promise.all(data.map(async url=>{
+        const i=new Image();i.src=url;await i.decode();const c=document.createElement('canvas');c.width=c.height=480;const g=c.getContext('2d');g.drawImage(i,0,0,480,480);return c.toDataURL('image/jpeg',.88)
+    }))""",[art(i) for i in range(len(TRACKS_FIXTURE))]);page.close()
+    result=[]
+    for i,(artist,title,dur) in enumerate(TRACKS_FIXTURE):
+        cover=folder/(str(i)+'.jpg');cover.write_bytes(base64.b64decode(covers[i].split(',',1)[1]))
+        audio=folder/(artist+' - '+title+'.mp3')
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','lavfi','-i','anullsrc=r=22050:cl=mono','-i',str(cover),'-t',str(dur),'-map','0:a','-map','1:v','-c:a','libmp3lame','-b:a','32k','-c:v','copy','-id3v2_version','3','-metadata:s:v','title=Album cover','-metadata:s:v','comment=Cover (front)','-disposition:v','attached_pic',str(audio)],check=True)
+        result.append(str(audio))
+    return result
+with tempfile.TemporaryDirectory(prefix='r6-original-silent-') as tmp,sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=EXE,args=['--no-sandbox','--mute-audio','--autoplay-policy=no-user-gesture-required'])
+    files=create_tagged(browser,Path(tmp))
     for mobile in [False,True]:
         width,height=(390,844) if mobile else (1440,900)
         opts=dict(viewport={'width':width,'height':height},service_workers='block',locale='ru-RU',timezone_id='UTC',device_scale_factor=1,reduced_motion='reduce')
@@ -99,38 +101,52 @@ with sync_playwright() as pw:
         for step in range(5):
             page.wait_for_function("i=>document.querySelector('#ob').dataset.step===String(i)",arg=step);page.locator('#obnext').click()
         page.wait_for_function("document.querySelector('#ob').hidden")
-        page.locator('[data-nav=library]').click()
-        page.locator('#libtabs [data-tab=loc]').click()
+        page.locator('[data-nav=library]').click();page.locator('#libtabs [data-tab=loc]').click()
         with page.expect_file_chooser() as picker:page.locator('#pulse-add-files').click()
-        picker.value.set_files([dict(name=f'{artist} - {title}.wav',mimeType='audio/wav',buffer=silence(dur)) for artist,title,dur in TRACKS_FIXTURE])
-        page.wait_for_function("TRACKS.filter(x=>x.s==='local').length===5")
-        covers=page.evaluate("""async(data)=>await Promise.all(data.map(async url=>{
-          const im=new Image();im.src=url;await im.decode();const c=document.createElement('canvas');c.width=c.height=480;c.getContext('2d').drawImage(im,0,0,480,480);return c.toDataURL('image/png');
-        }))""",[art(i) for i in range(len(TRACKS_FIXTURE))])
-        # Enrich only the original fixture file objects, just as a tag reader would.
-        page.evaluate("""([covers,fixtures])=>{for(const t of TRACKS.filter(x=>x.s==='local')){const i=fixtures.findIndex(x=>x[1]===t.t);if(i>=0){t.art=covers[i];t.d=fixtures[i][2]}};renderLib()}""",[covers,TRACKS_FIXTURE])
+        picker.value.set_files(files)
+        page.wait_for_function("TRACKS.filter(x=>x.s==='local').length===5 && TRACKS.filter(x=>x.s==='local').every(t=>window.MWLocalArt?.get(t)?.startsWith('blob:'))",timeout=18000)
+        for title in [TRACKS_FIXTURE[0][1],TRACKS_FIXTURE[1][1],TRACKS_FIXTURE[2][1]]:
+            row=page.locator('#libbody .row').filter(has_text=title).first
+            favorite=row.locator('[data-fav]')
+            if favorite.is_visible():favorite.click()
+            else:
+                row.locator('.pulse-row-menu').click();page.locator('.ctx [data-ctx=fav]').click()
+        page.locator('#libtabs [data-tab=pl]').click();page.locator('#plnew').click()
+        page.locator('#modal-input').fill('Ночные окна');page.locator('#modal-ok').click()
+        page.wait_for_function("PLAYLISTS.some(p=>p.name==='Ночные окна')")
+        page.locator('#libtabs [data-tab=loc]').click()
+        for title in [TRACKS_FIXTURE[3][1],TRACKS_FIXTURE[4][1]]:
+            row=page.locator('#libbody .row').filter(has_text=title).first
+            row.locator('.pulse-row-menu').click();page.locator('.ctx [data-ctx=pl]').filter(has_text='Ночные окна').click()
+        page.wait_for_function("PLAYLISTS.find(p=>p.name==='Ночные окна')?.tracks.length===2")
+        for title in [TRACKS_FIXTURE[0][1],TRACKS_FIXTURE[1][1]]:
+            page.locator('#libbody .row').filter(has_text=title).first.click()
+            page.wait_for_function("name=>S.current?.t===name && !A.audio.paused && A.audio.currentTime>.1",arg=title)
         page.locator('[data-nav=home]').click();page.locator('#start').click()
-        page.wait_for_function("S.playing && S.current.s==='local' && !A.audio.paused && queue.length>0")
-        page.wait_for_timeout(1000)
-        # Wait for the ordinary import feedback to disappear, not hide DOM.
+        page.wait_for_function("PLAYCTX.key==='wave' && S.playing && S.current.s==='local' && !A.audio.paused && queue.length>0")
+        page.wait_for_function("[...document.querySelectorAll('#focus-collections-grid .focus-collection-art')].length===4 && [...document.querySelectorAll('#focus-collections-grid .focus-collection-art')].every(e=>+e.dataset.artCount>=1)")
+        assert page.locator('#focus-sources,#focus-wave-character').count()==0
+        assert page.locator('#wv-tune').is_visible()
         try: page.locator('#toasts .toast').first.wait_for(state='hidden',timeout=6500)
         except Exception: pass
-        suffix='android' if mobile else 'desktop'
-        queued=page.locator('.focus-wave-next-media').bounding_box()
-        assert queued and queued['width']>=120 and queued['height']>=44,('Queued recording must be visible',queued)
-        shot(page,'focus-next-wave-'+suffix)
-        page.locator('[data-nav=library]').click();page.locator('#libtabs [data-tab=loc]').click()
-        shot(page,'focus-next-media-'+suffix)
-        page.locator('#expand').click();page.wait_for_function("document.querySelector('#fp').dataset.open==='true'")
-        shot(page,'focus-next-player-'+suffix)
-        page.evaluate('closeFP()');page.locator('#nav-more-btn').click();page.locator('[data-focus-nav=settings]').wait_for(state='visible')
-        shot(page,'focus-next-more-'+suffix)
+        suffix='android' if mobile else 'desktop';shot(page,'r6-wave-'+suffix)
+        if mobile:
+            page.locator('#focus-collections').scroll_into_view_if_needed();shot(page,'r6-collections-android')
+            page.locator('#wv-tune').scroll_into_view_if_needed()
+        page.locator('#wv-tune').click();page.wait_for_selector('#wvs[data-open=true]');shot(page,'r6-regulation-'+suffix)
+        page.locator('#wave-look-open').click();page.wait_for_selector('#pulse-wave-settings:visible');shot(page,'r6-wave-look-'+suffix)
+        page.locator('[data-pulse-style=lines]').click();page.keyboard.press('Escape');page.wait_for_selector('#wvs[data-open=true]');page.keyboard.press('Escape');page.wait_for_selector('#wvs[data-open=false]')
+        page.locator('.mw-pulse-art[data-variant=lines]').wait_for(state='visible');shot(page,'r6-lines-'+suffix)
+        page.locator('[data-nav=library]').click();page.locator('#libtabs [data-tab=fav]').click();shot(page,'r6-media-'+suffix)
+        page.locator('#libtabs [data-tab=loc]').click();shot(page,'r6-files-'+suffix)
+        page.locator('#np-open' if mobile else '#expand').click();page.wait_for_function("document.querySelector('#fp').dataset.open==='true'");shot(page,'r6-player-'+suffix)
+        page.locator('#fpclose').click();page.wait_for_function("document.querySelector('#fp').dataset.open==='false'")
+        page.locator('#nav-more-btn').click();page.locator('[data-focus-nav=settings]').wait_for(state='visible');shot(page,'r6-more-'+suffix)
         if mobile:
             page.locator('[data-focus-nav=settings]').click();page.locator('#settabs [data-stab=look]').click()
-            page.locator('#settings-wave-look').scroll_into_view_if_needed();page.locator('#settings-wave-look').click()
-            page.locator('[aria-label="Вид волны"],.pulse-look-panel').filter(visible=True).first.wait_for(state='visible',timeout=10000)
-            shot(page,'focus-next-wave-look-android')
+            page.locator('#settings-cz-jump').scroll_into_view_if_needed();page.locator('#settings-cz-jump').click();page.locator('#cz-presets-section').wait_for(state='visible');shot(page,'r6-presets-android')
+            page.locator('#setov-close').click()
         assert not errs,errs
-        print('CAPTURED actual Focus UI',suffix,flush=True)
+        print('CAPTURED actual R6 with real selected tagged silence files, local art, actual favorites/playlist/history/Wave:',suffix,flush=True)
         ctx.close()
     browser.close()

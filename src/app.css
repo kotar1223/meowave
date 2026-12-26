@@ -4328,7 +4328,9 @@ html[data-wall] body{background:#000}
 .fpx .fpx-artist .fpx-al:hover,.fpx .fpx-artist .fpx-al:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:3px}
 #np .np-al:hover,#np .np-al:focus-visible{color:var(--t1,#fff);text-decoration:underline;text-underline-offset:2px}
 .row .row-al{cursor:pointer;border-radius:3px}
-.rows-more{flex:none;height:1px;pointer-events:none}
+/* The sentinel moves when a batch is inserted before it. If Chromium
+   anchors the viewport to it, one scroll can drain the entire library. */
+.rows-more{flex:none;height:1px;pointer-events:none;overflow-anchor:none}
 /* .meta span{display:block} would otherwise stack every name on its own line */
 .meta span .row-al,.meta span .np-al,.fpx-artist .fpx-al{display:inline;font-size:inherit;color:inherit;overflow:visible}
 .row .row-al:hover,.row .row-al:focus-visible{color:var(--t1,#fff);text-decoration:underline;text-underline-offset:2px}

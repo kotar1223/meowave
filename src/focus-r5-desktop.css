@@ -1,0 +1,335 @@
+/* Focus R5. This is additive styling for the actual collections and existing
+ * communications overlay. It never generates feeds, artwork URLs or audio.
+ * Original geometric cover treatments are used only when there is no cover. */
+
+/* The old parked drawer no longer reserves a fixed strip under the Wave. */
+#app #v-home:has(#focus-collections) {padding-bottom:0;justify-content:flex-start;touch-action:pan-y pinch-zoom}
+#v-home:has(#focus-collections) .pulse-home-scroll {padding-bottom:22px}
+#hero:has(#wv-tune) .pulse-wave-settings-host {display:none!important}
+#hero:has(#wv-tune) .focus-sources {display:none!important}
+#hero:has(#wv-tune) .focus-wave-tools:has(.pulse-wave-settings-host) {display:none!important}
+#v-home:has(#focus-collections) > .focus-wave-character,
+#v-home:has(#focus-collections) .pulse-home-scroll > #focus-wave-character {display:none!important}
+
+/* Real library shortcuts: square artwork, quiet typography, one level of
+ * navigation. Keep text separate from the cover instead of fake overlays. */
+#v-home .focus-collections, #v-home #focus-collections {
+  width:100%;max-width:920px;margin:26px auto 0;min-width:0;
+}
+#v-home .focus-collections-head {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 0 12px;min-width:0;
+}
+#v-home .focus-collections-head h2 {
+  margin:0;min-width:0;font-size:clamp(1.13rem,1.52vw,1.36rem);
+  font-weight:690;letter-spacing:-.032em;line-height:1.2;color:var(--text);
+}
+#v-home .focus-collections-head button {
+  flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;
+  color:var(--mute);font-family:inherit;font-weight:500;font-size:.84rem;line-height:1.2;padding:0 4px;
+}
+#v-home :is(.focus-collections-grid,#focus-collections-grid) {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.3vw,16px);
+  min-width:0;align-items:start;
+}
+#v-home .focus-collection-card {
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;
+  padding:0;border:0;background:transparent;text-align:start;color:var(--text);
+  border-radius:12px;cursor:pointer;
+}
+/* Quiet 1:1 original cover tiles. CSS backgrounds are geometric only and
+   never misrepresent actual library cover art. Actual 1–4 local images stay
+   unmodified and use the square without introducing external requests. */
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover) {
+  position:relative;box-sizing:border-box;display:grid;place-items:center;
+  width:100%;min-width:0;aspect-ratio:1;overflow:hidden;isolation:isolate;
+  border-radius:12px;border:1px solid rgb(255 255 255/.11);
+  color:#f2f2f3;background:radial-gradient(ellipse at 75% 4%,#505058 0%,#222225 42%,#0b0b0e 94%);
+  box-shadow:0 8px 18px rgb(0 0 0/.1);transition:border-color .18s ease,filter .18s ease;
+}
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover)::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.72;
+  background:repeating-radial-gradient(circle at 75% 0%,transparent 0 12px,#ffffff15 13px,transparent 14px 28px);
+}
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover)::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;
+  box-shadow:inset 0 0 0 1px rgb(255 255 255/.045);
+}
+#v-home .focus-collection-card:is([data-kind="favorites"],[data-kind="fav"],[data-tab="fav"]) :is(.focus-collection-art,.focus-collection-cover) {
+  background:radial-gradient(circle at 50% 52%,#43434a 0%,#202023 43%,#09090c 100%);
+}
+#v-home .focus-collection-card:is([data-kind="favorites"],[data-kind="fav"],[data-tab="fav"]) :is(.focus-collection-art,.focus-collection-cover)::before {
+  background:repeating-radial-gradient(circle at 50% 52%,transparent 0 13%,#ffffff19 13.5%,transparent 14.2% 25%);
+}
+#v-home .focus-collection-card:is([data-kind="recent"],[data-kind="rec"],[data-tab="rec"]) :is(.focus-collection-art,.focus-collection-cover) {
+  background:radial-gradient(ellipse at 24% 26%,#47484c,#222329 43%,#101014 85%);
+}
+#v-home .focus-collection-card:is([data-kind="recent"],[data-kind="rec"],[data-tab="rec"]) :is(.focus-collection-art,.focus-collection-cover)::before {
+  background:repeating-conic-gradient(from 6deg at 50% 50%,transparent 0deg 14deg,#ffffff13 14.4deg 15deg,transparent 15.4deg 30deg),radial-gradient(circle,transparent 0 33%,#ffffff14 33.5% 34%,transparent 34.8% 43%,#ffffff1a 43.5% 44%,transparent 45%);
+  -webkit-mask-image:radial-gradient(circle,#0000 0 18%,#000 38%,#000 54%,#0000 73%);mask-image:radial-gradient(circle,#0000 0 18%,#000 38%,#000 54%,#0000 73%);
+}
+#v-home .focus-collection-card:is([data-kind="local"],[data-kind="loc"],[data-tab="loc"]) :is(.focus-collection-art,.focus-collection-cover) {
+  background:linear-gradient(145deg,#4c4d51 0%,#202124 42%,#101114 84%);
+}
+#v-home .focus-collection-card:is([data-kind="local"],[data-kind="loc"],[data-tab="loc"]) :is(.focus-collection-art,.focus-collection-cover)::before {
+  background:repeating-linear-gradient(90deg,transparent 0 10%,#ffffff16 10.4% 10.9%,transparent 11.3% 18%),repeating-linear-gradient(0deg,transparent 0 12%,#ffffff0d 12.4% 13%,transparent 13.4% 18%);
+  transform:scale(.81) rotate(-8deg);
+  -webkit-mask-image:radial-gradient(ellipse,#000 20%,#0000 76%);mask-image:radial-gradient(ellipse,#000 20%,#0000 76%);
+}
+#v-home .focus-collection-card:is([data-kind="playlists"],[data-kind="pl"],[data-tab="pl"]) :is(.focus-collection-art,.focus-collection-cover) {
+  background:radial-gradient(ellipse at 33% 12%,#4c4c51,#1c1c20 47%,#08080a 95%);
+}
+#v-home .focus-collection-card:is([data-kind="playlists"],[data-kind="pl"],[data-tab="pl"]) :is(.focus-collection-art,.focus-collection-cover)::before {
+  background:repeating-linear-gradient(145deg,transparent 0 8%,#ffffff16 8.5% 9%,transparent 9.5% 17%);
+  transform:scale(1.12);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 48%,#0000 8%,#000 47%,#0000 82%);mask-image:radial-gradient(ellipse at 50% 48%,#0000 8%,#000 47%,#0000 82%);
+}
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover)>:is(.material-symbols-rounded,.focus-collection-icon) {
+  position:relative;z-index:1;display:grid;place-items:center;
+  font-size:clamp(29px,4vw,47px)!important;line-height:1;flex:none;
+  color:#f0f0f2;text-shadow:0 2px 12px #0008;
+}
+/* A mosaic may be actual images or data-art background slots. No image
+   synthetic/logo overlays, only the category badge (not track artwork). */
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover):has(img) {
+  background:#161619;
+}
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover):has(img)::before {display:none}
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover)>img:only-child {width:100%;height:100%;object-fit:cover}
+#v-home .focus-collection-card :is(.focus-collection-mosaic,.focus-collection-grid-art) {
+  position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2px;overflow:hidden;
+}
+#v-home .focus-collection-card :is(.focus-collection-mosaic,.focus-collection-grid-art)>* {
+  display:block;width:100%;height:100%;min-width:0;min-height:0;
+  object-fit:cover;background-position:center;background-size:cover;
+}
+#v-home .focus-collection-card .focus-collection-mosaic:empty {display:none}
+#v-home .focus-collection-card .focus-collection-mosaic:has(>img:only-child){grid-template-columns:1fr;grid-template-rows:1fr;gap:0}
+#v-home .focus-collection-card .focus-collection-mosaic:has(>img:nth-child(2)):not(:has(>img:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr}
+#v-home .focus-collection-card .focus-collection-mosaic:has(>img:nth-child(3)):not(:has(>img:nth-child(4)))>img:first-child{grid-row:span 2}
+
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover):has(>img:nth-of-type(2),>.focus-collection-tile) {
+  grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2px;
+}
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover) img {
+  display:block;width:100%;height:100%;object-fit:cover;min-width:0;min-height:0;
+}
+#v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover):has(img)>:is(.material-symbols-rounded,.focus-collection-icon) {
+  position:absolute;inset:auto 7px 7px auto;width:28px;height:28px;display:grid;place-items:center;
+  border-radius:50%;font-size:18px!important;background:#111b;color:#f8f8fa;text-shadow:none;border:1px solid #fff3;
+}
+#v-home .focus-collection-card .focus-collection-copy {
+  display:flex;flex-direction:column;gap:3px;min-width:0;width:100%;
+}
+#v-home .focus-collection-card .focus-collection-copy b {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  color:var(--text);font-size:.92rem;font-weight:650;line-height:1.22;
+  letter-spacing:-.014em;overflow-wrap:anywhere;white-space:normal;
+}
+#v-home .focus-collection-card .focus-collection-copy small {
+  color:var(--mute);font-size:.77rem;line-height:1.3;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#v-home .focus-collection-card:focus-visible {outline:2px solid currentColor;outline-offset:4px}
+#v-home .focus-collection-card:disabled {opacity:.55;cursor:not-allowed}
+@media (hover:hover) {
+  #v-home .focus-collection-card:hover:not(:disabled) :is(.focus-collection-art,.focus-collection-cover) {border-color:#ffffff55;filter:brightness(1.12)}
+  #v-home .focus-collection-card:hover:not(:disabled) .focus-collection-copy b {text-decoration:underline;text-underline-offset:3px}
+}
+
+/* Provider shelves, if surfaced beneath Meowave collections, retain real
+ * buttons and cards but are ordinary inline disclosure content, not a drawer. */
+#v-home .focus-service-collections#hsheet {
+  position:relative;display:flex;flex-direction:column;inset:auto;z-index:auto;min-width:0;
+  width:100%;height:auto;max-width:920px;margin:24px auto 0;padding:0;
+  border:0;border-radius:0;background:transparent!important;box-shadow:none!important;
+  transform:none!important;clip-path:none!important;will-change:auto;transition:none;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#v-home .focus-service-collections#hsheet::after {display:none}
+#v-home .focus-service-collections#hsheet .hs-grip {
+  position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;height:auto;
+  padding:0;margin:0;border-radius:0;cursor:default;touch-action:pan-y pinch-zoom;
+}
+#v-home .focus-service-collections#hsheet .hs-grip::after,
+#v-home .focus-service-collections#hsheet :is(.hs-bar,.hs-hint,.hs-nav){display:none!important}
+#v-home .focus-service-collections#hsheet .hs-toggle {
+  flex:1 1 100%;width:100%;min-height:44px;padding:0 0 5px;border-radius:8px;
+  justify-content:space-between;cursor:pointer;touch-action:pan-y pinch-zoom;
+}
+#v-home .focus-service-collections#hsheet .hs-title {
+  gap:8px;font-size:1.06rem;font-weight:660;letter-spacing:-.02em;color:var(--text);
+}
+#v-home .focus-service-collections#hsheet .hs-chev {transform:none;width:32px;height:32px}
+#v-home .focus-service-collections#hsheet[data-open=true] .hs-chev {transform:rotate(180deg)}
+#v-home .focus-service-collections#hsheet #hs-content {width:100%;min-width:0}
+#v-home .focus-service-collections#hsheet #hs-content[hidden] {display:none!important}
+#v-home .focus-service-collections#hsheet .hs-tabs {margin:0 0 4px;padding:0;width:100%;gap:7px;min-height:42px}
+#v-home .focus-service-collections#hsheet:not([data-open=true]) :is(.hs-tabs,.hs-body){display:none!important}
+#v-home .focus-service-collections#hsheet .hs-tab {min-height:40px;border-radius:22px;padding-inline:12px}
+#v-home .focus-service-collections#hsheet .hs-body {
+  display:block;position:relative;flex:0 0 auto;min-height:0;width:100%;max-height:none;
+  margin:0;padding:3px 0 4px;overflow:visible;opacity:1;transition:none;
+}
+#v-home .focus-service-collections#hsheet .hs-shelf {padding:10px 0 17px}
+#v-home .focus-service-collections#hsheet .hs-head {padding:0 0 8px;min-height:44px}
+#v-home .focus-service-collections#hsheet .hs-head h3 {white-space:normal;font-size:1rem}
+#v-home .focus-service-collections#hsheet :is(.hs-row,.hs-pills) {
+  display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));
+  grid-auto-columns:auto;gap:15px 11px;overflow:visible;scroll-snap-type:none;padding:0;
+}
+#v-home .focus-service-collections#hsheet .hs-card {gap:4px;min-width:0;align-items:stretch;text-align:left}
+#v-home .focus-service-collections#hsheet .hs-card .hs-art {display:grid;aspect-ratio:1;width:100%;border-radius:12px;margin:0 0 5px;box-shadow:none}
+#v-home .focus-service-collections#hsheet .hs-card b {font-weight:650;font-size:.88rem}
+#v-home .focus-service-collections#hsheet .hs-card small {font-size:.76rem}
+#v-home .focus-service-collections#hsheet .hs-card .hs-go {width:36px;height:36px}
+#v-home .focus-service-collections#hsheet .hs-card:focus-visible {outline-offset:3px}
+#v-home .focus-service-collections#hsheet .hs-state {min-height:98px;align-items:flex-start;text-align:left;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--surf)}
+
+/* Desktop primary hero + collections hierarchy. Keep a single actionable
+ * Regulation control next to actual Start; no exposed inline wave prefs. */
+@media (min-width:761px) {
+  html:not([data-mobile]) #v-home:has(#focus-collections) .pulse-home-scroll {padding:18px clamp(18px,2.4vw,30px) 25px}
+  html:not([data-mobile]) #hero:has(#wv-tune) .pulse-home-heading {min-height:42px;margin-bottom:3px}
+  html:not([data-mobile]) #hero:has(#wv-tune) .row2 {
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:13px auto 0;max-width:100%;
+  }
+  html:not([data-mobile]) #hero:has(#wv-tune) #wv-tune {
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;
+    min-height:48px;min-width:148px;padding:8px 17px;border-radius:26px;
+    color:var(--text);background:var(--surf);border:1px solid var(--line);font-size:.89rem;font-weight:580;white-space:nowrap;
+  }
+  html:not([data-mobile]) #hero:has(#wv-tune) #wv-tune>span:last-child {display:inline}
+  html:not([data-mobile]) #hero:has(#wv-tune) #wv-tune:hover {background:var(--surf-2)}
+  html:not([data-mobile]) #hero:has(#wv-tune) #wv-tune:focus-visible {outline:2px solid var(--text);outline-offset:2px}
+  html:not([data-mobile]) #v-home:has(#focus-collections) .focus-wave-next {margin:16px auto 0;max-width:920px}
+  html:not([data-mobile]) #v-home #focus-collections {margin-top:22px}
+  html:not([data-mobile]) #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover){max-width:184px}
+  html:not([data-mobile]) #v-home :is(.focus-collections-grid,#focus-collections-grid) {grid-template-columns:repeat(4,minmax(0,1fr));max-width:800px}
+}
+
+/* Right communication panel: deliberately small, no half-screen overlay.
+ * On wide desktop reserve its own strip so the entire Wave remains visible.
+ * The existing controller owns view switching, focus, guest/auth and chats. */
+@media (min-width:761px) {
+  html:not([data-mobile])[data-focus-comms] {--focus-comm-r5-width:clamp(312px,29vw,336px)}
+  html:not([data-mobile])[data-focus-comms] #app>.main .view[data-comm-panel=true] {
+    inset:6px 6px 6px auto;width:var(--focus-comm-r5-width);max-width:calc(100% - 12px);
+    box-sizing:border-box;padding:0 11px 10px;border-radius:16px;
+    border:1px solid var(--line-2);background:var(--bg);color:var(--text);
+    box-shadow:0 12px 30px rgb(0 0 0/.28);
+  }
+  html:not([data-mobile])[data-focus-comms] #app>.main .view[data-comm-panel=true] .comm-header-slot {
+    margin-inline:-11px;padding:0 11px 7px;min-width:0;
+  }
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .comm-titlebar {min-height:52px;gap:7px}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .comm-titlebar h2 {font-size:19px;letter-spacing:-.037em}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] :is(.comm-tabs,.comm-room-tabs) {gap:3px;padding:3px;border-radius:10px}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] :is(.comm-tabs,.comm-room-tabs)>button {min-height:44px;font-size:11.5px;line-height:1.12;padding-inline:2px;border-radius:8px}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] :is(.mwho-t,.mli-info,.rmx-stage-meta) {min-width:0;overflow:hidden}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .mhead {gap:1px;padding:3px 0}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .mwho {gap:5px}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .mcomp {gap:4px;min-width:0}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .mcomp textarea {min-width:0;font-size:14px}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .rmx-panel {padding:8px;min-width:0}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] :is(.rmx-code,.rmx-row .meta) {min-width:0}
+  html:not([data-mobile])[data-focus-comms] .view[data-comm-panel=true] .rmx-stage-meta {flex:1}
+}
+@media (min-width:1000px) {
+  html:not([data-mobile])[data-focus-comms] #app>.main .view[data-comm-under=true] {
+    inset-inline-end:calc(var(--focus-comm-r5-width) + 12px)!important;
+  }
+}
+@media (max-width:760px) {
+  #v-home #focus-collections {margin-top:21px}
+  #v-home .focus-collections-head {margin-bottom:10px}
+  #v-home .focus-collections-head h2 {font-size:19px;letter-spacing:-.035em}
+  #v-home :is(.focus-collections-grid,#focus-collections-grid) {gap:8px}
+  #v-home .focus-collection-card {gap:6px}
+  #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover) {border-radius:9px}
+  #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover)>:is(.material-symbols-rounded,.focus-collection-icon) {font-size:29px!important}
+  #v-home .focus-collection-card .focus-collection-copy b {font-size:12px;line-height:1.18}
+  #v-home .focus-collection-card .focus-collection-copy small {font-size:10px;line-height:1.25}
+  #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover):has(img)>:is(.material-symbols-rounded,.focus-collection-icon) {width:23px;height:23px;inset:auto 4px 4px auto;font-size:15px!important}
+  #v-home .focus-service-collections#hsheet :is(.hs-row,.hs-pills) {grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+}
+@media (max-width:349px) {
+  #v-home :is(.focus-collections-grid,#focus-collections-grid) {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #v-home .focus-collection-card .focus-collection-copy b {font-size:13px}
+  #v-home .focus-collection-card .focus-collection-copy small {font-size:11px}
+  #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover)>:is(.material-symbols-rounded,.focus-collection-icon) {font-size:36px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover),
+  #v-home .focus-service-collections#hsheet .hs-art {transition:none!important;transform:none!important}
+}
+
+/* Appearance opens above the real regulation dialog, never behind it. */
+html[data-wvs=open] .pulse-look-overlay {z-index:550}
+.pulse-wave-settings-host[hidden] {display:none!important}
+#wvs .wvs-look {padding:0 14px 6px;flex:none;min-width:0}
+#wvs #wave-look-open {min-height:54px;width:100%;background:var(--surf);border:1px solid var(--line);border-radius:13px;gap:10px;padding:9px 11px}
+#wvs #wave-look-open .wt-txt b {font-weight:650;font-size:.94rem;line-height:1.26}
+#wvs #wave-look-open .wt-txt small {font-size:.77rem;line-height:1.3}
+#wvs #wave-look-open>span.material-symbols-rounded {color:var(--mute);flex:none}
+#wvs .focus-wave-segment {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--surf);margin:0 10px 6px;width:auto;min-width:0}
+#wvs .focus-wave-segment>button {min-height:44px;min-width:0;padding:4px 3px;border-radius:8px;font-size:.77rem;line-height:1.15;overflow-wrap:anywhere;white-space:normal;color:var(--mute)}
+#wvs .focus-wave-segment>button[aria-pressed=true] {background:var(--accent);color:var(--on-acc,var(--bg));font-weight:650}
+#wvs .focus-wave-segment>button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+#wvs .wt-wave-range input[type=range] {max-width:none;min-height:44px}
+html[data-theme=dark][data-accent=none] #wvs .wt-li[aria-checked=true] {background:var(--surf-2);border:1px solid var(--line-2);color:var(--text)}
+html[data-theme=dark][data-accent=none] #wvs .focus-wave-segment>button[aria-pressed=true] {background:var(--text);color:var(--bg)}
+@media (min-width:761px) {
+  html:not([data-mobile]) #wvs .wvs {width:min(398px,calc(100vw - 24px));border-radius:20px;background:var(--bg);border:1px solid var(--line-2)}
+  html:not([data-mobile]) #wvs .wvs-head {padding:15px 14px 11px 18px;align-items:center}
+  html:not([data-mobile]) #wvs .wvs-head h2 {margin:0 0 4px;font-size:23px;font-weight:690;letter-spacing:-.036em}
+  html:not([data-mobile]) #wvs .wvs-head #wvs-x {min-width:44px;min-height:44px;border-radius:50%;background:var(--surf)}
+  html:not([data-mobile]) #wvs .wvs-body {padding:0 12px 12px}
+  html:not([data-mobile]) #wvs .wt-h {padding:8px 10px;font-size:15px;font-weight:650;color:var(--text);letter-spacing:-.015em}
+  html:not([data-mobile]) #wvs .wt-li {min-height:52px;padding:8px 10px;gap:10px;border-radius:12px}
+  html:not([data-mobile]) #wvs .wt-li:disabled {opacity:.68}
+  html:not([data-mobile]) #wvs .wt-now {padding:12px;border-radius:12px;font-size:.85rem}
+  html:not([data-mobile]) #wvs .wvs-foot {padding:10px 14px 12px;gap:8px}
+  html:not([data-mobile]) #wvs .wvs-foot button {min-height:44px;border-radius:24px}
+}
+/* Source availability stays explicit, but the disabled list is folded by
+ * default. The disclosure is a native, keyboard-operable 44px target. */
+#wvs .wt-unavailable {min-width:0;margin:3px 4px 5px;border:1px solid var(--line);border-radius:11px}
+#wvs .wt-unavailable>summary {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
+  min-height:44px;padding:8px 11px;color:var(--mute);font-size:.84rem;font-weight:580;list-style:none;
+}
+#wvs .wt-unavailable>summary::-webkit-details-marker {display:none}
+#wvs .wt-unavailable>summary::after {content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);margin:0 3px 4px 0;flex:none}
+#wvs .wt-unavailable[open]>summary::after {transform:rotate(225deg);margin-bottom:0}
+#wvs .wt-unavailable>summary:focus-visible {outline:2px solid currentColor;outline-offset:-3px;border-radius:10px}
+#wvs .wt-unavailable .wt-list {padding:0 5px 5px}
+@media (min-width:761px) {
+  /* This existing drop-down configures global/search service availability,
+     not Wave's algorithm. Keep it accessible in Search/Media/Settings,
+     without a misleading second Wave settings affordance. */
+  html:not([data-mobile])[data-view=home] #srv-dd-wrap {display:none}
+}
+/* A short desktop should show the square covers AND their real labels above
+ * the persistent player, not force a scroll merely to identify a card. */
+@media (min-width:761px) {
+  html:not([data-mobile]) #v-home :is(.focus-collections-grid,#focus-collections-grid) {max-width:720px}
+  html:not([data-mobile]) #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover) {max-width:168px}
+}
+@media (min-width:761px) and (max-height:820px) {
+  html:not([data-mobile]) #v-home #hero .mw-pulse-art {height:clamp(108px,15vh,124px)}
+  html:not([data-mobile]) #v-home #hero .row2 {margin-top:10px}
+  html:not([data-mobile]) #v-home #focus-collections {margin-top:17px}
+  html:not([data-mobile]) #v-home .focus-collections-head {margin-bottom:10px}
+  html:not([data-mobile]) #v-home :is(.focus-collections-grid,#focus-collections-grid) {max-width:626px;gap:14px}
+  html:not([data-mobile]) #v-home .focus-collection-card :is(.focus-collection-art,.focus-collection-cover) {max-width:146px}
+}
+/* Keep the explicit empty/default accent monochrome, including the actual
+ * active favorite in desktop transport. User-selected colors stay untouched. */
+html:not([data-mobile])[data-theme=dark][data-accent=none] .bar [data-fav][aria-pressed=true] .material-symbols-rounded {color:#f4f4f4!important}
+@media (min-width:761px) {
+  html:not([data-mobile])[data-focus-comms] #app>.main:has(#v-home[data-comm-under=true]) #srv-dd-wrap {display:none}
+}
+
+/* Closing transition may finish visually without swallowing the next gesture. */
+#wvs[data-open=false] {pointer-events:none}

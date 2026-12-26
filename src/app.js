@@ -47,7 +47,7 @@ const I18N={
 ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа","nav.settings":"Настройки","nav.more":"Ещё","nav.back":"Назад","srv.title":"Сервисы поиска","srv.btn":"Сервисы","srv.active":"Сервисы","eq.title":"Эквалайзер и Звук","set.sp.t":"3D Пространственный звук","import.ph":"Spotify, YouTube Music, music.yandex.ru/users/.../playlists/... или SoundCloud","import.name":"Название плейлиста",
 "top.ph":"Поиск по всем сервисам",
 "wv.tune":"Регулировка","wv.src":"Откуда волна","wv.src.auto":"Авто","wv.div":"Характер","wv.div.favorite":"Любимое","wv.div.discover":"Незнакомое","wv.div.popular":"Популярное","wv.mood":"Настроение","wv.mood.active":"Бодрое","wv.mood.fun":"Весёлое","wv.mood.calm":"Спокойное","wv.mood.sad":"Грустное","wv.lang":"Язык","wv.lang.russian":"Русский","wv.lang.not-russian":"Иностранный","wv.lang.without-words":"Без слов","wv.restart":"Волна перестроена","wv.ym.fail":"Моя волна Яндекса не ответила — собираем волну из ваших треков","wv.none":"Подключите сервис, чтобы запустить волну","wv.from":"Моя волна · {s}",
-"hs.t":"Подборки","hs.load":"Загружаем подборки…","hs.err":"Не удалось загрузить подборки","hs.retry":"Повторить","hs.empty":"Здесь пока пусто","hs.ymtok":"Для подборок Яндекса нужен токен (Настройки → Аккаунты)",
+"focus.collections":"Подборки Meowave","focus.serviceCollections":"Подборки сервисов","hs.t":"Подборки","hs.load":"Загружаем подборки…","hs.err":"Не удалось загрузить подборки","hs.retry":"Повторить","hs.empty":"Здесь пока пусто","hs.ymtok":"Для подборок Яндекса нужен токен (Настройки → Аккаунты)",
 "dv.back":"Назад","dv.play":"Слушать","dv.shuffle":"Перемешать","dv.save":"В медиатеку","dv.saved":"Сохранено в плейлисты","dv.load":"Открываем…","dv.err":"Не удалось открыть","dv.tracks":"Треки","dv.top":"Популярные треки","dv.albums":"Альбомы","dv.singles":"Синглы и EP","dv.related":"Похожие артисты","dv.about":"Об артисте","dv.monthly":"{n} слушателей в месяц","dv.followers":"{n} подписчиков","dv.cities":"Где слушают","dv.follow":"Отслеживать","dv.following":"Вы отслеживаете","dv.lib":"В вашей медиатеке","dv.radio":"Радио артиста","dv.plays":"{n} прослушиваний","dv.src":"Данные: {s}",
 "fps.align.r":"Справа","set.wall":"Обои приложения","set.wall.s":"Картинка, GIF или видео за всем интерфейсом","wall.none":"Не выбраны","wall.file":"Файл","wall.url":"По ссылке","wall.clear":"Убрать","wall.dim":"Затемнение","wall.blur":"Размытие","wall.url.ask":"Ссылка на картинку, GIF или видео (https://…)","wall.url.bad":"Нужна ссылка https:// на картинку или видео",
 "alt.note":"YouTube не отдал трек — играет из {s}","alt.why":"Почему","alt.t":"Трек играет из другого сервиса","alt.s":"YouTube попросил подтвердить, что вы не бот, и отказался отдавать звук. Так бывает с VPN, общим или корпоративным IP. Чтобы трек не молчал, Meowave нашёл ту же запись в {s} и играет её оттуда.","alt.fix":"Чтобы снова слушать с YouTube: выключите VPN для Meowave (раздельное туннелирование), смените сервер VPN или направьте YouTube через прокси в Настройки → Сеть.","alt.set":"Подменять источник, если YouTube отказывает","alt.set.s":"Тот же трек из Яндекс Музыки или SoundCloud — только точное совпадение","alt.from":"Найдено: {t} — {a}","snk.close":"Закрыть","fail.more":"Подробнее","fail.other":"Другой источник","fail.t":"Почему трек не играет","fail.s":"Всё, что приложение знает о сбое. Если повторяется — скопируйте и пришлите разработчику.","fail.copy":"Копировать","fail.copied":"Скопировано","fail.src":"Источник","fail.probe":"Проверка потока","fail.none":"Подробностей нет: сервис ответил, но файл не воспроизвёлся.","src.t":"Другой источник","src.s":"Тот же трек на других сервисах — выберите, откуда играть.","src.load":"Ищем копии трека…","src.none":"Других источников не нашлось","src.exact":"Точно","src.close":"Похоже","src.maybe":"Другая версия?","src.now":"Играет из: {s}","ytc.t":"Проверка YouTube Music","ytc.s":"Спрашивает каждый клиент YouTube, отдаёт ли он звук на ваше подключение, и проверяет начало и середину файла. Если YouTube Music не играет — пришлите результат.","ytc.run":"Проверить YouTube Music","ytc.btn":"Проверить","ytc.busy":"Проверяем клиенты YouTube… это займёт до минуты","ytc.ok":"Работает","ytc.part":"Только начало","ytc.bad":"Не отдаёт","ytc.sum.ok":"Звук целиком отдают клиенты: {n} из {m} — YouTube Music должен играть","ytc.sum.bad":"Ни один клиент не отдаёт звук целиком. Обычно виноват VPN или общий IP — смените сервер или выключите VPN","ytc.desk":"Проверка работает только в приложении","ytc.copy":"Копировать отчёт","ytc.formats":"форматов: {n}","ytc.start":"начало","ytc.deep":"середина","ytc.win":"окно","ytc.open":"запрос «до конца»","wv.sheet":"Регулировка волны","wv.sheet.s":"Меняется сразу — играющая волна перестроится на ходу","wv.sheet.def":"Настройки по умолчанию","wv.reset":"Сбросить","wv.done":"Готово","wv.live":"Моя волна","wv.now":"Сейчас играет","wv.next":"Дальше","wv.resume":"Продолжить","wv.src.auto.s":"Яндекс, если подключён, иначе другие сервисы","wv.src.ym.s":"Моя волна Яндекса — знает ваши вкусы","wv.src.mix.s":"Из ваших треков и похожих на них","wv.div.default.s":"Любимое и новое вперемешку","wv.div.favorite.s":"Чаще то, что вы уже любите","wv.div.discover.s":"Больше незнакомых артистов","wv.div.popular.s":"Хиты и то, что слушают все","wv.mood.all.s":"Волна подстроится сама","wv.mood.active.s":"Энергично и в ритм","wv.mood.fun.s":"Легко и солнечно","wv.mood.calm.s":"Чтобы выдохнуть","wv.mood.sad.s":"Для дождливого вечера","mini.t":"Мини-плеер","mini.on":"Мини-плеер поверх окон (Ctrl+M)","mini.exit":"Развернуть (Ctrl+M)","mini.pin":"Поверх всех окон","mini.pin.on":"Мини-плеер поверх всех окон","mini.pin.off":"Мини-плеер как обычное окно","mini.idle":"Ничего не играет","mini.idle.s":"Запустите волну или трек","mini.seek":"Позиция","mini.dis":"Не нравится","mini.err":"Не удалось переключить мини-плеер","wv.any":"Любое","wv.lang.any":"Любой","wv.cap":"Волна","wv.mix":"Из ваших треков · {s}","dv.verified":"Подтверждённый артист","dv.rank":"#{n} в мире","dv.gallery":"Галерея","dv.popular":"Популярные релизы","dv.more":"Ещё","wall.set":"Обои установлены","drop.files":"Добавлено файлов: {n}",
@@ -178,7 +178,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings":"Settings","nav.more":"More","nav.back":"Back","srv.title":"Search Services","srv.btn":"Services","srv.active":"Services","eq.title":"Equalizer & Sound","set.sp.t":"3D Spatial Audio","import.ph":"Spotify, YouTube Music, music.yandex.ru or SoundCloud playlist link","import.name":"Playlist name",
 "top.ph":"Search across services",
 "wv.tune":"Tune","wv.src":"Wave source","wv.src.auto":"Auto","wv.div":"Character","wv.div.favorite":"Favourite","wv.div.discover":"Unfamiliar","wv.div.popular":"Popular","wv.mood":"Mood","wv.mood.active":"Energetic","wv.mood.fun":"Upbeat","wv.mood.calm":"Calm","wv.mood.sad":"Sad","wv.lang":"Language","wv.lang.russian":"Russian","wv.lang.not-russian":"Foreign","wv.lang.without-words":"No vocals","wv.restart":"Wave rebuilt","wv.ym.fail":"Yandex My Wave did not answer — building the wave from your tracks","wv.none":"Connect a service to start the wave","wv.from":"My Wave · {s}",
-"hs.t":"Collections","hs.load":"Loading collections…","hs.err":"Could not load collections","hs.retry":"Retry","hs.empty":"Nothing here yet","hs.ymtok":"Yandex collections need a token (Settings → Accounts)",
+"focus.collections":"Meowave collections","focus.serviceCollections":"Provider collections","hs.t":"Collections","hs.load":"Loading collections…","hs.err":"Could not load collections","hs.retry":"Retry","hs.empty":"Nothing here yet","hs.ymtok":"Yandex collections need a token (Settings → Accounts)",
 "dv.back":"Back","dv.play":"Play","dv.shuffle":"Shuffle","dv.save":"Add to library","dv.saved":"Saved to playlists","dv.load":"Opening…","dv.err":"Could not open","dv.tracks":"Tracks","dv.top":"Popular tracks","dv.albums":"Albums","dv.singles":"Singles & EPs","dv.related":"Fans also like","dv.about":"About","dv.monthly":"{n} monthly listeners","dv.followers":"{n} followers","dv.cities":"Where people listen","dv.follow":"Follow","dv.following":"Following","dv.lib":"In your library","dv.radio":"Artist radio","dv.plays":"{n} plays","dv.src":"Data: {s}",
 "fps.align.r":"Right","set.wall":"App wallpaper","set.wall.s":"An image, GIF or video behind the whole interface","wall.none":"None","wall.file":"File","wall.url":"From link","wall.clear":"Remove","wall.dim":"Dim","wall.blur":"Blur","wall.url.ask":"Link to an image, GIF or video (https://…)","wall.url.bad":"Needs an https:// link to an image or video",
 "alt.note":"YouTube refused the track — playing it from {s}","alt.why":"Why","alt.t":"Playing from another service","alt.s":"YouTube asked to confirm you are not a bot and refused to serve the audio. This happens behind VPNs and shared or corporate IPs. So the track is not silent, Meowave found the same recording on {s} and plays it from there.","alt.fix":"To listen from YouTube again: exclude Meowave from the VPN (split tunnelling), switch the VPN server, or route YouTube through a proxy in Settings → Network.","alt.set":"Switch source when YouTube refuses","alt.set.s":"The same track from Yandex Music or SoundCloud — exact matches only","alt.from":"Found: {t} — {a}","snk.close":"Dismiss","fail.more":"Details","fail.other":"Other source","fail.t":"Why the track did not play","fail.s":"Everything the app knows about the failure. If it keeps happening, copy it and send it to the developer.","fail.copy":"Copy","fail.copied":"Copied","fail.src":"Source","fail.probe":"Stream check","fail.none":"No details: the service answered, but the file did not play.","src.t":"Other source","src.s":"The same track on other services — pick where to play it from.","src.load":"Looking for copies of the track…","src.none":"No other source found","src.exact":"Exact","src.close":"Close","src.maybe":"Other version?","src.now":"Playing from {s}","ytc.t":"YouTube Music check","ytc.s":"Asks every YouTube client whether it serves audio to your connection and checks the start and the middle of the file. If YouTube Music does not play, send the result.","ytc.run":"Check YouTube Music","ytc.btn":"Run check","ytc.busy":"Checking YouTube clients… this can take up to a minute","ytc.ok":"Works","ytc.part":"Start only","ytc.bad":"Refused","ytc.sum.ok":"{n} of {m} clients serve the whole file — YouTube Music should play","ytc.sum.bad":"No client serves the whole file. Usually a VPN or a shared IP — switch the server or turn the VPN off","ytc.desk":"The check only works in the desktop app","ytc.copy":"Copy report","ytc.formats":"formats: {n}","ytc.start":"start","ytc.deep":"middle","ytc.win":"window","ytc.open":"open-ended request","wv.sheet":"Tune your wave","wv.sheet.s":"Applies instantly — a playing wave rebuilds on the fly","wv.sheet.def":"Default settings","wv.reset":"Reset","wv.done":"Done","wv.live":"My Wave","wv.now":"Now playing","wv.next":"Up next","wv.resume":"Resume","wv.src.auto.s":"Yandex if connected, otherwise the other services","wv.src.ym.s":"Yandex My Wave — knows your taste","wv.src.mix.s":"From your tracks and ones like them","wv.div.default.s":"Favourites and new music mixed","wv.div.favorite.s":"More of what you already love","wv.div.discover.s":"More artists you have not heard","wv.div.popular.s":"Hits and what everyone plays","wv.mood.all.s":"The wave adapts on its own","wv.mood.active.s":"Energetic, on the beat","wv.mood.fun.s":"Light and sunny","wv.mood.calm.s":"To breathe out","wv.mood.sad.s":"For a rainy evening","mini.t":"Mini player","mini.on":"Mini player on top (Ctrl+M)","mini.exit":"Expand (Ctrl+M)","mini.pin":"Always on top","mini.pin.on":"Mini player stays on top","mini.pin.off":"Mini player as a normal window","mini.idle":"Nothing playing","mini.idle.s":"Start the wave or a track","mini.seek":"Position","mini.dis":"Dislike","mini.err":"Could not switch the mini player","wv.any":"Any","wv.lang.any":"Any","wv.cap":"Wave","wv.mix":"From your tracks · {s}","dv.verified":"Verified artist","dv.rank":"#{n} in the world","dv.gallery":"Gallery","dv.popular":"Popular releases","dv.more":"More","wall.set":"Wallpaper set","drop.files":"Files added: {n}",
@@ -306,7 +306,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "ly.edit.reset_ok":"Reset to original lyrics","ly.edit.saved":"Lyrics saved",
 "tb.fs":"Fullscreen (F11)","tb.max":"Maximize","search.clear":"Clear",
 "nologin":"No sign-in needed","ready":"Ready"}};
-let LANG="ru";
+let LANG=document.documentElement.lang.toLowerCase().startsWith("en")?"en":"ru";
 const t=k=>I18N[LANG][k]??I18N.ru[k]??k;
 /* Strings of the redesigned full player, its settings sheet, the settings
    window and the listening-comfort features. */
@@ -530,7 +530,13 @@ const ACCENTS=[
 /* Title is resolved through i18n when rendered, not stored: a literal here
    stayed Russian under an English interface. */
 const EMPTY_TRACK={id:"empty",s:"ytm",t:"",a:"Meowave",al:"",d:0,mode:"empty",art:null};
-const S={view:"home",tab:document.documentElement.hasAttribute("data-mobile")?"loc":"pl",playing:false,current:EMPTY_TRACK,pos:0,dur:0,guest:false,
+const LIBRARY_TABS=["fav","pl","rec","loc","art"];
+const LIBRARY_TAB_PREF="mw.library.preferred.v1";
+function preferredLibraryTab(){
+ let saved="";try{saved=localStorage.getItem(LIBRARY_TAB_PREF)||""}catch(_){}
+ return LIBRARY_TABS.includes(saved)?saved:document.documentElement.hasAttribute("data-mobile")?"fav":"pl"
+}
+const S={view:"home",tab:preferredLibraryTab(),playing:false,current:EMPTY_TRACK,pos:0,dur:0,guest:false,
  equippedBadge:localStorage.getItem("meowave_equipped_badge")||null,
  /* Up to three worn badges, in the order they were put on. The single id
     above stays as the first of them for older code and older servers. */
@@ -2061,6 +2067,7 @@ function setRender(on){
  on=!!on&&!document.hidden;
  if(on===renderOn)return;
  renderOn=on;
+ window.dispatchEvent(new Event("mw:render-visibility"));
  if(on){
   last=performance.now();lastFrame=0;fieldDt=0;
   resize();
@@ -2115,15 +2122,31 @@ function searchScope(){
  const v=S.x?.sScope||"";
  return v&&SERVICES.some(s=>s.id===v&&(s.conn||s.local)&&s.on)?v:""}
 window.searchScope=searchScope;
-function renderScope(){
+function renderScope(reveal=false){
  const el=document.getElementById("s-scope");if(!el)return;
  const list=SERVICES.filter(s=>(s.conn||s.local)&&s.on);
- if(list.length<2){el.hidden=true;el.innerHTML="";return}
- const cur=searchScope();
- el.hidden=false;
- el.setAttribute("aria-label",t("s.scope"));
- el.innerHTML=`<button data-scope="" aria-pressed="${!cur}">${esc(t("s.scope.all"))}</button>`+
-  list.map(s=>`<button data-scope="${s.id}" aria-pressed="${cur===s.id}" title="${esc(t("s.scope.only").replace("{s}",svc(s.id).name))}">${SVC_ICONS[s.id]||""}<span>${esc(svc(s.id).name)}</span></button>`).join("")}
+ if(list.length<2){el.hidden=true;el.innerHTML="";delete el.dataset.scopeSig;delete el.dataset.scopeCur;return}
+ const cur=searchScope(),sig=JSON.stringify([LANG,cur,list.map(s=>[s.id,svc(s.id).name])]);
+ const changed=el.dataset.scopeSig!==sig,selectionChanged=el.dataset.scopeCur!==cur;
+ el.hidden=false;el.setAttribute("aria-label",t("s.scope"));
+ if(changed){
+  const left=el.scrollLeft,focused=el.contains(document.activeElement)?document.activeElement?.dataset.scope:undefined;
+  el.dataset.scopeSig=sig;el.dataset.scopeCur=cur;
+  el.innerHTML=`<button data-scope="" aria-pressed="${!cur}">${esc(t("s.scope.all"))}</button>`+
+   list.map(s=>`<button data-scope="${s.id}" aria-pressed="${cur===s.id}" title="${esc(t("s.scope.only").replace("{s}",svc(s.id).name))}">${SVC_ICONS[s.id]||""}<span>${esc(svc(s.id).name)}</span></button>`).join("");
+  el.scrollLeft=left;
+  if(focused!==undefined)[...el.querySelectorAll("[data-scope]")].find(b=>b.dataset.scope===focused)?.focus({preventScroll:true});
+ }
+ // Restore the user's horizontal list position; reveal selected chip only
+ // upon route entry or a real selection change, not every metadata repaint.
+ if((reveal||selectionChanged)&&S.view==="search")requestAnimationFrame(()=>{
+  if(el.dataset.scopeCur!==cur||el.hidden||S.view!=="search")return;
+  const b=el.querySelector('[aria-pressed="true"]');if(!b)return;
+  const r=b.getBoundingClientRect(),box=el.getBoundingClientRect();
+  if(r.left<box.left)el.scrollLeft-=box.left-r.left;
+  else if(r.right>box.right)el.scrollLeft+=r.right-box.right;
+ });
+}
 document.addEventListener("click",e=>{
  const b=e.target instanceof Element&&e.target.closest("#s-scope [data-scope]");if(!b)return;
  S.x.sScope=b.dataset.scope||"";save();renderScope();
@@ -2511,7 +2534,8 @@ function calmRgb(rgb,maxC=.1,L=null){
 function setOnAccent(rgb,el){
  const st=(el||document.documentElement).style;
  if(!rgb){st.removeProperty("--on-acc");return}
- st.setProperty("--on-acc",oklchOf(rgb)[0]<.68?"oklch(100% 0 0)":"oklch(14% 0.015 280)")}
+ const light=oklchOf(rgb)[0]<.68,oldCss=document.documentElement.dataset.cssOklch==="false";
+ st.setProperty("--on-acc",oldCss?(light?"#fff":"#111116"):(light?"oklch(100% 0 0)":"oklch(14% 0.015 280)"))}
 /* hex -> "r g b", the space-separated form the CSS variables expect. */
 function hexRgb(hex){
  const h=String(hex||"").replace("#","");
@@ -2641,8 +2665,9 @@ const isCur=tr=>String(S.current?.id)===String(tr.id)&&S.current?.s===tr.s;
 /* removable: a local file can be dropped from the library.
    rmPid: inside an open playlist, the row can be taken out of it. */
 function row(tr,extra="",removable=false,rmPid=null){
+ const uiArt=window.mwPresentationArt?.(tr)||tr?.art;
  return `<div class="row" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}" data-playing="${isCur(tr)}">
-  <span class="art" ${coverStyle(tr.art,tr.l1,tr.l2)}></span>
+  <span class="art" ${coverStyle(uiArt,tr.l1,tr.l2)}></span>
   <span class="meta"><b>${esc(tr.t)}</b><span>${tr.a?artistLinksHTML(tr.a,"row-al"):""}${tr.al?" · "+esc(tr.al):""}${extra?" · "+esc(extra):""}</span></span>
   <span class="src">${SVC_ICONS[tr.s]||""}<span class="src-txt">${esc(svc(tr.s).name)}</span>${offMarkHTML(tr)}</span><span class="dur">${tr.d>0?fmt(tr.d):"—"}</span>
   <button class="heart" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="fav"><span class="material-symbols-rounded" style="font-size:16px">favorite</span></button>
@@ -2738,12 +2763,13 @@ function openArtist(name){
  if(!hit){
   const q=document.getElementById("q");if(q)q.value=first;
   go("search");return}
- go("library");S.tab="art";artOpen=hit.name;
+ go("library","art");artOpen=hit.name;
  document.querySelectorAll("#libtabs [data-tab]").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab==="art"));
  renderArtist(hit.name)}
 /* Removing imported files. They are only referenced by path, so this forgets
    them — it never deletes anything from disk. */
 function detachLocal(items){
+ for(const tr of items)window.MWLocalArt?.remove(tr);
  const ids=new Set(items.map(x=>trackKey(x)));
  const keep=x=>!ids.has(trackKey(x));
  queue=queue.filter(keep);PREV_STACK=PREV_STACK.filter(keep);
@@ -2803,16 +2829,25 @@ function plCover(p,l1=52,l2=20){
   `<i style="background-image:url('${a}')"></i>`).join("")+`</span>`}
 
 function pulseLibraryActions(){
+ const view=document.getElementById("v-library"),actions=view?.querySelector(".pulse-library-actions");
+ if(view)view.dataset.libraryTab=S.tab;if(actions)actions.hidden=S.tab!=="loc";
  const shuffle=document.getElementById("pulse-shuffle-files");
  if(shuffle){shuffle.disabled=!TRACKS.some(x=>x.s==="local"&&x.mode!=="empty"&&!isDisliked(x));shuffle.title=t("pulse.shuffle.title")}
 }
+function selectLibraryTab(tab,remember=false){
+ if(!LIBRARY_TABS.includes(tab))return;
+ S.tab=tab;
+ if(remember)try{localStorage.setItem(LIBRARY_TAB_PREF,tab)}catch(_){}
+ document.querySelectorAll("#libtabs [data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===tab)));
+ renderLib()
+}
 function showLibTab(tab){
- go("library");
- const btn=document.querySelector(`#libtabs [data-tab="${tab}"]`);
- btn?.click();
- btn?.scrollIntoView?.({block:"nearest",inline:"nearest"});
+ if(!LIBRARY_TABS.includes(tab))return;
+ go("library",tab);
+ document.querySelector(`#libtabs [data-tab="${tab}"]`)?.scrollIntoView?.({block:"nearest",inline:"nearest"});
 }
 function renderPulseRecent(){
+ window.MWDISC?.paintCollections?.();
  const panel=document.getElementById("pulse-recent"),grid=document.getElementById("pulse-recent-grid");
  if(!panel||!grid)return;
  const recent=HISTORY.filter(h=>h.tr&&h.tr.mode!=="empty"&&!unusableLocal(h.tr)&&(h.tr.s!=="local"||TRACKS.some(x=>sameTrack(x,h.tr)))).slice(0,2);
@@ -2820,6 +2855,7 @@ function renderPulseRecent(){
  grid.innerHTML=recent.map(({tr})=>`<button type="button" class="pulse-recent-item" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}"><span class="art" ${coverStyle(tr.art,tr.l1,tr.l2)}></span><span class="pulse-recent-copy"><b>${esc(tr.t||"—")}</b><small>${esc(tr.s==="local"?t("pulse.device"):tr.a||svc(tr.s).name||"")}</small></span></button>`).join("");
 }
 function renderLib(){
+ window.MWDISC?.paintCollections?.();
  const b=document.getElementById("libbody");
  pulseLibraryActions();
  document.querySelectorAll("#libtabs [data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===S.tab)));
@@ -3022,14 +3058,17 @@ let NPB=null;
 function npBuild(){
  const host=document.getElementById("np");
  if(NPB&&NPB.host===host&&host.contains(NPB.art))return NPB;
- host.innerHTML=`<span class="art"></span>
-  <span class="meta"><b></b><span></span></span>
+ const mobile=document.documentElement.hasAttribute("data-mobile");
+ const info=`<span class="art"></span><span class="meta"><b></b><span></span></span>`;
+ host.innerHTML=`${mobile?`<button type="button" class="np-open" id="np-open" aria-controls="fp" aria-label="${esc(t("pulse.player"))}">${info}</button>`:info}
   <span class="npacts">
    <button class="heart" data-fav="" data-svc="" aria-pressed="false" aria-label="fav" style="opacity:1"><span class="material-symbols-rounded" style="font-size:16px">favorite</span></button>
    <button class="ic npic" id="npadd" aria-label="playlist" title=""><span class="material-symbols-rounded" style="font-size:18px">playlist_add</span></button>
    <button class="ic npic npdis" id="npdislike" aria-label="dislike" title=""><span class="material-symbols-rounded" style="font-size:18px">thumb_down</span></button>
   </span>`;
- NPB={host,art:host.querySelector(".art"),ttl:host.querySelector(".meta b"),
+ if(mobile){host.dataset.mobileOpen="true";document.documentElement.dataset.mobileNp="true"}
+ else{delete host.dataset.mobileOpen;delete document.documentElement.dataset.mobileNp}
+ NPB={host,open:host.querySelector("#np-open"),art:host.querySelector(".art"),ttl:host.querySelector(".meta b"),
   sub:host.querySelector(".meta span"),heart:host.querySelector(".heart"),
   acts:host.querySelector(".npacts"),add:host.querySelector("#npadd"),dis:host.querySelector("#npdislike"),
   lastArt:null,lastTtl:null,lastSub:null};
@@ -3041,8 +3080,9 @@ function npBuild(){
 const FOCUS_PLAYER={value:{current:null,upcoming:[],playing:false,canShow:false,sourceLabel:""}};
 function focusPlayerTrack(tr){
  if(!tr||tr.mode==="empty")return null;
+ const uiArt=window.mwPresentationArt?.(tr)||tr.art;
  return {key:trackKey(tr),id:String(tr.id),source:String(tr.s||""),title:String(tr.t||""),artist:String(tr.a||""),
-  art:tr.art?cssUrlRaw(tr.art):null,favorite:!!tr.fav,duration:Math.max(0,+tr.d||0)};
+  art:uiArt?cssUrlRaw(uiArt):null,favorite:!!tr.fav,duration:Math.max(0,+tr.d||0)};
 }
 function focusPlayerEqual(a,b){
  return a===b||!!a&&!!b&&a.key===b.key&&a.title===b.title&&a.artist===b.artist&&a.art===b.art&&a.favorite===b.favorite&&a.duration===b.duration;
@@ -3081,6 +3121,8 @@ document.getElementById("focus-wave-openqueue")?.addEventListener("click",focusO
 function renderNP(){
  const tr=S.current,b=npBuild(),dur=document.getElementById("tdur");
  const empty=!tr||tr.mode==="empty";
+ const shell=document.getElementById("app");if(shell)shell.dataset.playerEmpty=String(empty);
+ if(b.open){b.open.setAttribute("aria-label",t("pulse.player")+(empty?"":`: ${tr.t||""}`));b.open.setAttribute("aria-expanded",String(fp?.dataset.open==="true"));}
 
  /* Titles and hints are the only thing a language switch changes, and they are
     plain text writes — no node is replaced, so no icon is rebuilt. */
@@ -3096,19 +3138,20 @@ function renderNP(){
  const swapped=b.lastTtl!==null&&b.lastTtl!==ttl;
  if(b.lastTtl!==ttl){b.ttl.textContent=ttl;b.lastTtl=ttl}
  if(b.lastSub!==sub){b.lastSub=sub;
-  if(empty||!tr.a)b.sub.textContent=sub;
+  if(empty||!tr.a||b.open)b.sub.textContent=sub;
   else b.sub.innerHTML=artistLinksHTML(tr.a,"np-al")+esc(tail)}
  if(swapped){
   b.host.removeAttribute("data-swap");void b.host.offsetWidth;b.host.dataset.swap="1"}
 
  /* An identical background-image assignment still counts as a style change in
     some webviews, so the current value is remembered rather than re-read. */
- const artKey=empty?"":(tr.art||`l:${tr.l1||"54%"}/${tr.l2||"22%"}`);
+ const uiArt=window.mwPresentationArt?.(tr)||tr?.art;
+ const artKey=empty?"":(uiArt||`l:${tr.l1||"54%"}/${tr.l2||"22%"}`);
  if(b.lastArt!==artKey){
   b.art.hidden=empty;
   /* Assigned through the style property, so there is no HTML parsing step —
      but the url() still has to be closed safely, hence cssUrlRaw. */
-  const u=empty?"":cssUrlRaw(tr?.art);
+  const u=empty?"":cssUrlRaw(uiArt);
   if(u){b.art.style.backgroundImage=`url('${u}'),linear-gradient(150deg,oklch(var(--l1,54%) 0 0),oklch(var(--l2,22%) 0 0))`;b.art.style.setProperty("--l1",tr?.l1||"54%");b.art.style.setProperty("--l2",tr?.l2||"22%")}
   else{b.art.style.removeProperty("background-image");b.art.style.setProperty("--l1",tr?.l1||"54%");b.art.style.setProperty("--l2",tr?.l2||"22%")}
   b.lastArt=artKey}
@@ -3663,7 +3706,7 @@ function fpxVolume(){
    which leaves once the new one is fully opaque — no black frame between. */
 function fpxArt(tr,animate){
  const box=document.getElementById("fpx-cover");if(!box)return;
- const u=cssUrlRaw(tr?.art)||"";
+ const u=cssUrlRaw(window.mwPresentationArt?.(tr)||tr?.art)||"";
  const sig=u+"|"+(tr?.l1||"")+"|"+(tr?.l2||"");
  if(sig===FPX.art&&box.firstElementChild)return;
  FPX.art=sig;
@@ -3755,7 +3798,7 @@ function fpxLayout(animate){
 
 function fpxSide(force){
  const x=document.querySelector("#fpc .fpx");if(!x)return;
- const stageQueue=x.dataset.layout==="stage"&&!document.documentElement.hasAttribute("data-mobile")&&innerWidth>=1100&&(S.fpZoom||"normal")==="normal";
+ const stageQueue=x.dataset.layout==="stage"&&!document.documentElement.hasAttribute("data-mobile")&&innerWidth>=1100&&(S.fpZoom||"normal")==="normal"&&S.x.cz?.a?.fpStageQueue!==0;
  x.dataset.focusStageQueue=String(stageQueue);
  const active=x.dataset.layout==="stage"?"stage":x.dataset.pane;
  x.querySelectorAll("[data-focus-fp]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.focusFp===active)));
@@ -3903,15 +3946,16 @@ function renderFPBody(){
  // An unchanged queue needs no row remount (and no repeat animations or
  // loss of keyboard focus). Include everything that the view renders.
  const list=queue.slice(0,300);
- const fields=q=>q?[q.id,q.s,q.t,q.a,q.art,q.l1,q.l2,q.d,q.mode]:null;
+ const shownArt=q=>window.mwPresentationArt?.(q)||q?.art||"";
+ const fields=q=>q?[q.id,q.s,q.t,q.a,shownArt(q),q.l1,q.l2,q.d,q.mode]:null;
  const context=ctxName(PLAYCTX.key);
  const sig=JSON.stringify([LANG,PLAYCTX.key,context,fields(cur),list.map(fields)]);
  if(el._queueSignature===sig)return;
  el._queueSignature=sig;
  const head=`<div class="fpq-head"><div><b>${esc(t("queue"))}</b><small>${esc(t("q.from"))}: ${esc(context)}</small></div>${list.length?`<button class="fpx-chip" id="qclr">${fpxI("clear_all",16)}${esc(t("q.clear"))}</button>`:""}</div>`;
- const now=cur&&cur.mode!=="empty"?`<div class="fpq-now"><div class="fpq-art" ${coverStyle(cur.art,cur.l1,cur.l2)}></div><span class="fpq-tx"><small>${esc(t("now"))}</small><b>${esc(cur.t||"")}</b><em>${esc(cur.a||"")}</em></span><span class="fpq-eq" aria-hidden="true"><i></i><i></i><i></i></span></div>`:"";
+ const now=cur&&cur.mode!=="empty"?`<div class="fpq-now"><div class="fpq-art" ${coverStyle(shownArt(cur),cur.l1,cur.l2)}></div><span class="fpq-tx"><small>${esc(t("now"))}</small><b>${esc(cur.t||"")}</b><em>${esc(cur.a||"")}</em></span><span class="fpq-eq" aria-hidden="true"><i></i><i></i><i></i></span></div>`:"";
  const rows=list.map((q,i)=>`<div class="q fpq-row" data-track="${esc(q.id)}" data-svc="${esc(q.s)}" style="--i:${Math.min(i,14)}">
-  <div class="fpq-art" ${coverStyle(q.art,q.l1,q.l2)}></div><span class="fpq-tx"><b>${esc(q.t||"")}</b><em>${esc(q.a||"")}</em></span>
+  <div class="fpq-art" ${coverStyle(shownArt(q),q.l1,q.l2)}></div><span class="fpq-tx"><b>${esc(q.t||"")}</b><em>${esc(q.a||"")}</em></span>
   <i class="fpq-d">${q.d?fmt(q.d):""}</i>
   <button class="qrm" data-qrm="${esc(q.id)}" data-qsvc="${esc(q.s)}" aria-label="${esc(t("q.rm"))}" title="${esc(t("q.rm"))}">${fpxI("close",16)}</button></div>`).join("");
  el.innerHTML=head+now+(list.length?`<div class="qlist fpq-list" data-listctx="queue">${rows}</div>`
@@ -4537,6 +4581,7 @@ function setBand(i,v){initAudio();S.eq[i]=Math.max(-12,Math.min(12,v));paintBand
 /* ctx: which list this play came from — see PLAYCTX. Passing it here rather
    than setting a global first keeps "what plays next" decided in one place. */
 async function setTrack(tr,play=true,openFull=false,ctx,keepQueue,isBack=false){
+ if(tr?.s==="local"&&tr.blob)window.MWLocalArt?.offer(tr,true);
  if(!tr)return;
  const selection=++trackSelection;
  /* read now: the room's own moves set RMX.own only for this synchronous call */
@@ -5151,8 +5196,9 @@ function sync(){
 }
 
 /* nav */
-function go(v){
+function go(v,libraryTab){
   if(!v)return;
+  const previousView=S.view;
   /* Settings are a window over the page now, not a page of their own. */
   if(v==="settings"){openSettings();return}
   if(settingsIsOpen())closeSettings(true);
@@ -5178,7 +5224,12 @@ function go(v){
  if(now&&now!==was&&+now.dataset.st>0&&now.scrollTop===0)now.scrollTop=+now.dataset.st;
  cv.classList.toggle("dim",v!=="home");
  document.getElementById("fieldgl")?.classList.toggle("dim",v!=="home");
- if(v==="search")search(document.getElementById("q").value);
+ if(v==="home")window.MWDISC?.paintCollections?.();
+ // Import/deep-link destinations are temporary; only an explicit Media tab
+ // click changes the persisted preference used on the next normal entry.
+ if(v==="library"&&(LIBRARY_TABS.includes(libraryTab)||previousView!=="library"))
+  selectLibraryTab(LIBRARY_TABS.includes(libraryTab)?libraryTab:preferredLibraryTab());
+ if(v==="search"){renderScope(true);search(document.getElementById("q").value)}
  /* Social screens rebuild on entry; leaving one stops its polling so a
     forgotten timer never keeps hitting the API from the background. */
   /* The conversation lives inside the People tab now: the old "chats" view id
@@ -5240,7 +5291,7 @@ document.getElementById("nav-back-btn")?.addEventListener("click",e=>{e.stopProp
 document.getElementById("focus-mobile-brand")?.addEventListener("click",()=>go("home"));
 document.getElementById("focus-top-search")?.addEventListener("click",()=>{go("search");document.getElementById("q")?.focus()});
 document.getElementById("focus-top-settings")?.addEventListener("click",()=>go("settings"));
-for(const id of ["focus-sources","focus-wave-tune","settings-wave-tune"])
+for(const id of ["settings-wave-tune"])
  document.getElementById(id)?.addEventListener("click",()=>window.tuneSet?.(true));
 document.getElementById("settings-wave-look")?.addEventListener("click",e=>window.MWPulseLook?.openFrom?.(e.currentTarget));
 document.querySelectorAll(".navbtn[data-nav]").forEach(b=>b.onclick=()=>go(b.dataset.nav));
@@ -5307,8 +5358,7 @@ srvDdBackdrop?.addEventListener("click",()=>toggleSrvDropdown(false));
 /* The "by artist / similar" switch is gone: the wave is always seeded from
    favorite tracks now. */
 document.getElementById("libtabs").addEventListener("click",e=>{
- const b=e.target.closest("[data-tab]");if(!b)return;S.tab=b.dataset.tab;
- [...b.parentElement.children].forEach(x=>x.setAttribute("aria-selected",x===b));renderLib()});
+ const b=e.target.closest("[data-tab]");if(!b)return;selectLibraryTab(b.dataset.tab,true)});
 document.getElementById("pulse-add-files").onclick=()=>{showLibTab("loc");pickLocal()};
 document.getElementById("pulse-shuffle-files").onclick=()=>{
  const local=TRACKS.filter(x=>x.s==="local"&&x.mode!=="empty"&&!isDisliked(x));
@@ -5344,7 +5394,16 @@ function setovInit(){
  v.querySelectorAll(":scope>.stab").forEach(p=>body.appendChild(p));
  v.replaceChildren(side,main);
  ov.appendChild(v);document.body.appendChild(ov);
- ov.addEventListener("click",e=>{if(e.target.closest("[data-setov-close],#setov-close"))closeSettings()});
+ ov.addEventListener("click",e=>{
+  if(e.target.closest("[data-setov-close],#setov-close")){closeSettings();return}
+  if(e.target.closest("#settings-cz-jump")){
+   const target=document.getElementById("cz-presets-section");if(!target)return;
+   target.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:RM?"instant":"smooth"});return;
+  }
+  if(e.target.closest("#settings-fp-jump")){
+   closeSettings(true);openFP();fpSettings(true);document.getElementById("fpset-close")?.focus({preventScroll:true});
+  }
+ });
  const q=document.getElementById("setov-q");
  q?.addEventListener("input",()=>setovSearch(q.value));
  q?.addEventListener("keydown",e=>{
@@ -6379,7 +6438,19 @@ function clipRefresh(){
  else{if(!CLIP.pace)CLIP.pace=setInterval(clipPace,400);clipPace()}}
 document.addEventListener("visibilitychange",()=>{if(S.fpBgMode==="clips"||CLIP.key)clipRefresh()});
 function npArtRect(){const a=document.querySelector("#np .art");const r=a&&!a.hidden?a.getBoundingClientRect():null;return r&&r.width?r:null}
-let fpCloseTimer=0;
+let fpCloseTimer=0,npReturnFocus=null,npFocusEpoch=0;
+function focusMiniOpenedPlayer(){
+ const epoch=++npFocusEpoch;
+ const attempt=()=>{
+  if(epoch!==npFocusEpoch||!npReturnFocus||fp.dataset.open!=="true")return;
+  const active=document.activeElement,close=document.getElementById("fpclose");
+  // Native WebView may replace the close control during the entrance/cover
+  // animation. Retry only while focus is still absent or on the old button;
+  // do not steal it if the listener has already chosen another control.
+  if((active===document.body||active===document.documentElement||active===npReturnFocus)&&close?.getClientRects().length&&getComputedStyle(close).visibility!=="hidden")close.focus({preventScroll:true});
+ };
+ requestAnimationFrame(attempt);[60,180,360,540].forEach(ms=>setTimeout(attempt,ms));
+}
 /* While the player covers the window, what lies under it — the app, the
    wave canvas, the glows — is hidden and the wave gives its backing store
    back: occluded, those layers still held their raster (tens of megabytes
@@ -6397,7 +6468,7 @@ function openFP(){
  fpCover(true);
  const from=fp.dataset.open==="true"?null:npArtRect();
  clearTimeout(fpCloseTimer);window.MWFX?.cover.reset();
- applyFPSettings();fp.dataset.open="true";renderFP();fpWake();
+ applyFPSettings();fp.dataset.open="true";document.getElementById("np-open")?.setAttribute("aria-expanded","true");renderFP();fpWake();
  window.MWFX?.flow.kick();window.MWFX?.wall.render();
  if(from)window.MWFX?.cover.flyFrom(from,{k:200,c:19})}
 function closeFP(){
@@ -6405,7 +6476,8 @@ function closeFP(){
  const to=npArtRect();
  if(to&&fp.dataset.open==="true")window.MWFX?.cover.flyTo(to);
  clearTimeout(fpCloseTimer);fpCloseTimer=setTimeout(()=>window.MWFX?.cover.reset(),420);
- fp.dataset.open="false";
+ fp.dataset.open="false";document.getElementById("np-open")?.setAttribute("aria-expanded","false");
+ ++npFocusEpoch;const restore=npReturnFocus;npReturnFocus=null;if(restore?.isConnected&&restore.getClientRects().length)restore.focus({preventScroll:true});
  window.MWFX?.wall.render();
  clipRefresh();
  clearTimeout(fpIdleTimer);
@@ -6417,8 +6489,12 @@ function closeFP(){
  const fpbg=document.getElementById("fpbg");
  if(fpbg){fpbg.style.backgroundImage="";delete fpbg.dataset.u}}
 document.getElementById("expand").onclick=openFP;
+let npGestureUntil=0;
 document.getElementById("np")?.addEventListener("click",e=>{
  if(e.target.closest(".npacts"))return;
+ const mini=e.target.closest("#np-open");
+ if(mini){if(e.detail!==0&&performance.now()<npGestureUntil)return;
+  if(e.detail===0)npReturnFocus=mini;openFP();if(e.detail===0)focusMiniOpenedPlayer();return}
  const al=e.target.closest("[data-art-link]");
  if(al){e.stopPropagation();openArtist(al.dataset.artLink);return}
  if(!S.current||S.current.mode==="empty")return;
@@ -6430,27 +6506,30 @@ document.addEventListener("keydown",e=>{
  if(l){e.preventDefault();l.click()}});
 
 /* Mobile touch gestures: bottom bar swipe to skip tracks */
-let barTouchStartX=0,barTouchStartY=0,barTouchStartTime=0,barSwipeArmed=false;
+let barTouchStartX=0,barTouchStartY=0,barTouchStartTime=0,barSwipeArmed=false,barFromNP=false;
 const barEl=document.querySelector(".bar");
 if(barEl){
  barEl.addEventListener("touchstart",e=>{
-  if(e.touches.length!==1)return;
+  if(e.touches.length!==1){barSwipeArmed=false;barFromNP=false;return}
   /* #seek lives inside the bar, so every drag along the progress bar also
      crossed this handler and skipped the track instead of seeking. wireSeek
      only stopPropagation()s pointerdown, which a touch gesture never fires. */
-  barSwipeArmed=!(e.target instanceof Element)||!e.target.closest("#seek,.track,#btrack,button,input,select,a,.dock,.sheet,[data-noswipe]");
+  barFromNP=e.target instanceof Element&&!!e.target.closest("#np-open");
+  barSwipeArmed=barFromNP||!(e.target instanceof Element)||!e.target.closest("#seek,.track,#btrack,button,input,select,a,.dock,.sheet,[data-noswipe]");
   barTouchStartX=e.touches[0].clientX;
   barTouchStartY=e.touches[0].clientY;
   barTouchStartTime=Date.now()}, {passive:true});
  barEl.addEventListener("touchend",e=>{
-  if(!barSwipeArmed){barSwipeArmed=true;return}
-  if(e.changedTouches.length!==1)return;
+  if(!barSwipeArmed){barFromNP=false;return}
+  barSwipeArmed=false;if(e.changedTouches.length!==1){barFromNP=false;return}
   const dx=e.changedTouches[0].clientX-barTouchStartX;
   const dy=e.changedTouches[0].clientY-barTouchStartY;
   const dt=Date.now()-barTouchStartTime;
+  if(barFromNP&&Math.hypot(dx,dy)>18)npGestureUntil=performance.now()+450;barFromNP=false;
   if(dt<650&&Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4){
    if(dx<0)next(true);
    else prev()}}, {passive:true});
+ barEl.addEventListener("touchcancel",()=>{barSwipeArmed=false;barFromNP=false},{passive:true});
 }
 
 /* Mobile touch gestures: pull down to close fullscreen player, horizontal swipe to skip */
@@ -6669,7 +6748,7 @@ function saveNow(){
 const unusableLocal=x=>String(x?.id||"").startsWith("loc_blob_")&&!x.path&&!x.blob;
 function restore(){try{
  const d=JSON.parse(localStorage.getItem("meowave")||"null");if(!d)return;
- if(d.lang)LANG=d.lang;
+ if(d.lang==="ru"||d.lang==="en")LANG=d.lang;
  if(d.theme)S.theme=d.theme;
  if(d.accent)S.accent=d.accent;
  /* Glow used to default to "medium"; the redesign is flat. Saves from before
@@ -7449,6 +7528,7 @@ function mergeLocal(added){
   if(!TRACKS.some(y=>String(y.id)===String(x.id)&&y.s==="local")){TRACKS.push(x);n++}
   if(x.path&&!LOCAL_PATHS.includes(x.path))LOCAL_PATHS.push(x.path)});
  window.MWOwnWave?.markLocalFiles(added);
+ for(const track of added)if(track.blob)window.MWLocalArt?.offer(track);
  renderLocalInfo();renderWaveHint();save();
  pulseLibraryActions();
  if(S.view==="library")renderLib();
@@ -13129,3 +13209,6 @@ if(TAURI){setTimeout(renderSpotify,800);setTimeout(accRefreshAll,1600)}
 /* Focus SearchHint mounts after the legacy page is ready. */
 initUIFont();
 document.getElementById("quests-back-btn")?.addEventListener("click",()=>go("profile"));
+// The packaged compatibility watchdog distinguishes a fully initialized
+// baseline script from a parse/runtime failure before its event handlers.
+window.MW_CLASSIC_READY=true;

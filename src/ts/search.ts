@@ -403,8 +403,7 @@ function onClick(e: MouseEvent): void {
   const mine = tg.closest<HTMLElement>("[data-s2pl]");
   if (mine) {
     const id = mine.dataset.s2pl ?? "";
-    go("library");
-    document.querySelector<HTMLElement>('#libtabs [data-tab="pl"]')?.click();
+    go("library","pl");
     plOpen = id;
     renderLib();
   }

@@ -102,6 +102,8 @@ jobs:
               exit 1
             fi
             node scripts/android-configure.mjs preview
+            node scripts/write-build-info.mjs preview
+            npm run web:build
             echo "APP_ID=app.meowave.preview" >> "$GITHUB_ENV"
             echo "APK_NAME=Meowave-Preview-arm64" >> "$GITHUB_ENV"
             echo "ARTIFACT=Meowave-Android-test-ephemeral-key" >> "$GITHUB_ENV"
@@ -157,6 +159,7 @@ jobs:
           rm -f "$work/manifest.txt"
           echo "package=$APP_ID" >> delivery/manifest.txt
           echo "commit=$GITHUB_SHA" >> delivery/manifest.txt
+          (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum) > delivery/frontend-SHA256SUMS
           (cd delivery && sha256sum "$APK_NAME.apk" | tee SHA256SUMS)
           ls -lh "$apk"
 
@@ -169,5 +172,6 @@ jobs:
             delivery/SHA256SUMS
             delivery/signature.txt
             delivery/manifest.txt
+            delivery/frontend-SHA256SUMS
           if-no-files-found: error
           compression-level: 0

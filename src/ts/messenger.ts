@@ -678,7 +678,7 @@ function msgrOpen(peer:string|null|undefined){
     start-up): reset now, or renderMessenger's reset would drop the peer. */
  if(MS.uid!==msMe())msReset();
  MS.open=peer;
- if(S.view!=="chats")go("chats");
+ if(S.view!=="chats"){if(window.MWCommunications)window.MWCommunications.open("chats");else go("chats");}
  else msOpenConv(peer)}
 
 /* ── conversation ── */

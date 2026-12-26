@@ -830,13 +830,39 @@ export function buildTier1Suite() {
 
   // ─── Messenger + E2EE wiring (round 7) ───────────────────────────────────
   const readSrc = rel => fs.readFileSync(path.join(PATHS.root, rel), "utf-8");
-  suite.test("F26-01: [Happy Path] Chats view, rail entry and unread badge exist; the old People › Chats tab is gone", () => {
+  suite.test("F26-01: [Happy Path] Chats view, More entry and unread badge exist; the old People › Chats tab is gone", () => {
     assert.ok(domHasElement(html, "#v-chats"), "#v-chats view must exist");
     assert.ok(domHasElement(html, "#msgr"), "#msgr root must exist");
     assert.match(html, /data-nav="chats"/);
     assert.ok(domHasElement(html, "#msg-badge"));
     assert.doesNotMatch(html, /data-ptab="chats"/, "the broken People › Chats tab must not come back");
-    assert.match(js, /extraTabs = \[[^\]]*"chats"/, "chats belongs to the extra rail group");
+    assert.ok(domHasElement(html, "#v-more"), "More host must exist");
+    // Focus has four primary destinations. Chats is reachable through More,
+    // whose selection remains active for secondary routes. The fallback rail
+    // retains the original entry/badge and uses that entry inside basic More.
+    const routes = readSrc("src/ts/focus/routes.ts");
+    assert.match(routes, /export const routes\s*=\s*\[\s*"home",\s*"search",\s*"library",\s*"more"\s*\]\s*as const/);
+    assert.match(routes, /export const secondaryRoutes\s*=\s*\[[^\]]*"chats"/);
+    assert.match(routes, /if\s*\(settingsOpen\s*\|\|\s*\(secondaryRoutes as readonly string\[\]\)\.includes\(route\)\)\s*return "more"/);
+    assert.match(readSrc("src/ts/focus/Navigation.tsx"), /routes\.map\(route\s*=>/);
+    const more = readSrc("src/ts/focus/MorePage.tsx");
+    assert.match(more, /route:\s*"chats"/, "More contains the chat destination");
+    assert.match(more, /data-focus-nav=\{item\.route\}/);
+    assert.match(more, /onClick=\{\(\)\s*=>\s*navigate\(item\.route\)\}/);
+    assert.match(readSrc("src/ts/focus/entry.tsx"), /<MorePage[^>]*navigate=\{navigate\}/);
+    // Communications is an overlay of the existing routes, not a second
+    // messenger. Verify the actual adapter, its legacy route fallback, and
+    // the controller that starts the original chat route.
+    const navigation = fnSrc(readSrc("src/ts/focus/store.ts"), "navigate");
+    assert.match(navigation, /if\s*\(window\.MWCommunications\s*&&\s*\[\s*"chats",\s*"people",\s*"rooms"\s*\]\.includes\(route\)\)/);
+    assert.match(navigation, /window\.MWCommunications\.open\(route\s*===\s*"people"\?"friends":route\s*===\s*"rooms"\?"rooms":"chats"\);\s*return;/);
+    assert.match(navigation, /\}\s*go\(route\);\s*\}/, "without a mounted overlay, More must still navigate to the original route");
+    assert.match(readSrc("src/ts/focus/entry.tsx"), /<Communications\s*\/>/);
+    assert.match(readSrc("src/ts/communications/Panel.tsx"), /window\.MWCommunications\s*=\s*s/);
+    const panelRoute = readSrc("src/ts/communications/controller.ts");
+    assert.match(panelRoute, /routeFor\(t:CommTab\):CommRoute\{return t==="friends"\|\|t==="requests"\?"people":t;\}/);
+    assert.match(panelRoute, /go\(route\);\s*emit\(\)/, "overlay must hydrate the original route");
+    assert.match(readSrc("src/ts/focus-fallback.ts"), /\.rail-group-extra button\[data-nav\]/, "basic More retains a usable Chats entry if React cannot mount");
   });
   suite.test("F26-02: [Happy Path] The encryption module is there before the messenger needs it; the messenger starts after app.js", () => {
     // src/ts/e2e.ts (was the classic e2e.js) waits for nothing: main.ts imports it, so window.MWE2E is set
@@ -1120,7 +1146,10 @@ export function buildTier1Suite() {
     const ef = fnSrc(js, "explainFailure");
     assert.match(ef, /navigator\.onLine===false&&tr\?\.s!=="local"&&!offId\(tr\)/);
     assert.match(ef, /await offBoot\(\)/, "files may be confirmed after the track started");
-    assert.match(fnSrc(js, "next"), /playOn\(c\.s\)&&offOk\(c\)\)nx=c/);
+    // Preserve both access/offline predicates, and require the newer Wave
+    // generation gate in the same queue-selection condition, not instead of
+    // either pre-existing safeguard.
+    assert.match(fnSrc(js, "next"), /playOn\(c\.s\)\s*&&\s*offOk\(c\)\s*&&\s*\(PLAYCTX\.key\s*!==\s*"wave"\s*\|\|\s*window\.MWOwnWave\?\.canAdvance\(c\)\s*!==\s*false\)\s*\)\s*nx=c/);
     assert.match(fnSrc(js, "prefetchNextSoon"), /\|\|offId\(nx\)\)return/);
   });
   suite.test("F31-04: [Edge Case] Earlier downloads are matched by the exact download name only", () => {

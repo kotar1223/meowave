@@ -3,11 +3,12 @@ Usage: python palette.py DIST CHROMIUM SCREENSHOTS
 Images are original synthetic test swatches; WAVs contain digital silence.
 Even the tainted-origin fixture is served from local Python bytes.
 """
-import base64,colorsys,json,re,statistics
+import base64,colorsys,json,re,statistics,os
 from collections import Counter
 from PIL import Image,ImageDraw
 from interface import *
-PULSE='#hero .mw-pulse-art'; TRIGGER='#pulse-wave-settings-button'; DIALOG='#pulse-wave-settings'; RANGE='#pulse-glow'
+STYLE='lines' if os.environ.get('MEOWAVE_TEST_PULSE_STYLE')=='lines' else 'impulse'
+PULSE='#hero .mw-pulse-art'; TRIGGER='#wave-look-open'; DIALOG='#pulse-wave-settings'; RANGE='#pulse-glow'
 COVER_A=[(230,40,50),(35,205,80),(35,90,235),(235,165,25)]
 COVER_B=[(170,30,225),(18,190,195),(235,85,22),(150,210,35)]
 GRAY=[(50,50,50),(95,95,95),(145,145,145),(210,210,210)]
@@ -34,26 +35,11 @@ def diag(p):
     return p.locator(PULSE).evaluate("""e=>({status:e.dataset.paletteStatus,count:Number(e.dataset.paletteCount),mode:e.dataset.colorMode,
       glow:e.dataset.glow,raw:e.dataset.palette||'',cssGlow:getComputedStyle(e).getPropertyValue('--pulse-glow').trim()})""")
 def open_dialog(p,mobile,keyboard=False):
-    tr=p.locator(TRIGGER)
-    tr.wait_for(state='visible')
-    b=tr.bounding_box()
-    if mobile:assert b['height']>=43.5 and b['width']>=43.5,b
-    assert (tr.get_attribute('aria-label') or tr.get_attribute('title') or tr.text_content().strip()),'Wave settings has no accessible name'
-    if keyboard:
-        tr.focus();p.keyboard.press('Enter')
-    elif mobile:tr.tap()
-    else:tr.click()
-    p.locator(DIALOG).wait_for(state='visible')
-    assert tr.get_attribute('aria-expanded')=='true'
+    wave_appearance_open(p,mobile,keyboard)
     assert p.locator(DIALOG).get_attribute('role')=='dialog'
-    assert (p.locator(DIALOG).get_attribute('aria-label') or p.locator(DIALOG).get_attribute('aria-labelledby'))
+    assert p.locator(DIALOG).get_attribute('aria-label') or p.locator(DIALOG).get_attribute('aria-labelledby')
 def close_dialog(p,keyboard=True):
-    tr=p.locator(TRIGGER)
-    if keyboard:p.keyboard.press('Escape')
-    else:tr.click()
-    p.locator(DIALOG).wait_for(state='hidden')
-    assert tr.get_attribute('aria-expanded')=='false'
-    if keyboard:assert tr.evaluate("e=>document.activeElement===e"),'closing Wave settings lost keyboard focus'
+    wave_appearance_close(p,keyboard)
 def choose(p,mode,mobile,keyboard=False,leave_open=False):
     if not visible(p,DIALOG):open_dialog(p,mobile,keyboard)
     b=p.locator(color_selector(mode));b.wait_for(state='visible')
@@ -131,6 +117,7 @@ def current_accent(p):
     return p.evaluate("()=>[document.documentElement.dataset.accent,getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),document.documentElement.dataset.theme]")
 def import_original(p):
     p.locator('[data-nav=library]').click()
+    p.locator('#libtabs [data-tab=loc]').click()
     with p.expect_file_chooser() as picker:p.locator('#pulse-add-files').click()
     picker.value.set_files(FILES)
     if p.locator('#libtabs [data-tab=loc]').get_attribute('aria-selected')!='true':
@@ -150,6 +137,7 @@ def run(browser,mobile):
     opts=dict(viewport={'width':w,'height':h},device_scale_factor=1,reduced_motion='reduce',service_workers='block',locale='ru-RU')
     if mobile:opts.update(is_mobile=True,has_touch=True,user_agent=UA)
     ctx=browser.new_context(**opts)
+    if STYLE=='lines':ctx.add_init_script("try{localStorage.setItem('mw.pulse.style','lines')}catch{}")
     attempted=Counter()
     def offline(r):
         if r.request.url==TAINT_URL:
@@ -178,6 +166,7 @@ def run(browser,mobile):
         for s in range(5):p.locator('#obnext').click()
         p.wait_for_function("document.querySelector('#ob').hidden")
         mode_wait(p,'white',{'white'})
+        assert p.locator(PULSE).get_attribute('data-variant')==STYLE
         assert_neutral(p,'default white')
         # The approved Focus design puts customization in Settings too.
         # If the integration exposes this route, it must open the real

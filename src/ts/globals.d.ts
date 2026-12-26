@@ -366,7 +366,8 @@ declare function row(tr: MwTrack, extra?: string, removable?: boolean, rmPid?: s
 declare function xlistSet(key: string, name: string, tracks: MwTrack[]): void;
 declare function listFor(key: string): MwTrack[] | null;
 declare function setTrack(tr: MwTrack, play?: boolean, openFull?: boolean, ctx?: string, keepQueue?: boolean, isBack?: boolean): Promise<void>;
-declare function go(view: string): void;
+declare function go(view: string, libraryTab?: string): void;
+declare function showLibTab(tab: string): void;
 declare function search(query: string, silent?: boolean): Promise<unknown>;
 declare function artistList(): MwArtist[];
 declare let sb: MwSupabase | null;

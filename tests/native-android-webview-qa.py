@@ -1,0 +1,451 @@
+"""Offline native Android QA for the isolated x86_64 DEBUG app only.
+
+Uses the actual installed Tauri Android WebView, actual native file chooser,
+actual UI events and Android screenshots. Inputs are generated silent/diagnostic
+PCM and original four-color artwork, never fetched music. No account login.
+This is not a physical Samsung device test or a test of the arm64 preview APK.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import math
+import os
+import re
+import struct
+import subprocess
+import tempfile
+import time
+import urllib.request
+import wave
+import xml.etree.ElementTree as ET
+import zlib
+from pathlib import Path
+
+import websocket
+
+P = argparse.ArgumentParser()
+P.add_argument('--app-id', required=True)
+P.add_argument('--dist', required=True, type=Path)
+P.add_argument('--out', required=True, type=Path)
+ARGS = P.parse_args()
+APP = ARGS.app_id
+OUT = ARGS.out
+DIST = ARGS.dist.resolve()
+assert APP == 'app.meowave.nativeqa', 'Refuse to test any other installed package'
+assert DIST.is_dir()
+OUT.mkdir(parents=True, exist_ok=True)
+PORT = 9229
+os.environ['NO_PROXY'] = '127.0.0.1,localhost'
+os.environ['no_proxy'] = '127.0.0.1,localhost'
+LOCAL_HTTP=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+report = {'app_id': APP, 'abi': 'x86_64', 'test_kind': 'actual native debug WebView on offline Android emulator', 'checks': [], 'cdp_input': {'touch_taps': 0, 'mouse_taps': 0}}
+
+
+def adb(*args, binary=False, check=True, timeout=30):
+    p = subprocess.run(['adb', *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       check=check, timeout=timeout)
+    return p.stdout if binary else p.stdout.decode('utf-8', 'replace').strip()
+
+
+def verify(name, **details):
+    report['checks'].append({'name': name, 'pass': True, **details})
+    print('PASS', name, json.dumps(details, ensure_ascii=False), flush=True)
+
+
+def screenshot(name):
+    (OUT / (name + '.png')).write_bytes(adb('exec-out', 'screencap', '-p', binary=True))
+
+
+def wait_for(fn, label, timeout=25):
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            if fn():
+                return
+        except (RuntimeError, ValueError, OSError, websocket.WebSocketException, subprocess.SubprocessError) as e:
+            last = str(e)[:160]
+        time.sleep(.25)
+    raise AssertionError(f'Timeout: {label}' + (f' ({last})' if last else ''))
+
+
+class CDP:
+    def __init__(self, url):
+        self.ws = websocket.create_connection(url, timeout=8, suppress_origin=True)
+        self.seq = 0
+        self.exceptions = []
+        self.log_errors = 0
+        self.call('Runtime.enable')
+        self.call('Page.enable')
+        try:
+            self.call('Log.enable')
+        except RuntimeError:
+            pass
+
+    def call(self, method, params=None):
+        self.seq += 1
+        ident = self.seq
+        self.ws.send(json.dumps({'id': ident, 'method': method, 'params': params or {}}))
+        while True:
+            msg = json.loads(self.ws.recv())
+            if msg.get('id') == ident:
+                if 'error' in msg:
+                    raise RuntimeError(f'{method}: {msg["error"].get("message", "CDP error")}')
+                return msg.get('result', {})
+            if msg.get('method') == 'Runtime.exceptionThrown':
+                detail = msg.get('params', {}).get('exceptionDetails', {})
+                # Record error category + local filename, not a private stack,
+                # account record, URI query, or payload.
+                url = str(detail.get('url', '')).split('?', 1)[0].split('#', 1)[0]
+                filename = url.rsplit('/', 1)[-1]
+                ex = detail.get('exception', {})
+                self.exceptions.append({'category': str(ex.get('className', detail.get('text','exception')))[:80],
+                                        'file': filename[:80], 'line': detail.get('lineNumber', -1)})
+            if msg.get('method') == 'Log.entryAdded' and msg.get('params', {}).get('entry', {}).get('level') == 'error':
+                self.log_errors += 1
+
+    def eval(self, expression):
+        result = self.call('Runtime.evaluate', {'expression': expression, 'returnByValue': True, 'awaitPromise': True, 'allowUnsafeEvalBlockedByCSP': True})
+        if 'exceptionDetails' in result:
+            detail = result['exceptionDetails']
+            raise RuntimeError('Runtime.evaluate: ' + detail.get('text', 'evaluation error'))
+        return result.get('result', {}).get('value')
+
+    def wait(self, expression, timeout=25):
+        wait_for(lambda: self.eval(f'Boolean({expression})'), expression[:160], timeout)
+
+    def tap(self, selector):
+        # Dispatch an actual page input event in the real Android WebView.
+        sel = json.dumps(selector)
+        self.eval(f'''(()=>{{const n=[...document.querySelectorAll({sel})].find(e=>e.getClientRects().length&&!e.disabled);if(n)n.scrollIntoView({{block:'nearest',inline:'nearest'}});return !!n}})()''')
+        point = None
+        def find():
+            nonlocal point
+            point = self.eval(f'''(()=>{{const n=[...document.querySelectorAll({sel})].find(e=>e.getClientRects().length&&!e.disabled);if(!n)return null;const r=n.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);const control=n.closest('button,a,[role=button]')||n;return r.width>0&&r.height>0&&hit&&(n.contains(hit)||control.contains(hit))?[x,y]:null}})()''')
+            return point is not None
+        wait_for(find, 'visible real target ' + selector, 12)
+        x,y = point
+        try:
+            self.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+            self.call('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+            report['cdp_input']['touch_taps'] += 1
+        except RuntimeError:
+            # Older WebViews may not implement touch dispatch; a mouse
+            # press/release still goes through actual DOM event handlers.
+            self.call('Input.dispatchMouseEvent', {'type':'mousePressed','button':'left','clickCount':1,'x':x,'y':y})
+            self.call('Input.dispatchMouseEvent', {'type':'mouseReleased','button':'left','clickCount':1,'x':x,'y':y})
+            report['cdp_input']['mouse_taps'] += 1
+
+    def close(self):
+        self.ws.close()
+
+
+def assert_offline():
+    assert adb('shell','settings','get','global','airplane_mode_on') == '1', 'QA must stay in airplane mode'
+    # No external test requests are used. Assert emulator Wi-Fi and cellular
+    # remain disabled before app launch; no account/provider login in this test.
+    wifi = adb('shell','settings','get','global','wifi_on')
+    mobile = adb('shell','settings','get','global','mobile_data')
+    assert wifi not in ('1','2') and mobile != '1', f'Emulator not offline (wifi={wifi}, data={mobile})'
+
+
+def attach():
+    adb('forward','--remove',f'tcp:{PORT}',check=False)
+    candidate = None
+    def find():
+        nonlocal candidate
+        pids = adb('shell','pidof',APP,check=False).split()
+        for pid in pids:
+            # Some Android versions restrict /proc/net/unix. Try the debug
+            # socket name belonging to our exact QA package's own PID.
+            pattern = f'webview_devtools_remote_{pid}'
+            adb('forward',f'tcp:{PORT}',f'localabstract:{pattern}')
+            urls = (f'http://127.0.0.1:{PORT}/json/list', f'http://127.0.0.1:{PORT}/json')
+            for endpoint in urls:
+                try:
+                    with LOCAL_HTTP.open(endpoint, timeout=3) as resp:
+                        targets=json.load(resp)
+                    candidate=next((x for x in targets if x.get('type')=='page' and x.get('webSocketDebuggerUrl') and ('tauri.localhost' in str(x.get('url','')) or str(x.get('url','')).startswith('tauri://localhost'))),None)
+                    if candidate:return True
+                except (OSError,ValueError):
+                    pass
+        return False
+    wait_for(find,'debug-only native Tauri WebView DevTools socket and app page',45)
+    url=candidate['webSocketDebuggerUrl']
+    url=re.sub(r'^ws://[^/]+',f'ws://127.0.0.1:{PORT}',url)
+    return CDP(url)
+
+
+def launch():
+    assert_offline()
+    resolved=adb('shell','cmd','package','resolve-activity','--brief',APP)
+    activity=next((line for line in reversed(resolved.splitlines()) if line.startswith(APP+'/')),None)
+    assert activity, 'No launcher activity for QA package'
+    adb('shell','am','start','-n',activity)
+    return attach()
+
+
+def produce_fixtures(folder):
+    # Original diagnostic tone (no song) with alternating low-frequency energy.
+    rate=22050; seconds=120
+    signal=folder/'diagnostic.wav'
+    with wave.open(str(signal),'wb') as w:
+        w.setparams((1,2,rate,0,'NONE','not compressed'))
+        pcm=bytearray()
+        for i in range(rate*seconds):
+            t=i/rate; burst=((t%0.75)<0.20)
+            env=.50 if burst else .015
+            y=env*(.8*math.sin(2*math.pi*85*t)+.18*math.sin(2*math.pi*230*t))
+            pcm+=struct.pack('<h',int(30000*y))
+        w.writeframes(pcm)
+    # Original four-color raster, safe and small, without any real cover.
+    w=h=96; colors=[(220,64,62),(42,181,125),(57,108,235),(229,169,56)]
+    raw=bytearray()
+    for y in range(h):
+        raw.append(0)
+        for x in range(w):raw.extend(colors[2*(y>=h//2)+(x>=w//2)])
+    def chunk(t,x):return struct.pack('>I',len(x))+t+x+struct.pack('>I',zlib.crc32(t+x)&0xffffffff)
+    cover=folder/'cover.png'
+    cover.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))
+    mp3=folder/'Meowave QA - Prism.mp3'
+    subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(signal),'-i',str(cover),'-map','0:a','-map','1:v','-c:a','libmp3lame','-b:a','48k','-c:v','png','-id3v2_version','3','-metadata:s:v','title=Album cover','-metadata:s:v','comment=Cover (front)','-disposition:v','attached_pic',str(mp3)],check=True,timeout=60)
+    quiet=folder/'Meowave QA - Silence.wav'
+    with wave.open(str(quiet),'wb') as w:
+        w.setparams((1,2,8000,0,'NONE','not compressed'));w.writeframes(bytes(8000*2*120))
+    return [mp3,quiet]
+
+
+def device_fixture(path):
+    dest='/sdcard/Download/'+path.name
+    adb('shell','mkdir','-p','/sdcard/Download')
+    adb('push',path,dest,timeout=30)
+    adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+dest,check=False)
+    return dest
+
+
+def dump_ui():
+    adb('shell','uiautomator','dump','/sdcard/meowave-nativeqa-ui.xml',check=False,timeout=15)
+    xml=adb('shell','cat','/sdcard/meowave-nativeqa-ui.xml',check=False)
+    return ET.fromstring(xml).iter('node')
+
+
+def tap_node(n):
+    a=re.findall(r'\d+',n.attrib.get('bounds',''))
+    if len(a)!=4:return False
+    l,t,r,b=map(int,a)
+    if r<=l or b<=t:return False
+    adb('shell','input','tap',(l+r)//2,(t+b)//2)
+    return True
+
+
+def choose_file(c,path,count):
+    # Actual Android DocumentsUI picker; do not inject File objects/URLs.
+    c.tap('#pulse-add-files')
+    end=time.monotonic()+50; picked=False; attempts=0
+    stem=path.stem.lower();name=path.name.lower()
+    while time.monotonic()<end:
+        try:
+            if c.eval(f"TRACKS.filter(x=>x.s==='local').length >= {count}"):
+                return
+        except (RuntimeError,websocket.WebSocketException):pass
+        try:
+            nodes=list(dump_ui())
+        except (ET.ParseError,subprocess.SubprocessError):
+            time.sleep(.5);continue
+        labels=lambda n: (n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).lower()
+        # Actual test file by its unique generated basename, not another file.
+        if not picked:
+            n=next((n for n in nodes if name in labels(n) or stem in labels(n)),None)
+            if n is not None and tap_node(n):picked=True;time.sleep(.5);continue
+        if picked:
+            confirm=next((n for n in nodes if labels(n).strip() in ('open','select','add','открыть','выбрать','добавить') and n.attrib.get('enabled')=='true'),None)
+            if confirm is not None and tap_node(confirm):time.sleep(.5);continue
+        else:
+            downloads=next((n for n in nodes if labels(n).strip() in ('downloads','download','загрузки','скачанные файлы')),None)
+            if downloads is not None and tap_node(downloads):time.sleep(.5);continue
+            drawer=next((n for n in nodes if any(x in labels(n) for x in ('show roots','open navigation drawer','show navigation','показать корневые','открыть панель навигации'))),None)
+            if drawer is not None and attempts<3 and tap_node(drawer):attempts+=1;time.sleep(.5);continue
+        time.sleep(.6)
+    screenshot('picker-failure')
+    raise AssertionError('Native DocumentsUI could not select the generated fixture; no programmatic File fallback used')
+
+
+def inspect_viewport(c):
+    info=c.eval("""(()=>({mobile:document.documentElement.dataset.mobile,orient:document.documentElement.dataset.orient,
+      view:document.documentElement.dataset.view,innerWidth,innerHeight,dpr:devicePixelRatio,
+      scrollWidth:document.documentElement.scrollWidth,legacy:!!window.MW_LEGACY_READY,
+      react:document.documentElement.dataset.focusReady,fallback:document.documentElement.dataset.focusFallback,
+      native:!!(window.__TAURI__||window.__TAURI_INTERNALS__),
+      reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,
+      memory:navigator.deviceMemory??null,cores:navigator.hardwareConcurrency??null,
+      css:{has:CSS.supports('selector(:has(*))'),dvh:CSS.supports('height: 100dvh'),colorMix:CSS.supports('color: color-mix(in srgb, white 50%, black)')}
+    }))()""")
+    assert info['native'] and info['mobile']=='android' and info['legacy'] and info['react']=='true',info
+    assert 260<=info['innerWidth']<=650 and info['scrollWidth']<=info['innerWidth']+1,info
+    return info
+
+
+def ready(c):
+    c.wait("window.MW_LEGACY_READY && document.documentElement.dataset.focusReady==='true'",35)
+    for _ in range(7):
+        if c.eval("!document.getElementById('ob')||document.getElementById('ob').hidden"):break
+        c.tap('#obnext');time.sleep(.15)
+    c.wait("!document.getElementById('ob')||document.getElementById('ob').hidden",12)
+
+
+def verify_runtime_asset(c,rel):
+    # Read only same-origin packaged UI files whose exact name is present in
+    # the candidate dist tree. No remote URL and no media provider access.
+    expected=(DIST/rel).read_bytes()
+    result=c.eval(f'''(async()=>{{const u=new URL({json.dumps('./'+rel)},location.href);if(u.origin!==location.origin)throw Error('not packaged origin');const r=await fetch(u,{{cache:'no-store'}});if(!r.ok)throw Error('asset status '+r.status);const bytes=new Uint8Array(await r.arrayBuffer());let text='';for(let i=0;i<bytes.length;i+=16000)text+=String.fromCharCode(...bytes.slice(i,i+16000));return btoa(text)}})()''')
+    actual=base64.b64decode(result,validate=True)
+    assert hashlib.sha256(actual).digest()==hashlib.sha256(expected).digest(),f'Packaged runtime asset differs: {rel}'
+
+
+c=None
+try:
+    assert_offline()
+    with tempfile.TemporaryDirectory(prefix='meowave-nativeqa-') as tmp:
+        paths=produce_fixtures(Path(tmp))
+        for p in paths:device_fixture(p)
+        c=launch();ready(c)
+        verify('actual native React initialization and viewport',**inspect_viewport(c));screenshot('01-wave-fresh')
+        # DevTools attaches after the initial activity launch. Reload once
+        # while attached to also observe startup exceptions in the real WebView.
+        c.call('Page.reload',{'ignoreCache':False});ready(c)
+        verify('observed actual WebView reload boot',**inspect_viewport(c))
+        # Verify a representative set of actual packaged resources as the
+        # WebView resolves them; embedded ELF verification is a separate step.
+        rels=[x for x in ['build-info.js','app.js','boot.js','ready.js','app.css','pulse-art.css','focus-mobile-next.css','focus-mobile-compat.css','pulse-mobile-motion.css'] if (DIST/x).is_file()]
+        rels += [str(x.relative_to(DIST)) for x in sorted((DIST/'bundle').glob('*.js'))]
+        for rel in rels:verify_runtime_asset(c,rel)
+        verify('actual WebView packaged JS/CSS SHA256',files=len(rels))
+        c.wait("window.MWBuildInfo?.kind==='native-qa'&&window.MWBuildInfo?.packageId==='app.meowave.nativeqa'")
+        short=c.eval("window.MWBuildInfo.commit.slice(0,8)")
+        assert re.fullmatch(r'[0-9a-f]{8}',short) and (not os.environ.get('GITHUB_SHA') or os.environ['GITHUB_SHA'].startswith(short))
+        c.wait("document.querySelector('.mw-pulse-art')?.dataset.motion==='on'||matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.hasAttribute('data-lite')",12)
+        idle=c.eval("""(()=>{const e=document.querySelector('.mw-pulse-art');return{motion:e?.dataset.motion,reason:e?.dataset.motionReason,energy:e?.dataset.energy,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,lite:document.documentElement.hasAttribute('data-lite')}})()""")
+        assert float(idle['energy'])==0,'Idle waveform must not simulate an audio beat'
+        if not idle['reduce'] and not idle['lite']:
+            assert idle['motion']=='on',idle
+            # Sample actual idle decorative stroke, including weak-budget
+            # mode. It is not labelled or treated as audio response.
+            samples=[]
+            for _ in range(7):
+                samples.append(float(c.eval("getComputedStyle(document.querySelector('.mw-pulse-drift-1')).opacity")));time.sleep(.45)
+            assert max(samples)-min(samples)>.025,('Idle Wave appears static',samples,idle)
+            idle['decorative_opacity_delta']=round(max(samples)-min(samples),4)
+        verify('honest idle decorative shimmer and zero fake beat',**idle)
+        c.tap('#nav-more-btn');c.tap('#v-more [data-focus-nav=settings]');c.wait("document.querySelector('#setov')?.dataset.open==='true'")
+        c.tap('#settabs [data-stab=about]')
+        c.wait(f"document.getElementById('appver')?.textContent.includes({json.dumps(short)})&&document.getElementById('upd-btn')?.disabled",15)
+        assert c.eval("!/(up to date|latest version|актуальная версия|последняя версия)/i.test(document.getElementById('upd-state')?.textContent||'')")
+        verify('native QA commit identity and explicitly manual mobile updates',commit=short);screenshot('01b-about-preview-identity')
+        c.tap('#setov-close');c.wait("document.querySelector('#setov')?.dataset.open==='false'")
+        c.tap('[data-nav=library]')
+        order=c.eval("Array.from(document.querySelectorAll('#libtabs [data-tab]')).map(x=>x.dataset.tab)")
+        selected=c.eval("document.querySelector('#libtabs [aria-selected=true]')?.dataset.tab")
+        assert order[0] in ('fav','pl') and selected in ('fav','pl'),(order,selected)
+        verify('fresh Media puts Favorites/Playlists before Files',order=order,selected=selected);screenshot('02-media-fresh')
+        c.tap('#libtabs [data-tab=loc]')
+        for i,p in enumerate(paths):choose_file(c,p,i+1)
+        c.wait("TRACKS.filter(x=>x.s==='local').length===2",15)
+        c.wait("TRACKS.some(t=>t.s==='local'&&t.t==='Prism'&&window.MWLocalArt?.get(t)?.startsWith('blob:'))",20)
+        tid=c.eval("String(TRACKS.find(t=>t.s==='local'&&t.t==='Prism').id)")
+        c.tap(f'#libbody .row[data-track="{tid}"]')
+        c.wait("S.current?.t==='Prism' && S.playing && !A.audio?.paused && A.audio.currentTime>.15",20)
+        verify('actual native file picker, tagged artwork, local audio playback');screenshot('03-media-playing')
+        # User reported the mini cover/title affordance as unclear on a phone.
+        c.tap('#np .art');c.wait("document.getElementById('fp')?.dataset.open==='true'");screenshot('03b-full-player-cover-tap')
+        assert c.eval("S.playing&&S.current?.t==='Prism'")
+        c.tap('#fpclose');c.wait("document.getElementById('fp')?.dataset.open==='false'")
+        c.tap('#np .meta b');c.wait("document.getElementById('fp')?.dataset.open==='true'")
+        c.tap('#fpclose');c.wait("document.getElementById('fp')?.dataset.open==='false'")
+        verify('actual mini player cover and title open full player without changing playback')
+        c.eval("document.getElementById('np-open').focus({preventScroll:true})")
+        for kind in ['rawKeyDown','keyUp']:c.call('Input.dispatchKeyEvent',{'type':kind,'key':'Enter','code':'Enter','windowsVirtualKeyCode':13})
+        c.wait("document.getElementById('fp')?.dataset.open==='true'&&document.activeElement?.id==='fpclose'",10)
+        for kind in ['rawKeyDown','keyUp']:c.call('Input.dispatchKeyEvent',{'type':kind,'key':'Enter','code':'Enter','windowsVirtualKeyCode':13})
+        c.wait("document.getElementById('fp')?.dataset.open==='false'&&document.activeElement?.id==='np-open'",10)
+        verify('actual WebView keyboard open and close focus restoration')
+        c.tap('[data-nav=search]')
+        scope=c.eval("""(()=>{const e=document.getElementById('s-scope'),b=e?.querySelector('button');if(!e||!b||e.hidden)return{visible:false};e.scrollLeft=0;const r=e.getBoundingClientRect(),x=b.getBoundingClientRect();return{visible:true,left:x.left-r.left,width:x.width,pressed:e.querySelectorAll('[aria-pressed=true]').length}})()""")
+        if scope['visible']:assert scope['left']>=-1 and scope['width']>=30 and scope['pressed']==1,scope
+        c.tap('#q');c.call('Input.insertText',{'text':'Prism'})
+        c.wait("document.getElementById('sres')?.textContent.includes('Prism')",15)
+        assert c.eval("document.documentElement.dataset.orient==='port'")
+        verify('real local Search and unclipped scope when available',**scope);screenshot('03c-native-search')
+        adb('shell','input','keyevent','4',check=False)
+        c.tap('[data-nav=home]');c.tap('#wv-tune');c.wait("document.querySelector('#wvs')?.dataset.open==='true'")
+        c.tap('#wave-look-open');c.wait("!document.querySelector('#pulse-wave-settings-overlay')?.hidden")
+        c.tap('[data-pulse-color=artwork]')
+        c.tap('[data-pulse-style=lines]')
+        c.wait("document.querySelector('.mw-pulse-art')?.dataset.variant==='lines' && document.querySelector('.mw-pulse-art')?.dataset.colorMode==='artwork'",12)
+        # Read actual cover-derived values, not invented colors.
+        c.wait("+(document.querySelector('.mw-pulse-art')?.dataset.paletteCount||0)>=2",10)
+        screenshot('04-nested-wave-settings');c.tap('.pulse-look-done');c.tap('#wvs-x')
+        c.wait("document.querySelector('#wvs')?.dataset.open==='false'")
+        c.wait("document.querySelector('.mw-pulse-art')?.dataset.motion==='on'||matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.hasAttribute('data-lite')",10)
+        motion=c.eval("""(()=>{const e=document.querySelector('.mw-pulse-art');return{motion:e?.dataset.motion,analysis:e?.dataset.analysis,meter:e?.dataset.meterSource,colors:e?.dataset.paletteCount,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,lite:document.documentElement.hasAttribute('data-lite')}})()""")
+        assert motion['motion']=='on' or motion['reduce'] or motion['lite'],motion
+        if not motion['reduce'] and not motion['lite']:
+            # The known diagnostic signal has alternating bass energy, so
+            # this tests actual playback meter rather than fake beats.
+            c.wait("+(document.querySelector('.mw-pulse-art')?.dataset.energy||0)>.05",10)
+        verify('actual local cover palette and allowed motion/meter',**motion);screenshot('05-native-lines-artwork')
+        c.tap('#wv-tune');c.tap('[data-wvk=mode][data-wvv=service]')
+        c.wait("document.querySelector('#wvs-go')?.disabled&&document.querySelector('#wave-runtime-status')?.textContent.trim().length>0")
+        assert c.eval("S.current?.s==='local'")
+        verify('Service Wave honestly unavailable, no silent fallback');screenshot('06-service-unavailable')
+        c.tap('[data-wvk=mode][data-wvv=meowave]');c.tap('#wvs-go')
+        c.wait("PLAYCTX.key==='wave'&&S.playing&&S.current?.s==='local'",15)
+        verify('actual local Meowave Wave startup');screenshot('07-own-wave')
+        c.tap('#nav-more-btn');c.tap('#focus-more-chats');c.wait("document.querySelector('#v-chats')?.dataset.commPanel==='true'",15)
+        assert c.eval("S.playing && S.current?.s==='local'")
+        verify('actual guest compact communications while local audio continues');screenshot('08-communication-guest')
+        if c.eval("!!document.querySelector('#msgr-set')?.getClientRects().length"):
+            c.tap('#msgr-set');c.wait("!!document.querySelector('.cs-dlg[role=dialog]')")
+            pos=c.eval("""(()=>{const e=document.querySelector('.cs-dlg [data-preview]');if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{y:r.y, bottom:r.bottom,height:r.height,hit:!!hit&&e.contains(hit),vh:innerHeight}})()""")
+            assert pos and pos['y']>=-1 and pos['bottom']<=pos['vh']+1 and pos['hit'],pos
+            screenshot('08b-chat-privacy-footer');adb('shell','input','keyevent','4');c.wait("!document.querySelector('.cs-dlg[role=dialog]')?.getClientRects().length")
+            verify('actual mobile chat privacy scroll/footer and native Back')
+        else:verify('guest chat privacy unavailable without account (not simulated)')
+        c.tap('#comm-close')
+        c.tap('[data-nav=library]');c.tap('#libtabs [data-tab=pl]')
+        c.wait("document.querySelector('#libtabs [data-tab=pl]')?.getAttribute('aria-selected')==='true'")
+        # Stop/reopen; picker Blob media intentionally do not survive restart.
+        report['uncaught_before_restart']=c.exceptions[:50]
+        assert not c.exceptions,c.exceptions
+        # App-PID-only native JS logcat count (never persist raw messages,
+        # which may contain paths or app details). Test account is absent.
+        pid=adb('shell','pidof',APP).split()[0]
+        logs=adb('logcat','-d','--pid='+pid,'-v','brief',check=False)
+        report['native_logcat_uncaught_count']=sum('uncaught' in line.lower() and ('chromium' in line.lower() or 'console' in line.lower()) for line in logs.splitlines())
+        c.close();c=None;adb('shell','am','force-stop',APP);c=launch();ready(c)
+        c.tap('[data-nav=library]')
+        c.wait("document.querySelector('#libtabs [data-tab=pl]')?.getAttribute('aria-selected')==='true'",10)
+        verify('explicit Media tab persisted across process restart');screenshot('09-native-restart')
+        adb('shell','wm','size','720x1280');adb('shell','wm','density','360');time.sleep(2)
+        try:c.wait('innerWidth<=340',10)
+        except (RuntimeError,AssertionError,websocket.WebSocketException):
+            c.close();c=attach();ready(c);c.wait('innerWidth<=340',10)
+        info=inspect_viewport(c)
+        assert info['innerWidth']<=340,info
+        verify('actual 320dp-ish emulator viewport has no horizontal clipping',**info);screenshot('10-native-small')
+        # Check exceptions observed after actual CDP attach. Initial native
+        # launch and runtime/UI assertions are separate from this count.
+        assert not c.exceptions, c.exceptions
+        report['result']='pass';report['runtime_log_errors']=c.log_errors
+except Exception as e:
+    report['result']='failed';report['failure']=str(e)[:300]
+    try:screenshot('failure')
+    except Exception:pass
+    raise
+finally:
+    if c:
+        report['uncaught_exceptions']=c.exceptions[:50];report['runtime_log_errors']=c.log_errors
+        try:c.close()
+        except Exception:pass
+    (OUT/'native-webview-report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
+    adb('forward','--remove',f'tcp:{PORT}',check=False)

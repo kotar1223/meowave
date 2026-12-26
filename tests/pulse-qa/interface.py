@@ -74,6 +74,42 @@ def more(p,view):
         if p.locator('#nav-more-btn').is_visible() and p.locator('.rail').get_attribute('data-stage')!='extra':
             p.locator('#nav-more-btn').click()
         target.click()
+def wave_appearance_open(p,mobile=False,keyboard=False):
+    # R5 has one visible Regulation entry, then the nested appearance dialog.
+    parent=p.locator('#wv-tune')
+    if not visible(p,'#wave-look-open'):
+        parent.wait_for(state='visible');b=parent.bounding_box()
+        assert b and b['height']>=40 and b['width']>=40,b
+        if keyboard:parent.focus();p.keyboard.press('Enter')
+        elif mobile:parent.tap()
+        else:parent.click()
+        p.locator('#wvs[data-open=true]').wait_for(state='visible')
+    tr=p.locator('#wave-look-open');tr.scroll_into_view_if_needed();tr.wait_for(state='visible')
+    b=tr.bounding_box()
+    if mobile:assert b and b['height']>=43.5 and b['width']>=43.5,b
+    assert tr.get_attribute('aria-label') or tr.get_attribute('title') or tr.text_content().strip()
+    if keyboard:tr.focus();p.keyboard.press('Enter')
+    elif mobile:tr.tap()
+    else:tr.click()
+    p.locator('#pulse-wave-settings').wait_for(state='visible')
+    assert tr.get_attribute('aria-expanded')=='true'
+    return tr
+def wave_appearance_close(p,keyboard=True):
+    tr=p.locator('#wave-look-open')
+    if keyboard:p.keyboard.press('Escape')
+    else:p.locator('.pulse-look-done').click()
+    p.locator('#pulse-wave-settings').wait_for(state='hidden')
+    assert tr.get_attribute('aria-expanded')=='false'
+    assert p.locator('#wvs').get_attribute('data-open')=='true'
+    if keyboard:assert tr.evaluate('e=>document.activeElement===e'),'nested appearance lost return focus'
+    if keyboard:p.keyboard.press('Escape')
+    else:p.locator('#wvs-x').click()
+    p.locator('#wvs').wait_for(state='hidden')
+    assert p.locator('#wv-tune').get_attribute('aria-expanded')=='false'
+    if keyboard:assert p.locator('#wv-tune').evaluate('e=>document.activeElement===e'),'Regulation lost return focus'
+
+def home_top(p):
+    if p.locator('.pulse-home-scroll').count():p.locator('.pulse-home-scroll').evaluate('e=>e.scrollTop=0')
 def name(p,node):
     return node.get_attribute('aria-label') or node.get_attribute('title') or node.text_content().strip()
 def ratio(p,selector):
@@ -100,12 +136,11 @@ def swipe(p,x1,y1,x2,y2):
     session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});session.detach()
 def import_files(p,mobile):
     p.locator('[data-nav=library]').click()
-    if visible(p,'#pulse-add-files'):
-        button=check_rect(p,'#pulse-add-files',44,40)
-    else:
-        assert not mobile,'no Pulse add-file CTA in mobile Media'
+    # Files is no longer the default or dominant Media tab. Explicitly open
+    # the real Files tab for this import regression; do not mock visibility.
+    if p.locator('#libtabs [data-tab=loc]').get_attribute('aria-selected')!='true':
         p.locator('#libtabs [data-tab=loc]').click()
-        button=p.locator('#loc-add')
+    button=check_rect(p,'#pulse-add-files',44,40)
     with p.expect_file_chooser() as picker:
         button.focus();p.keyboard.press('Enter')
     picker.value.set_files(FILES)
@@ -113,7 +148,13 @@ def import_files(p,mobile):
     p.wait_for_function("document.querySelectorAll('#libbody .row').length === "+str(len(TITLES)))
     overflow(p)
 def open_player(p,mobile):
-    if visible(p,'#expand'):
+    if mobile and visible(p,'#np-open'):
+        assert not visible(p,'#expand'),'duplicate tiny mobile fullscreen control'
+        check_rect(p,'#np-open',44,44)
+        art=p.locator('#np-open .art').first
+        if visible(p,'#np-open .art'):art.tap()
+        else:p.locator('#np-open').tap()
+    elif visible(p,'#expand'):
         p.locator('#expand').click()
     elif visible(p,'.mw-current-cover'):
         p.locator('.mw-current-cover').click()
@@ -146,9 +187,9 @@ def run(browser,w,h,mobile=True,large=False):
         assert style['border']==0 and style['image']=='none' and style['color'] in ('rgba(0, 0, 0, 0)','transparent'),('Wave should not be a drawn card',style)
         assert visible(p,'#hero-t') and visible(p,'#hero-s'),'missing Wave text'
         check_rect(p,'#start',44,40)
-        tune=next((x for x in ['#focus-sources','#focus-wave-tune','#wv-tune'] if visible(p,x)),None)
-        assert tune,'no visible Wave sources/settings control'
-        check_rect(p,tune,40,40)
+        for duplicate in ['#focus-sources','#focus-wave-tune','#pulse-wave-settings-button']:
+            assert not visible(p,duplicate),('duplicate Wave setting',duplicate)
+        check_rect(p,'#wv-tune',40,40)
         if mobile:
             for n in p.locator('.rail-group-main .navbtn').all():
                 b=n.bounding_box();assert b and b['height']>=43.5 and b['width']>=43.5,b
@@ -159,6 +200,7 @@ def run(browser,w,h,mobile=True,large=False):
             p.locator('#hs-toggle').click()
             assert p.locator('#hs-toggle').get_attribute('aria-expanded')=='true'
             p.locator('#hs-toggle').click()
+            home_top(p)
         import_files(p,mobile)
         snap(p,label+'-media')
         # Focus search icon opens the actual search screen and entry.
@@ -218,7 +260,7 @@ def run(browser,w,h,mobile=True,large=False):
             assert menu.get_attribute('aria-expanded')=='false'
             assert menu.evaluate("e=>document.activeElement===e"),'closing menu lost keyboard focus'
         # Open current track from home; preserve real controls, not mock screens.
-        p.locator('[data-nav=home]').click();overflow(p);snap(p,label+'-wave-playing')
+        p.locator('[data-nav=home]').click();home_top(p);overflow(p);snap(p,label+'-wave-playing')
         if not mobile and p.locator('#focus-root').count():
             p.locator('.focus-side-queue').wait_for(state='visible')
             assert TITLES[2] in p.locator('.focus-side-queue').inner_text(), 'React desktop queue missing actual Play next change'
