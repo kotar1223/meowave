@@ -43,6 +43,7 @@ export function initPulse():void {
  const card=host.closest<HTMLElement>(".mw-pulse-card")||hero;
  const view=hero.closest<HTMLElement>("#v-home");
  const fp=document.getElementById("fp"), settings=document.getElementById("setov");
+ const onboarding=document.getElementById("ob"),app=document.getElementById("app");
  const html=document.documentElement;
  const id="mw-pulse-"+(++gradientId);
  // The semantic Wave view stays the pointer surface; the SVG never captures.
@@ -151,7 +152,8 @@ export function initPulse():void {
   return html.hasAttribute("data-wall");
  };
  const renderAllowed=()=>typeof renderOn!=="boolean"||renderOn;
- const allow=()=>!dead&&onScreen&&!document.hidden&&renderAllowed()&&!staticOnly()&&!modeOff()&&html.dataset.hs!=="open"
+ const shellVisible=()=> (!onboarding||onboarding.hidden)&&(!app||(app.getAttribute("aria-hidden")!=="true"&&app.classList.contains("ready")));
+ const allow=()=>!dead&&onScreen&&!document.hidden&&shellVisible()&&renderAllowed()&&!staticOnly()&&!modeOff()&&html.dataset.hs!=="open"
   &&(!view||view.dataset.active==="true")&&fp?.dataset.open!=="true"&&settings?.dataset.open!=="true";
  function attr(k:string,value:string){
   if(host&&host.dataset[k]!==value)host.dataset[k]=value;
@@ -266,6 +268,8 @@ export function initPulse():void {
  if(view)attrs.observe(view,{attributes:true,attributeFilter:["data-active"]});
  if(fp)attrs.observe(fp,{attributes:true,attributeFilter:["data-open"]});
  if(settings)attrs.observe(settings,{attributes:true,attributeFilter:["data-open"]});
+ if(onboarding)attrs.observe(onboarding,{attributes:true,attributeFilter:["hidden"]});
+ if(app)attrs.observe(app,{attributes:true,attributeFilter:["aria-hidden","class"]});
  pointerSurface.addEventListener("pointermove",move,{passive:true});
  pointerSurface.addEventListener("pointerleave",leave,{passive:true});
  document.addEventListener("visibilitychange",state);

@@ -483,7 +483,7 @@ def inspect_viewport(c):
 
 # Fixed read-only observations, no synthetic step, hidden flag, or navigation.
 CORE_OBSERVATION="""(()=>({legacy:!!window.MW_LEGACY_READY,react:document.documentElement.dataset.focusReady==='true',native:!!(window.__TAURI__||window.__TAURI_INTERNALS__)}))()"""
-ONBOARD_OBSERVATION="""(()=>{const ob=document.getElementById('ob'),prog=document.getElementById('obprog'),active=ob?.querySelector('.obstep[data-on=true]');return{present:!!ob,hidden:!!ob?.hidden,step:ob?.dataset.step??null,active:active?.dataset.step??null,progress:prog?.getAttribute('aria-valuenow')??null}})()"""
+ONBOARD_OBSERVATION="""(()=>{const ob=document.getElementById('ob'),prog=document.getElementById('obprog'),active=ob?.querySelector('.obstep[data-on=true]'),app=document.getElementById('app'),pulse=document.querySelector('.mw-pulse-art');return{present:!!ob,hidden:!!ob?.hidden,step:ob?.dataset.step??null,active:active?.dataset.step??null,activePaintReady:!!(active?.getClientRects().length&&Number(getComputedStyle(active).opacity)>=.95),progress:prog?.getAttribute('aria-valuenow')??null,pulseMotion:pulse?.dataset.motion??null,appReady:app?.classList.contains('ready')??false,appAria:app?.getAttribute('aria-hidden')??null,handoff:app?.dataset.onboardingHandoff??null,appTransition:app?getComputedStyle(app).transitionDuration:null,mainAnimation:app?.querySelector('.main')?getComputedStyle(app.querySelector('.main')).animationName:null,linked:[...ob.querySelectorAll('#obsvc .ob-ok')].map(e=>e.closest('[data-id]')?.dataset.id),apple:ob.querySelector('#obsvc [data-id=am] .ob-svc-meta small')?.textContent??null}})()"""
 
 
 def onboard_step(state):
@@ -515,6 +515,9 @@ def ready(c, stage):
     wait_for(initial_state,'consistent actual initial onboarding indicators',10)
     step=onboard_step(state)
     if stage=='boot' and step!=0:raise NativeEvidenceError('Fresh isolated app did not show actual onboarding step zero')
+    if stage=='boot':
+        assert state['pulseMotion']=='off' and state['appAria']=='true' and not state['appReady'],state
+        verify('actual hidden onboarding shell has foreground Wave paused')
     if stage!='boot':
         if step is not None:raise NativeEvidenceError('Actual onboarding unexpectedly reopened on '+stage)
         verify('actual onboarding already hidden',stage=stage);return
@@ -538,6 +541,21 @@ def ready(c, stage):
         valid=(step is None and before==4) or (step==before+1)
         if not valid:raise NativeEvidenceError('Unexpected actual onboarding step transition')
         report['onboarding'].append({'stage':stage,'from':before,'to':step,'hidden':step is None})
+        if step is not None:
+            # Native compositor can lag the synchronous DOM step change.
+            # Record an actually settled visible step, never a synthetic jump.
+            def settled():
+                nonlocal changed
+                changed=c.observe_onboarding(ONBOARD_OBSERVATION)
+                return onboard_step(changed)==step and changed['activePaintReady'] is True
+            wait_for(settled,'actual current onboarding step visible after transition',12)
+            assert changed['pulseMotion']=='off' and changed['appAria']=='true' and not changed['appReady'],changed
+        if step==2:
+            assert changed['linked']==[] and changed['apple'] in ('Metadata search · no linked account','Поиск метаданных · без аккаунта'),changed
+            verify('fresh offline onboarding has no falsely linked source, Apple is metadata search only')
+        if step is None:
+            assert changed['appReady'] and changed['appAria']=='false' and changed['handoff']=='static' and changed['appTransition']=='0s' and changed['mainAnimation']=='none',changed
+            verify('actual mobile setup hidden before static app reveal')
         screenshot(f'{stage}-{n+1:02d}-onboarding-step')
         verify('actual onboarding step observed after touch',stage=stage,previous=before,next=step,hidden=step is None)
     if step is not None:raise NativeEvidenceError('Onboarding did not finish after actual step progression')

@@ -3,6 +3,7 @@
 // Android applicationId and app-private data directory in agreement.
 import fs from 'node:fs';
 import path from 'node:path';
+import {configureSystemChrome} from './android-system-chrome.mjs';
 
 const config = 'src-tauri/tauri.conf.json';
 const project = 'src-tauri/gen/android/app/src';
@@ -22,6 +23,7 @@ if (mode === 'preview') {
   if (!fs.existsSync(path.join(project, 'main/AndroidManifest.xml'))) {
     throw new Error('Run tauri android init before configuring the release');
   }
+  configureSystemChrome();
   const resources = ['AndroidManifest.xml', 'res/xml/meowave_network.xml'];
   // The Android project is generated and git-ignored. Copy our launcher
   // assets into the higher-priority release source set, leaving debug and

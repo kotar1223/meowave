@@ -6550,3 +6550,14 @@ html[data-os="linux"] .fp .fp-grain { display:none; }
 @media(prefers-reduced-motion:reduce) {
   html[data-os="linux"] .fp :is(#fplyr,#fpq) { animation:none!important; }
 }
+
+/* Mobile first-run handoff: the old setup is hidden before this shell is
+   revealed. Avoid concurrent full-surface fades and wrapper transforms;
+   normal route, player, Wave and explicit background motion keep their gates. */
+html[data-mobile] .app[data-onboarding-handoff="static"]{transition:none!important}
+html[data-mobile] .app.ready[data-onboarding-handoff="static"] .main,
+html[data-mobile] .app.ready[data-onboarding-handoff="static"] .rail,
+html[data-mobile] .app.ready[data-onboarding-handoff="static"]>.bar,
+html[data-mobile] .app.ready[data-onboarding-handoff="static"] .hero h1,
+html[data-mobile] .app.ready[data-onboarding-handoff="static"] .hero p,
+html[data-mobile] .app.ready[data-onboarding-handoff="static"] .hero .row2{animation:none!important}

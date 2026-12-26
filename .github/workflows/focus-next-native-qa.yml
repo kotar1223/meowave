@@ -93,6 +93,7 @@ jobs:
           touch src-tauri/ffmpeg/ffmpeg-x86_64-linux-android
           chmod +x src-tauri/ffmpeg/ffmpeg-x86_64-linux-android
           npx tauri android init --ci
+          node scripts/android-system-chrome.mjs
           npx tauri android build --apk --target x86_64 --debug --ci
           (cd dist && sha256sum -c ../native-qa-report/dist.sha256)
           apk="$(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*debug.apk' -print -quit)"
@@ -134,7 +135,7 @@ jobs:
           test -s "$ANDROID_AVD_HOME/$QA_AVD.avd/config.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$QA_AVD"
           adb start-server
-          nohup "$ANDROID_HOME/emulator/emulator" -avd "$QA_AVD" -no-window -no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2048 -cores 2 -accel on > "$RUNNER_TEMP/meowave-emulator.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd "$QA_AVD" -no-window -no-snapshot-load -no-snapshot-save -no-audio -no-boot-anim -gpu swiftshader -memory 3072 -cores 2 -accel on > "$RUNNER_TEMP/meowave-emulator.log" 2>&1 &
           emulator_pid=$!
           # Detect an immediate process exit instead of an opaque adb timeout.
           sleep 5

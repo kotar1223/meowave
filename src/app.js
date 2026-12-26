@@ -64,7 +64,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "set.lite":"Экономный режим","set.lite.s":"Для слабых ПК: меньше частиц, без блюра и дымки",
 "th.dark":"Тёмная","th.light":"Светлая","th.sys":"Системная","off":"Выкл","s.slow":"Медленно","s.mid":"Средне","s.fast":"Быстро","s.light":"Лёгкий","s.strong":"Сильно",
 "d.low":"Меньше","d.mid":"Средне","d.high":"Много",
-"ob.hi.t":"Добро пожаловать в Meowave","ob.hi.s":"YouTube Music, Яндекс Музыка, SoundCloud, Spotify, Apple Music и ваши файлы — в одном плеере.","ob.look.t":"Внешний вид","ob.look.s":"Чёрно-белая основа и мягкий акцент. Всё меняется потом в настройках.","ob.svc.t":"Откуда слушать","ob.svc.s":"Включите площадки для поиска. Большинству вход не нужен — войдите, чтобы перенести свою библиотеку.","ob.svc.note":"Токены и сессии хранятся в системном keychain, не в файлах.","ob.svc.free":"Без входа","ob.svc.need":"Нужен вход","ob.svc.ok":"Подключено","ob.svc.lib":"Войти, чтобы перенести лайки и плейлисты","ob.acc.t":"Аккаунт Meowave","ob.acc.s":"Друзья, чаты, комнаты и синхронизация между устройствами. Можно и позже — в профиле.","ob.acc.as":"Вы вошли как {u}","ob.acc.as.s":"Избранное и история будут синхронизироваться","ob.acc.na":"Облачный аккаунт в этой сборке не настроен — всё остальное работает без него.","ob.step":"Шаг {n} из {m}","ob.start":"Начать","ob.skip":"Позже","ob.sum.svc":"Сервисов: {n}","ob.sum.none":"Сервисы выключены","ob.sum.guest":"Без аккаунта","au.p1":"Синхронизация","au.p1.s":"Избранное и плейлисты на всех устройствах. История остаётся здесь.","au.p2":"Друзья и чаты","au.p2.s":"Кто что слушает, личные и групповые чаты","au.p3":"Комнаты","au.p3.s":"Слушайте вместе — одна очередь на всех","au.p4":"Профиль и значки","au.p4.s":"Часы прослушивания, рейтинг и достижения","au.in.t":"Вход в Meowave","au.in.s":"С возвращением — войдите, чтобы продолжить","au.up.t":"Новый аккаунт","au.up.s":"Пара полей — и профиль готов","au.tab.up":"Регистрация","au.user":"Имя пользователя","au.email":"Почта","au.pass":"Пароль","au.show":"Показать пароль","au.hide":"Скрыть пароль","au.forgot":"Забыли пароль?","au.magic":"Войти по ссылке","au.go.up":"Создать аккаунт","au.guest":"Без аккаунта","au.reset.sent":"Письмо для сброса пароля отправлено","au.confirm":"Почти готово — подтвердите почту по ссылке из письма","au.back":"С возвращением!","au.e.cred":"Неверная почта или пароль","au.e.exists":"Такой аккаунт уже есть — войдите","au.e.confirm":"Почта не подтверждена — откройте письмо","au.e.short":"Пароль — минимум 6 символов","au.e.rate":"Слишком часто — попробуйте через минуту","au.e.net":"Нет связи с сервером — проверьте интернет","au.e.email":"Проверьте адрес почты","ob.lang.t":"Язык интерфейса","ob.lang.s":"Меняется в любой момент в настройках.","ob.step2":"Шаг 2 из 3",
+"ob.hi.t":"Добро пожаловать в Meowave","ob.hi.s":"Ваши аудиофайлы, медиатека и доступные источники поиска в одном плеере.","ob.look.t":"Внешний вид","ob.look.s":"Чёрно-белая основа и мягкий акцент. Всё меняется потом в настройках.","ob.svc.t":"Откуда слушать","ob.svc.s":"Выберите источники поиска. Переключатель не подключает аккаунт и не включает радио.","ob.svc.note":"Ваши файлы доступны без входа. Подключение аккаунта не гарантирует воспроизведение.","ob.svc.meta":"Поиск метаданных · без аккаунта","ob.svc.sp":"Импорт медиатеки · нужен вход","ob.svc.unavailable":"Аккаунт не подключён","ob.svc.pick":"Источник поиска: {s}","ob.svc.free":"Без входа","ob.svc.need":"Нужен вход","ob.svc.ok":"Подключено","ob.svc.lib":"Войти, чтобы перенести лайки и плейлисты","ob.acc.t":"Аккаунт Meowave","ob.acc.s":"Друзья, чаты, комнаты и синхронизация между устройствами. Можно и позже — в профиле.","ob.acc.as":"Вы вошли как {u}","ob.acc.as.s":"Избранное и история будут синхронизироваться","ob.acc.na":"Облачный аккаунт в этой сборке не настроен — всё остальное работает без него.","ob.step":"Шаг {n} из {m}","ob.start":"Начать","ob.skip":"Позже","ob.sum.svc":"Источников поиска: {n}","ob.sum.none":"Поиск по сервисам выключен","ob.sum.guest":"Без аккаунта","au.p1":"Синхронизация","au.p1.s":"Избранное и плейлисты на всех устройствах. История остаётся здесь.","au.p2":"Друзья и чаты","au.p2.s":"Кто что слушает, личные и групповые чаты","au.p3":"Комнаты","au.p3.s":"Слушайте вместе — одна очередь на всех","au.p4":"Профиль и значки","au.p4.s":"Часы прослушивания, рейтинг и достижения","au.in.t":"Вход в Meowave","au.in.s":"С возвращением — войдите, чтобы продолжить","au.up.t":"Новый аккаунт","au.up.s":"Пара полей — и профиль готов","au.tab.up":"Регистрация","au.user":"Имя пользователя","au.email":"Почта","au.pass":"Пароль","au.show":"Показать пароль","au.hide":"Скрыть пароль","au.forgot":"Забыли пароль?","au.magic":"Войти по ссылке","au.go.up":"Создать аккаунт","au.guest":"Без аккаунта","au.reset.sent":"Письмо для сброса пароля отправлено","au.confirm":"Почти готово — подтвердите почту по ссылке из письма","au.back":"С возвращением!","au.e.cred":"Неверная почта или пароль","au.e.exists":"Такой аккаунт уже есть — войдите","au.e.confirm":"Почта не подтверждена — откройте письмо","au.e.short":"Пароль — минимум 6 символов","au.e.rate":"Слишком часто — попробуйте через минуту","au.e.net":"Нет связи с сервером — проверьте интернет","au.e.email":"Проверьте адрес почты","ob.lang.t":"Язык интерфейса","ob.lang.s":"Меняется в любой момент в настройках.","ob.step2":"Шаг 2 из 3",
 "ob.theme.t":"Тема","ob.theme.s":"Чёрно-белая основа. Цветной акцент опционален.",
 "ob.done.t":"Всё готово","ob.done.s":"Поиск — сверху, волна — на главной. Настройки, сервисы и аккаунты — слева, в любой момент.",
 "ob.next":"Далее","ob.back":"Назад","ob.go":"Открыть",
@@ -195,7 +195,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "set.lite":"Lite mode","set.lite.s":"For weak PCs: fewer particles, no blur or haze",
 "th.dark":"Dark","th.light":"Light","th.sys":"System","off":"Off","s.slow":"Slow","s.mid":"Medium","s.fast":"Fast","s.light":"Light","s.strong":"Strong",
 "d.low":"Fewer","d.mid":"Medium","d.high":"Many",
-"ob.hi.t":"Welcome to Meowave","ob.hi.s":"YouTube Music, Yandex Music, SoundCloud, Spotify, Apple Music and your own files — in one player.","ob.look.t":"Look","ob.look.s":"A black-and-white base with a soft accent. Everything can be changed later in settings.","ob.svc.t":"Where to listen","ob.svc.s":"Switch on the services to search. Most need no account — sign in to bring your library over.","ob.svc.note":"Tokens and sessions are kept in the system keychain, never in files.","ob.svc.free":"No account needed","ob.svc.need":"Needs sign-in","ob.svc.ok":"Connected","ob.svc.lib":"Sign in to bring likes and playlists over","ob.acc.t":"Meowave account","ob.acc.s":"Friends, chats, rooms and sync across devices. You can also do it later in the profile.","ob.acc.as":"Signed in as {u}","ob.acc.as.s":"Favourites and history will sync","ob.acc.na":"The cloud account is not configured in this build — everything else works without it.","ob.step":"Step {n} of {m}","ob.start":"Get started","ob.skip":"Later","ob.sum.svc":"Services: {n}","ob.sum.none":"Services are off","ob.sum.guest":"No account","au.p1":"Sync","au.p1.s":"Favourites and playlists across devices. History stays on this device.","au.p2":"Friends and chats","au.p2.s":"Who listens to what, direct and group chats","au.p3":"Rooms","au.p3.s":"Listen together — one queue for everyone","au.p4":"Profile and badges","au.p4.s":"Hours listened, rankings and achievements","au.in.t":"Sign in to Meowave","au.in.s":"Welcome back — sign in to continue","au.up.t":"New account","au.up.s":"A couple of fields and your profile is ready","au.tab.up":"Register","au.user":"Username","au.email":"Email","au.pass":"Password","au.show":"Show password","au.hide":"Hide password","au.forgot":"Forgot password?","au.magic":"Email me a link","au.go.up":"Create account","au.guest":"No account","au.reset.sent":"A password reset email is on its way","au.confirm":"Almost there — confirm your email with the link we sent","au.back":"Welcome back!","au.e.cred":"Wrong email or password","au.e.exists":"That account already exists — sign in","au.e.confirm":"Email not confirmed — open the message we sent","au.e.short":"The password needs at least 6 characters","au.e.rate":"Too many attempts — try again in a minute","au.e.net":"Cannot reach the server — check the connection","au.e.email":"Check the email address","ob.lang.t":"Interface language","ob.lang.s":"Changeable any time in settings.","ob.step2":"Step 2 of 3",
+"ob.hi.t":"Welcome to Meowave","ob.hi.s":"Your local audio, library, and available search sources in one player.","ob.look.t":"Look","ob.look.s":"A black-and-white base with a soft accent. Everything can be changed later in settings.","ob.svc.t":"Where to listen","ob.svc.s":"Choose search sources. A switch does not link an account or enable radio.","ob.svc.note":"Local files need no sign-in. Linking an account does not guarantee playback.","ob.svc.meta":"Metadata search · no linked account","ob.svc.sp":"Library import · sign-in required","ob.svc.unavailable":"Account not linked","ob.svc.pick":"Search source: {s}","ob.svc.free":"No account needed","ob.svc.need":"Needs sign-in","ob.svc.ok":"Connected","ob.svc.lib":"Sign in to bring likes and playlists over","ob.acc.t":"Meowave account","ob.acc.s":"Friends, chats, rooms and sync across devices. You can also do it later in the profile.","ob.acc.as":"Signed in as {u}","ob.acc.as.s":"Favourites and history will sync","ob.acc.na":"The cloud account is not configured in this build — everything else works without it.","ob.step":"Step {n} of {m}","ob.start":"Get started","ob.skip":"Later","ob.sum.svc":"Search sources: {n}","ob.sum.none":"Service search is off","ob.sum.guest":"No account","au.p1":"Sync","au.p1.s":"Favourites and playlists across devices. History stays on this device.","au.p2":"Friends and chats","au.p2.s":"Who listens to what, direct and group chats","au.p3":"Rooms","au.p3.s":"Listen together — one queue for everyone","au.p4":"Profile and badges","au.p4.s":"Hours listened, rankings and achievements","au.in.t":"Sign in to Meowave","au.in.s":"Welcome back — sign in to continue","au.up.t":"New account","au.up.s":"A couple of fields and your profile is ready","au.tab.up":"Register","au.user":"Username","au.email":"Email","au.pass":"Password","au.show":"Show password","au.hide":"Hide password","au.forgot":"Forgot password?","au.magic":"Email me a link","au.go.up":"Create account","au.guest":"No account","au.reset.sent":"A password reset email is on its way","au.confirm":"Almost there — confirm your email with the link we sent","au.back":"Welcome back!","au.e.cred":"Wrong email or password","au.e.exists":"That account already exists — sign in","au.e.confirm":"Email not confirmed — open the message we sent","au.e.short":"The password needs at least 6 characters","au.e.rate":"Too many attempts — try again in a minute","au.e.net":"Cannot reach the server — check the connection","au.e.email":"Check the email address","ob.lang.t":"Interface language","ob.lang.s":"Changeable any time in settings.","ob.step2":"Step 2 of 3",
 "ob.theme.t":"Theme","ob.theme.s":"Black and white base. Color accent optional.",
 "ob.done.t":"All set","ob.done.s":"Search is at the top, the wave on the home screen. Settings, services and accounts are on the left, any time.",
 "ob.next":"Next","ob.back":"Back","ob.go":"Open",
@@ -1949,7 +1949,11 @@ function frame(now){
  if(++vsTick<vk||now-lastFrame<Math.min(budget,vk*vsMs)*.82){raf=requestAnimationFrame(frame);return}
  vsTick=0;lastFrame=now;
  const dt=Math.min(.25,(now-last)/1000);last=now;
- if(!isReduce){
+ // A mobile first-run screen overlays an unpainted app. Avoid composing its
+ // hidden background while the setup is visible; retain clocks and controls.
+ const setupVisible=document.documentElement.hasAttribute("data-mobile")&&document.getElementById("app")?.getAttribute("aria-hidden")==="true";
+ if(setupVisible){fieldDt=0;fieldTick=0;staticFieldDrawn=false}
+ else if(!isReduce){
   staticFieldDrawn=false;
   /* If fullscreen player is open, skip drawing hidden background particles */
   if(fp.dataset.open==="true"){
@@ -6940,19 +6944,21 @@ function obServices(){
  box.innerHTML=OB_SVCS.map((id,i)=>{
   const s=svc(id);if(!SERVICES.some(x=>x.id===id))return "";
   const on=!!(s.conn&&s.on);
+  // conn/free are search capability and preference flags, not account evidence.
+  // Only an actual profile from the existing supported Spotify OAuth flow
+  // qualifies here; do not claim legacy or public catalogs are connected.
   let signed=false;
-  try{signed=id==="ym"?!!s.conn:id==="sp"?!!SP?.me:accOn(id)}catch(_){}
-  const needs=id==="ym"&&!s.conn;
+  try{signed=id==="sp"&&typeof SP?.me?.id==="string"&&!!SP.me.id.trim()}catch(_){}
   const canIn=TAURI&&!signed&&id==="sp";
   const u=signed?accUser(id):"";
-  const sub=signed?(u?t("acc.as").replace("{u}",u):t("ob.svc.ok")):needs?accountWords("Новое подключение недоступно","New connection unavailable"):t("ob.svc.free");
+  const sub=signed?(u?t("acc.as").replace("{u}",u):t("ob.svc.ok")):t(id==="am"?"ob.svc.meta":id==="sp"?"ob.svc.sp":"ob.svc.unavailable");
   const busy=accSt(id).busy==="login";
   return `<div class="ob-svc" data-id="${id}" data-on="${on}" style="--i:${i+2}">
    <span class="ob-svc-ic">${(SVC_ICONS[id]||"").replace('width="14" height="14"','width="18" height="18"')}</span>
    <span class="ob-svc-meta"><b>${esc(s.name)}</b><small>${esc(sub)}</small></span>
-   <span class="ob-svc-act">${canIn?`<button class="ob-in${needs?" is-need":""}" data-obin="${id}"${busy?' aria-busy="true"':""} title="${esc(t("ob.svc.lib"))}">${busy?msym("progress_activity",14):""}<span>${esc(t("acc.in"))}</span></button>`
+   <span class="ob-svc-act">${canIn?`<button class="ob-in" data-obin="${id}"${busy?' aria-busy="true"':""} title="${esc(t("ob.svc.lib"))}">${busy?msym("progress_activity",14):""}<span>${esc(t("acc.in"))}</span></button>`
     :signed?`<span class="ob-ok" title="${esc(t("connected"))}">${msym("check_circle",18)}</span>`:""}
-    ${s.conn?`<button class="sw${on?" on":""}" data-obsw="${id}" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(s.name)}"></button>`:""}</span></div>`}).join("")}
+    ${s.conn?`<button class="sw${on?" on":""}" data-obsw="${id}" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(t("ob.svc.pick").replace("{s}",s.name))}"></button>`:""}</span></div>`}).join("")}
 function obAuth(){
  const box=document.getElementById("obauth");if(!box||!obOpen())return;
  if(sbUser){
@@ -6994,7 +7000,7 @@ function obGo(n){
   OB.ht=setTimeout(()=>{box.style.height=""},520)}
  obNav();
  if(n===1){const a=document.getElementById("obaccent");if(a)requestAnimationFrame(()=>stripEdge(a))}
- if(n===OB.n-1){ring();setTimeout(()=>burst(1.1),700)}else{F.mode="cloud";if(from!==n)burst(.3)}}
+ if(n===OB.n-1){ring();setTimeout(()=>{if(obOpen()&&!obDone&&OB.step===OB.n-1)burst(1.1)},700)}else{F.mode="cloud";if(from!==n)burst(.3)}}
 const obNext=()=>OB.step<OB.n-1?obGo(OB.step+1):finish();
 obLang();obThemes();renderSwatches();
 document.getElementById("oblang").addEventListener("click",e=>{
@@ -7019,11 +7025,21 @@ document.getElementById("ob").addEventListener("keydown",e=>{
  if(e.key!=="Enter"||e.target.closest?.("input,textarea,button,select,.authx"))return;
  e.preventDefault();obNext()});
 function finish(){
- const ob=document.getElementById("ob");
- burst(2.2);F.mode="cloud";
- ob.classList.add("out");setTimeout(()=>{ob.hidden=true;["obsvc","obauth","obsum"].forEach(k=>{const el=document.getElementById(k);if(el)el.innerHTML=""})},560);
- const app=document.getElementById("app");app.setAttribute("aria-hidden","false");app.classList.add("ready");
- obDone=true;save();pushPrefs?.()}
+ if(obDone)return; // A second activation must not replay setup or its effects.
+ obDone=true;
+ const ob=document.getElementById("ob"),app=document.getElementById("app");
+ const clearSetup=()=>{ob.hidden=true;["obsvc","obauth","obsum"].forEach(k=>{const el=document.getElementById(k);if(el)el.innerHTML=""})};
+ clearTimeout(OB.ht);OB.ht=0;const box=document.getElementById("obc");if(box)box.style.height="";
+ F.mode="cloud";
+ if(document.documentElement.hasAttribute("data-mobile")){
+  // Do not compose simultaneous full-screen exit/entry transforms on phones.
+  // Hide the setup first; reveal the app directly, then resume its own motion.
+  clearSetup();app.dataset.onboardingHandoff="static";
+ }else{
+  burst(2.2);ob.classList.add("out");setTimeout(clearSetup,560);
+ }
+ app.setAttribute("aria-hidden","false");app.classList.add("ready");
+ save();pushPrefs?.()}
 
 /* tauri bridge */
 const TAURI=window.__TAURI__?.core;

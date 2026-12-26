@@ -44,7 +44,14 @@ This last command builds unsigned output. For local signing with an existing
 private keystore see `scripts/android-build.sh`. The generated project is
 ignored by Git. The release overlay disables Android backups for app data and
 permits HTTP only for Tauri's virtual asset host and the local audio proxy.
-The Preview identifier is chosen before project generation in CI only.
+The Preview identifier is chosen before project generation in CI only. The release configurator also patches the pristine generated
+`MainActivity.kt` to draw a dark, status-inset-only protection strip and
+use light status symbols even when the OS and app themes differ. The native
+strip is a drawable overlay, not an interactive view; it does not change the
+app's layout, custom theme or navigation bar. Existing custom Activities are
+not overwritten. For manual debug builds run `node scripts/android-system-chrome.mjs`
+after `tauri android init` (the package scripts do this automatically).
+
 
 ## Phone behavior to verify on a device
 

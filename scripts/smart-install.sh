@@ -59,6 +59,7 @@ fi
 if [ "$HAS_ABI" = false ]; then
     echo "🔨 Сборка debug APK под $TARGET..."
     node "$SCRIPT_DIR/web.mjs" deps
+    node "$SCRIPT_DIR/android-system-chrome.mjs"
     tauri android build --apk --target "$TARGET" --debug
 fi
 
