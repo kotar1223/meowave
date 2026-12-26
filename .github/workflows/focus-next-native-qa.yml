@@ -66,7 +66,10 @@ jobs:
           accepted="${PIPESTATUS[1]}"
           set -o pipefail
           test "$accepted" = 0
-          "$sdk" --install 'emulator' "$QA_IMAGE"
+          "$sdk" --install 'platform-tools' 'emulator' "$QA_IMAGE"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          "$ANDROID_HOME/platform-tools/adb" version
+          printf '%s\n' "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/emulator/emulator" -accel-check
           printf 'no\n' | "$avd" create avd --force -n "$QA_AVD" -k "$QA_IMAGE" -d pixel_2
           command -v ffmpeg || { sudo apt-get update; sudo apt-get install -y ffmpeg; }
