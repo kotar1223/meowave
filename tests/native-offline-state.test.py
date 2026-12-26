@@ -49,3 +49,63 @@ assert cdp.ws.out[1]=={'id':2,'method':'Fetch.continueRequest','params':{'reques
 assert cdp.ws.out[2]=={'id':3,'method':'Fetch.failRequest','params':{'requestId':'external','errorReason':'BlockedByClient'}}
 assert not cdp.policy_ids and policy_report['cdp_http_policy']=={'active_sessions':1,'local_allowed':1,'external_blocked':1}
 print('PASS exact CDP dispatch: approved internal request continued; external request failed, no network probe')
+
+# Exact read-only onboarding parser and same-target recovery control flow.
+# These are synthetic unit events, not native screenshots or native evidence.
+from types import SimpleNamespace
+names={'NativeEvidenceError','CDPTransportTimeout','CDP','png_bytes','onboard_step'}
+selected=[]
+for n in source.body:
+ if isinstance(n,(ast.ClassDef,ast.FunctionDef)) and n.name in names:selected.append(n)
+ if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in ('CORE_OBSERVATION','ONBOARD_OBSERVATION') for t in n.targets):selected.append(n)
+ns={'json':json,'report':{},'packaged_http_allowed':packaged_http_allowed}
+exec(compile(ast.Module(body=selected,type_ignores=[]),'native-android-webview-qa.py','exec'),ns)
+error=ns['NativeEvidenceError'];timeout=ns['CDPTransportTimeout'];CD=ns['CDP'];obs=ns['ONBOARD_OBSERVATION'];core=ns['CORE_OBSERVATION']
+for i in range(5):assert ns['onboard_step']({'present':True,'hidden':False,'step':str(i),'active':str(i),'progress':str(i+1)})==i
+assert ns['onboard_step']({'present':True,'hidden':True}) is None
+for bad in ({'present':False},{'present':True,'hidden':False,'step':'2','active':'1','progress':'3'},{'present':True,'hidden':False,'step':'4','active':'4','progress':'9'}):
+ try:ns['onboard_step'](bad);raise AssertionError('inconsistent actual step accepted')
+ except error:pass
+assert not ns['png_bytes'](b'not PNG')
+assert not ns['png_bytes'](b'\x89PNG\r\n\x1a\n'+bytes(50))
+
+def make_case(valid_target=True,live=True):
+    calls=[];ns['report']={'cdp_recovery':{'attempts':0,'same_target_recovered':0}}
+    instance=CD.__new__(CD);instance.pid='123';instance.target_id='same';
+    def evaluate(expression):
+        calls.append(('eval',expression))
+        if sum(x[0]=='eval' for x in calls)==1:raise timeout('first real read timeout')
+        return {'present':True,'hidden':False,'step':'2','active':'2','progress':'3'}
+    instance.eval=evaluate;instance.close=lambda:calls.append(('close',));instance.connect=lambda url:calls.append(('connect',url))
+    ns['screenshot']=lambda name,required=False:calls.append(('screenshot',name))
+    ns['native_diagnostics']=lambda stage:{'adb_responsive':live,'app_pids':['123'] if live else []}
+    ns['assert_offline']=lambda:calls.append(('offline',))
+    ns['find_live_target']=lambda pid,target,timeout:('ws://127.0.0.1/local','123','same' if valid_target else 'changed') if (pid,target,timeout)==('123','same',12) else (_ for _ in ()).throw(AssertionError('wrong target query'))
+    ns['verify']=lambda *args,**kw:calls.append(('verify',))
+    return instance,calls
+
+c,calls=make_case();returned=c.observe_onboarding(obs);assert returned['step']=='2'
+assert [x[0] for x in calls]==['eval','screenshot','offline','close','connect','verify','eval'],calls
+assert ns['report']['cdp_recovery']=={'attempts':1,'same_target_recovered':1}
+# Recovery budget is global for that QA run, and arbitrary mutating expressions
+# are rejected before reaching evaluate. A timeout is not replayed for input.
+c.eval=lambda expression:(_ for _ in ()).throw(timeout('second native read timeout'))
+try:c.observe_onboarding(core);raise AssertionError('second reconnect accepted')
+except timeout:pass
+try:c.observe_onboarding('document.getElementById("obnext").click()');raise AssertionError('mutable observation accepted')
+except error:pass
+for opts in ({'valid_target':False},{'live':False}):
+ c,calls=make_case(**opts)
+ try:c.observe_onboarding(obs);raise AssertionError('changed/dead target accepted')
+ except error:pass
+ assert sum(x[0]=='eval' for x in calls)==1 and not any(x[0]=='connect' for x in calls),calls
+c=CD.__new__(CD);c.eval=lambda expression:[10,20];sent=[]
+def dispatch(method,params):
+ sent.append((method,params['type']))
+ if params['type']=='touchEnd':raise timeout('touch result unknown')
+c.call=dispatch;ns['wait_for']=lambda fn,label,delay:fn();ns['report']={'cdp_input':{'touch_taps':0,'mouse_taps':0}}
+try:c.tap('#obnext');raise AssertionError('timed out actual input replayed')
+except timeout:pass
+assert sent==[('Input.dispatchTouchEvent','touchStart'),('Input.dispatchTouchEvent','touchEnd')],sent
+assert ns['report']['cdp_input']=={'touch_taps':0,'mouse_taps':0}
+print('PASS native evidence control: real step parser, a single same-live-target read-only reconnect, changed/dead target fails, arbitrary evaluate and timed-out input never replayed')

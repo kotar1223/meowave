@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+from urllib.parse import urlsplit
 import wave
 import xml.etree.ElementTree as ET
 import zlib
@@ -40,7 +41,7 @@ PORT = 9229
 os.environ['NO_PROXY'] = '127.0.0.1,localhost'
 os.environ['no_proxy'] = '127.0.0.1,localhost'
 LOCAL_HTTP=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-report = {'app_id': APP, 'abi': 'x86_64', 'test_kind': 'actual native debug WebView on offline Android emulator', 'checks': [], 'cdp_input': {'touch_taps': 0, 'mouse_taps': 0}, 'cdp_http_policy': {'active_sessions': 0, 'local_allowed': 0, 'external_blocked': 0}}
+report = {'app_id': APP, 'abi': 'x86_64', 'test_kind': 'actual native debug WebView on offline Android emulator', 'checks': [], 'cdp_input': {'touch_taps': 0, 'mouse_taps': 0}, 'cdp_http_policy': {'active_sessions': 0, 'local_allowed': 0, 'external_blocked': 0}, 'screenshots': [], 'screenshot_failures': [], 'onboarding': [], 'cdp_recovery': {'attempts': 0, 'same_target_recovered': 0}}
 
 
 def adb(*args, binary=False, check=True, timeout=30):
@@ -54,8 +55,86 @@ def verify(name, **details):
     print('PASS', name, json.dumps(details, ensure_ascii=False), flush=True)
 
 
-def screenshot(name):
-    (OUT / (name + '.png')).write_bytes(adb('exec-out', 'screencap', '-p', binary=True))
+class NativeEvidenceError(Exception):
+    """Terminal native evidence failure, never swallowed by polling."""
+
+
+class CDPTransportTimeout(NativeEvidenceError):
+    """A command may have been delivered. Never replay a mutating command."""
+
+
+def adb_live():
+    try:return adb('get-state',timeout=4)=='device'
+    except (OSError,subprocess.SubprocessError):return False
+
+
+def app_pids():
+    try:return [p for p in adb('shell','pidof',APP,check=False,timeout=4).split() if p.isdigit()]
+    except (OSError,subprocess.SubprocessError):return []
+
+
+def png_bytes(data):
+    return (len(data)>33 and data.startswith(b'\x89PNG\r\n\x1a\n') and data[12:16]==b'IHDR'
+            and 0<int.from_bytes(data[16:20],'big')<=10000 and 0<int.from_bytes(data[20:24],'big')<=10000
+            and data[-8:-4]==b'IEND')
+
+
+def screenshot(name, required=True):
+    # Independent ADB capture, never reliant on CDP or JS. Retry by saving
+    # the emulator's screencap to its own temp file and adb pull, only while
+    # ADB is responsive; no invented image or silently missing evidence.
+    assert re.fullmatch(r'[A-Za-z0-9._-]+',name)
+    path=OUT/(name+'.png'); failures=[]
+    try:
+        data=adb('exec-out','screencap','-p',binary=True,timeout=12)
+        if not png_bytes(data):raise NativeEvidenceError('invalid screencap PNG')
+        path.write_bytes(data);report['screenshots'].append({'file':path.name,'method':'adb-exec-out'});return True
+    except (OSError,subprocess.SubprocessError,NativeEvidenceError) as e:
+        failures.append(type(e).__name__)
+    if adb_live():
+        remote='/data/local/tmp/meowave-nativeqa-evidence.png'
+        try:
+            adb('shell','screencap','-p',remote,timeout=12)
+            with tempfile.TemporaryDirectory(prefix='nativeqa-screencap-') as tmp:
+                local=Path(tmp)/'frame.png';adb('pull',remote,local,timeout=12)
+                data=local.read_bytes()
+            if not png_bytes(data):raise NativeEvidenceError('invalid pulled screencap PNG')
+            path.write_bytes(data);report['screenshots'].append({'file':path.name,'method':'adb-shell-pull'});return True
+        except (OSError,subprocess.SubprocessError,NativeEvidenceError) as e:
+            failures.append(type(e).__name__)
+        finally:
+            if adb_live():
+                try:adb('shell','rm','-f',remote,check=False,timeout=4)
+                except (OSError,subprocess.SubprocessError):pass
+    else:failures.append('ADB-not-responsive')
+    report['screenshot_failures'].append({'file':path.name,'categories':failures})
+    print('FAIL native screencap', name, failures, flush=True)
+    if required:raise NativeEvidenceError('Required actual ADB screencap unavailable: '+name)
+    return False
+
+
+def native_diagnostics(stage):
+    # Only sanitized counts/status for the exact isolated QA app; never save
+    # raw logcat, exception payload, UI XML, account record or external URL.
+    facts={'stage':stage,'adb_responsive':adb_live(),'app_pids':[],'app_logcat':'unavailable','app_anr':'unknown'}
+    if facts['adb_responsive']:
+        facts['app_pids']=app_pids()
+        logs=[]
+        for pid in facts['app_pids']:
+            try:logs.append(adb('logcat','-d','--pid='+pid,'-v','brief',check=True,timeout=8))
+            except (OSError,subprocess.SubprocessError):pass
+        if logs:
+            lines='\n'.join(logs).lower().splitlines();facts['app_logcat']='sampled'
+            facts['app_fatal_exception_lines']=sum('fatal exception' in line for line in lines)
+            facts['app_uncaught_js_lines']=sum('uncaught' in line and ('chromium' in line or 'console' in line) for line in lines)
+            facts['app_anr_log_lines']=sum('anr in' in line or 'application not responding' in line for line in lines)
+        try:
+            anr=adb('shell','dumpsys','activity','lastanr',check=True,timeout=8)
+            facts['app_anr']='recorded' if APP in anr else 'not-recorded-in-lastanr'
+        except (OSError,subprocess.SubprocessError):pass
+    report.setdefault('native_diagnostics',[]).append(facts)
+    print('native diagnostic',json.dumps(facts,ensure_ascii=False),flush=True)
+    return facts
 
 
 def wait_for(fn, label, timeout=25):
@@ -72,11 +151,16 @@ def wait_for(fn, label, timeout=25):
 
 
 class CDP:
-    def __init__(self, url):
-        self.ws = websocket.create_connection(url, timeout=8, suppress_origin=True)
-        self.seq = 0
+    def __init__(self, url, pid, target_id):
+        self.pid=pid
+        self.target_id=target_id
         self.exceptions = []
         self.log_errors = 0
+        self.connect(url)
+
+    def connect(self, url):
+        self.ws = websocket.create_connection(url, timeout=16, suppress_origin=True)
+        self.seq = 0
         self.policy_ids = set()
         self.call('Runtime.enable')
         self.call('Page.enable')
@@ -105,14 +189,17 @@ class CDP:
         else:
             method='Fetch.failRequest'; args={'requestId':request_id,'errorReason':'BlockedByClient'}
             report['cdp_http_policy']['external_blocked']+=1
-        self.ws.send(json.dumps({'id':ident,'method':method,'params':args}))
+        try:self.ws.send(json.dumps({'id':ident,'method':method,'params':args}))
+        except websocket.WebSocketTimeoutException as e:raise CDPTransportTimeout('CDP request-policy send timed out') from e
 
     def call(self, method, params=None):
         self.seq += 1
         ident = self.seq
-        self.ws.send(json.dumps({'id': ident, 'method': method, 'params': params or {}}))
+        try:self.ws.send(json.dumps({'id': ident, 'method': method, 'params': params or {}}))
+        except websocket.WebSocketTimeoutException as e:raise CDPTransportTimeout('CDP send timed out: '+method) from e
         while True:
-            msg = json.loads(self.ws.recv())
+            try:msg = json.loads(self.ws.recv())
+            except websocket.WebSocketTimeoutException as e:raise CDPTransportTimeout('CDP response timed out: '+method) from e
             if msg.get('id') in self.policy_ids:
                 self.policy_ids.remove(msg['id'])
                 if 'error' in msg:
@@ -144,6 +231,33 @@ class CDP:
             raise RuntimeError('Runtime.evaluate: ' + detail.get('text', 'evaluation error'))
         return result.get('result', {}).get('value')
 
+    def observe_onboarding(self, expression):
+        # Only the fixed, read-only startup/onboarding expressions call this
+        # API. Never replay arbitrary evaluate/IPC/touch/keyboard commands.
+        if expression not in (CORE_OBSERVATION,ONBOARD_OBSERVATION):raise NativeEvidenceError('Reconnect observation not allowlisted')
+        try:return self.eval(expression)
+        except CDPTransportTimeout:
+            if report['cdp_recovery']['attempts']>=1:raise
+            report['cdp_recovery']['attempts']+=1
+            screenshot('cdp-timeout-before-recovery',required=False)
+            facts=native_diagnostics('onboarding-read-timeout')
+            if not facts['adb_responsive'] or self.pid not in facts['app_pids']:
+                raise NativeEvidenceError('ADB or original app PID unavailable after onboarding CDP timeout')
+            assert_offline()
+            # Disconnect the timed-out session, reconnect to the *same* live
+            # package PID and target id, and reinstall the request policy.
+            # No am start, Page.reload, navigation, or newly fabricated state.
+            try:
+                self.close()
+                url,pid,target_id=find_live_target(self.pid,self.target_id,timeout=12)
+                if pid!=self.pid or target_id!=self.target_id:raise NativeEvidenceError('Original WebView target changed')
+                self.connect(url)
+                report['cdp_recovery']['same_target_recovered']+=1
+                verify('same live WebView CDP session recovered; policy re-enabled, no reload')
+            except Exception as e:
+                raise NativeEvidenceError('Same-target CDP recovery failed: '+type(e).__name__) from e
+            return self.eval(expression)
+
     def wait(self, expression, timeout=25):
         wait_for(lambda: self.eval(f'Boolean({expression})'), expression[:160], timeout)
 
@@ -160,17 +274,19 @@ class CDP:
         x,y = point
         try:
             self.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
-            self.call('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
-            report['cdp_input']['touch_taps'] += 1
-        except RuntimeError:
-            # Older WebViews may not implement touch dispatch; a mouse
-            # press/release still goes through actual DOM event handlers.
+        except RuntimeError as e:
+            # Fallback only if the first method is explicitly unsupported,
+            # never after a delivered/possibly delivered touch or timeout.
+            if not re.search(r'(?i)method not found|wasn.t found|unknown method|not supported',str(e)):raise
             self.call('Input.dispatchMouseEvent', {'type':'mousePressed','button':'left','clickCount':1,'x':x,'y':y})
             self.call('Input.dispatchMouseEvent', {'type':'mouseReleased','button':'left','clickCount':1,'x':x,'y':y})
             report['cdp_input']['mouse_taps'] += 1
+        else:
+            self.call('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+            report['cdp_input']['touch_taps'] += 1
 
     def close(self):
-        self.ws.close()
+        self.ws.close(timeout=1)
 
 
 def assert_offline():
@@ -219,31 +335,41 @@ def assert_offline():
     wait_for(no_network,'verified offline emulator scope, actual radios, no current/default network, and first IPv4/IPv6 non-loopback OUTPUT DROP cages',45)
 
 
-def attach():
-    adb('forward','--remove',f'tcp:{PORT}',check=False)
-    candidate = None
+def packaged_page_url(url):
+    try:
+        u=urlsplit(str(url))
+        return (u.scheme in ('http','https') and u.hostname=='tauri.localhost' and packaged_http_allowed(str(url))) or (u.scheme=='tauri' and u.netloc=='localhost')
+    except ValueError:return False
+
+
+def find_live_target(expected_pid=None,expected_id=None,timeout=45):
+    adb('forward','--remove',f'tcp:{PORT}',check=False,timeout=5)
+    candidate=None
     def find():
         nonlocal candidate
-        pids = adb('shell','pidof',APP,check=False).split()
+        pids=app_pids()
+        if expected_pid is not None:
+            if expected_pid not in pids:raise NativeEvidenceError('Original app PID disappeared during reconnect')
+            pids=[expected_pid]
         for pid in pids:
-            # Some Android versions restrict /proc/net/unix. Try the debug
-            # socket name belonging to our exact QA package's own PID.
-            pattern = f'webview_devtools_remote_{pid}'
-            adb('forward',f'tcp:{PORT}',f'localabstract:{pattern}')
-            urls = (f'http://127.0.0.1:{PORT}/json/list', f'http://127.0.0.1:{PORT}/json')
-            for endpoint in urls:
+            pattern=f'webview_devtools_remote_{pid}'
+            adb('forward',f'tcp:{PORT}',f'localabstract:{pattern}',timeout=5)
+            for endpoint in (f'http://127.0.0.1:{PORT}/json/list',f'http://127.0.0.1:{PORT}/json'):
                 try:
-                    with LOCAL_HTTP.open(endpoint, timeout=3) as resp:
-                        targets=json.load(resp)
-                    candidate=next((x for x in targets if x.get('type')=='page' and x.get('webSocketDebuggerUrl') and ('tauri.localhost' in str(x.get('url','')) or str(x.get('url','')).startswith('tauri://localhost'))),None)
-                    if candidate:return True
-                except (OSError,ValueError):
-                    pass
+                    with LOCAL_HTTP.open(endpoint,timeout=3) as resp:targets=json.load(resp)
+                    x=next((x for x in targets if x.get('type')=='page' and x.get('id') and x.get('webSocketDebuggerUrl') and packaged_page_url(x.get('url')) and (expected_id is None or x['id']==expected_id)),None)
+                    if x:
+                        url=re.sub(r'^ws://[^/]+',f'ws://127.0.0.1:{PORT}',x['webSocketDebuggerUrl'])
+                        if not url.startswith(f'ws://127.0.0.1:{PORT}/'):raise NativeEvidenceError('Nonlocal DevTools target socket')
+                        candidate=(url,pid,x['id']);return True
+                except (OSError,ValueError):pass
         return False
-    wait_for(find,'debug-only native Tauri WebView DevTools socket and app page',45)
-    url=candidate['webSocketDebuggerUrl']
-    url=re.sub(r'^ws://[^/]+',f'ws://127.0.0.1:{PORT}',url)
-    return CDP(url)
+    wait_for(find,'same live local WebView target' if expected_id else 'debug-only native Tauri WebView DevTools socket and app page',timeout)
+    return candidate
+
+
+def attach():
+    return CDP(*find_live_target())
 
 
 def launch():
@@ -355,12 +481,66 @@ def inspect_viewport(c):
     return info
 
 
-def ready(c):
-    c.wait("window.MW_LEGACY_READY && document.documentElement.dataset.focusReady==='true'",35)
-    for _ in range(7):
-        if c.eval("!document.getElementById('ob')||document.getElementById('ob').hidden"):break
-        c.tap('#obnext');time.sleep(.15)
-    c.wait("!document.getElementById('ob')||document.getElementById('ob').hidden",12)
+# Fixed read-only observations, no synthetic step, hidden flag, or navigation.
+CORE_OBSERVATION="""(()=>({legacy:!!window.MW_LEGACY_READY,react:document.documentElement.dataset.focusReady==='true',native:!!(window.__TAURI__||window.__TAURI_INTERNALS__)}))()"""
+ONBOARD_OBSERVATION="""(()=>{const ob=document.getElementById('ob'),prog=document.getElementById('obprog'),active=ob?.querySelector('.obstep[data-on=true]');return{present:!!ob,hidden:!!ob?.hidden,step:ob?.dataset.step??null,active:active?.dataset.step??null,progress:prog?.getAttribute('aria-valuenow')??null}})()"""
+
+
+def onboard_step(state):
+    if not isinstance(state,dict) or state.get('present') is not True:raise NativeEvidenceError('Actual onboarding element absent')
+    if state.get('hidden') is True:return None
+    step=state.get('step');active=state.get('active');progress=state.get('progress')
+    if step not in ('0','1','2','3','4') or active!=step or progress!=str(int(step)+1):
+        raise NativeEvidenceError('Actual onboarding progress/active step inconsistent')
+    return int(step)
+
+
+def ready(c, stage):
+    # Observe actual startup before touching onboarding; the first screenshot
+    # proves the real screen independently even if a later CDP call times out.
+    core=None
+    def booted():
+        nonlocal core
+        core=c.observe_onboarding(CORE_OBSERVATION)
+        return isinstance(core,dict) and all(core.get(k) is True for k in ('legacy','react','native'))
+    wait_for(booted,'actual native legacy and React core ready',35)
+    verify('actual WebView core/React initialized',stage=stage,**core)
+    screenshot(stage+'-00-core-ready')
+    state=None
+    def initial_state():
+        nonlocal state
+        state=c.observe_onboarding(ONBOARD_OBSERVATION)
+        try:onboard_step(state);return True
+        except NativeEvidenceError:return False
+    wait_for(initial_state,'consistent actual initial onboarding indicators',10)
+    step=onboard_step(state)
+    if stage=='boot' and step!=0:raise NativeEvidenceError('Fresh isolated app did not show actual onboarding step zero')
+    if stage!='boot':
+        if step is not None:raise NativeEvidenceError('Actual onboarding unexpectedly reopened on '+stage)
+        verify('actual onboarding already hidden',stage=stage);return
+    for n in range(5):
+        if step is None:break
+        before=step
+        time.sleep(.35)
+        c.tap('#obnext')
+        changed=None
+        def advanced():
+            nonlocal changed
+            changed=c.observe_onboarding(ONBOARD_OBSERVATION)
+            try:after=onboard_step(changed)
+            except NativeEvidenceError:
+                # During the real transition the three DOM indicators can be
+                # briefly asynchronous; wait for consistency, never tap again.
+                return False
+            return after is None or after!=before
+        wait_for(advanced,'actual onboarding step after hit-tested tap',20)
+        step=onboard_step(changed)
+        valid=(step is None and before==4) or (step==before+1)
+        if not valid:raise NativeEvidenceError('Unexpected actual onboarding step transition')
+        report['onboarding'].append({'stage':stage,'from':before,'to':step,'hidden':step is None})
+        screenshot(f'{stage}-{n+1:02d}-onboarding-step')
+        verify('actual onboarding step observed after touch',stage=stage,previous=before,next=step,hidden=step is None)
+    if step is not None:raise NativeEvidenceError('Onboarding did not finish after actual step progression')
 
 
 def ribbon_geometry(c):
@@ -405,11 +585,11 @@ try:
     with tempfile.TemporaryDirectory(prefix='meowave-nativeqa-') as tmp:
         paths=produce_fixtures(Path(tmp))
         for p in paths:device_fixture(p)
-        c=launch();ready(c)
+        c=launch();ready(c,'boot')
         verify('actual native React initialization and viewport',**inspect_viewport(c));screenshot('01-wave-fresh')
         # DevTools attaches after the initial activity launch. Reload once
         # while attached to also observe startup exceptions in the real WebView.
-        c.call('Page.reload',{'ignoreCache':False});ready(c)
+        c.call('Page.reload',{'ignoreCache':False});ready(c,'observed-reload')
         verify('observed actual WebView reload boot',**inspect_viewport(c))
         # Verify a representative set of actual packaged resources as the
         # WebView resolves them; embedded ELF verification is a separate step.
@@ -542,7 +722,7 @@ try:
         logs=adb('logcat','-d','--pid='+pid,'-v','brief',check=False)
         report['native_logcat_uncaught_count']=sum('uncaught' in line.lower() and ('chromium' in line.lower() or 'console' in line.lower()) for line in logs.splitlines())
         assert_offline()
-        c.close();c=None;adb('shell','am','force-stop',APP);c=launch();ready(c)
+        c.close();c=None;adb('shell','am','force-stop',APP);c=launch();ready(c,'process-restart')
         c.tap('[data-nav=library]')
         c.wait("document.querySelector('#libtabs [data-tab=pl]')?.getAttribute('aria-selected')==='true'",10)
         verify('explicit Media tab persisted across process restart');screenshot('09-native-restart')
@@ -554,7 +734,7 @@ try:
         adb('shell','wm','size','720x1280');adb('shell','wm','density','360');time.sleep(2)
         try:c.wait('innerWidth<=340',10)
         except (RuntimeError,AssertionError,websocket.WebSocketException):
-            c.close();c=attach();ready(c);c.wait('innerWidth<=340',10)
+            c.close();c=attach();ready(c,'resize-activity');c.wait('innerWidth<=340',10)
         info=inspect_viewport(c)
         assert info['innerWidth']<=340,info
         verify('actual 320dp-ish emulator viewport has no horizontal clipping',**info);screenshot('10-native-small')
@@ -575,9 +755,11 @@ try:
         assert report['cdp_http_policy']['active_sessions']>=1, 'WebView request policy was not acknowledged'
         report['result']='pass';report['runtime_log_errors']=c.log_errors
 except Exception as e:
-    report['result']='failed';report['failure']=str(e)[:300]
-    try:screenshot('failure')
-    except Exception:pass
+    report['result']='failed';report['failure_category']=type(e).__name__;report['failure']=re.sub(r'https?://[^\s]+','<url>',str(e))[:300]
+    # Intentionally independent of the WebView socket. Missing capture or
+    # unresponsive adb is reported as evidence failure, never a successful UI.
+    screenshot('failure',required=False)
+    native_diagnostics('test-failure')
     raise
 finally:
     if c:
@@ -585,4 +767,5 @@ finally:
         try:c.close()
         except Exception:pass
     (OUT/'native-webview-report.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
-    adb('forward','--remove',f'tcp:{PORT}',check=False)
+    try:adb('forward','--remove',f'tcp:{PORT}',check=False,timeout=5)
+    except (OSError,subprocess.SubprocessError):pass
