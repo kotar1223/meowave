@@ -1,3 +1,6 @@
+import { createLocalWave } from "./wave-local-runtime";
+import { trackKey as waveKey } from "./wave-engine";
+declare function toggleDislike(tr:MwTrack):void;
 /* Meowave — discover.ts
 
    Everything that came with the "platform recommendations" round:
@@ -138,6 +141,8 @@ declare global {
 
 export function initDiscover(): void {
 if(typeof S==="undefined"||typeof setTrack!=="function")return;
+const ownWave=createLocalWave(()=>paintWaveUI());
+const waveWord=(ru:string,en:string)=>LANG==="ru"?ru:en;
 
 /* ───────────────────────── helpers ───────────────────────── */
 const $=(id:string)=>document.getElementById(id);
@@ -431,26 +436,45 @@ function waveLine(){
  return {src,txt:src==="ym"?fill("wv.from",{s:name}):(pickSeeds(1).length?fill("wv.mix",{s:name}):`${t("wv.cap")} · ${name}`)}}
 function waveHint(){paintHero()}
 const EQ_BARS=`<span class="hero-eq" aria-hidden="true"><b></b><b></b><b></b><b></b></span>`;
+let focusNextArt: string|null|undefined;
+function paintFocusWave(){
+ const cfg=ownWave.settings(),group=$("focus-wave-character");
+ const chosen=cfg.discovery<=24?0:cfg.discovery>=76?100:48;
+ group?.querySelectorAll<HTMLButtonElement>("[data-focus-character]").forEach(b=>{
+  b.disabled=cfg.mode!=="meowave";b.setAttribute("aria-pressed",String(Number(b.dataset.focusCharacter)===chosen));
+ });
+ const next=$("focus-wave-next-row");
+ if(!next)return;
+ const tr=queue.find(x=>x&&x.mode!=="empty");
+ const sig=tr?JSON.stringify([trackKey(tr),tr.t,tr.a,!!tr.fav,isDisliked(tr),LANG]):"empty:"+LANG;
+ if(next.dataset.signature===sig&&focusNextArt===tr?.art)return;
+ next.dataset.signature=sig;focusNextArt=tr?.art;
+ if(!tr){next.innerHTML=`<p class="ph">${esc(t("q.none"))}</p>`;return}
+ next.innerHTML=`<button type="button" class="focus-wave-next-media row" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}"><span class="art" ${coverStyle(tr.art,tr.l1,tr.l2)}></span><span class="focus-wave-next-copy meta"><b>${esc(tr.t||"—")}</b><small>${esc(tr.a||"")}${tr.s==="local"?" · "+esc(t("pulse.device")):""}</small></span></button>
+ <div class="focus-wave-feedback"><button type="button" class="focus-wave-feedback-btn" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="${esc(t("act.fav"))}">${ICON("thumb_up",21)}</button>
+ <button type="button" class="focus-wave-feedback-btn" data-wave-dislike="1" aria-pressed="${isDisliked(tr)}" aria-label="${esc(t("np.dislike"))}">${ICON("thumb_down",21)}</button></div>`;
+}
 function paintHero(){
  const hero=$("hero");if(!hero)return;
+ paintFocusWave();
  const tr=S.current!,has=!!tr&&tr.mode!=="empty",live=has&&waveLive();
- const state=has?(live?"wave":"track"):"idle";
+ const state=has?(live?"wave":"track"):"idle",cfg=ownWave.settings(),source=ownWave.modeAvailable()?"local":"";
  hero.dataset.state=state;hero.dataset.playing=String(!!S.playing);
  const h=$("hero-t"),p=$("hero-s"),k=$("wavehint"),nx=$("hero-next");
- const key=`${state}|${has?trackKey(tr):""}|${LANG}`;
+ const key=`${state}|${has?trackKey(tr):""}|${LANG}|${source}|${cfg.mode}`;
  if(h&&p&&hero.dataset.key!==key){
   const first=!hero.dataset.key;
   hero.dataset.key=key;
-  if(state==="idle"){h.textContent=t("home.t");p.textContent=t("home.s")}
+  if(state==="idle"){h.textContent=t("home.t");p.textContent=ownWave.status()}
   else{h.textContent=tr.t||"—";p.textContent=tr.a||"—"}
   h.title=state==="idle"?"":h.textContent;
   if(!first){hero.classList.remove("swap");void hero.offsetWidth;hero.classList.add("swap")}}
+ if(p&&state==="idle"){const status=ownWave.status();if(p.textContent!==status)p.textContent=status}
  if(k){
-  const tags=waveTags(),tagHTML=tags.length?`<span class="hero-tags">${esc(tags.join(" · "))}</span>`:"";
-  let html,ready=true;
-  if(state==="wave")html=`${EQ_BARS}<span>${esc(t("wv.live"))} · ${esc(svc(WV.src||tr.s).name)}</span>${tagHTML}`;
+  let html,ready=ownWave.modeAvailable();
+  if(state==="wave")html=`${EQ_BARS}<span>${esc(ownWave.status())}</span>`;
   else if(state==="track"){const s=tr._resolvedSvc||tr.s;html=`<span class="wv-src">${SVC_ICONS[s!]||""}</span><span>${esc(t("wv.now"))} · ${esc(svc(s).name||"")}</span>`}
-  else{const l=waveLine();ready=!!l.src;html=`<span class="wv-src">${SVC_ICONS[l.src]||""}</span><span>${esc(l.txt)}</span>${l.src?tagHTML:""}`}
+  else html=`<span>${esc(cfg.mode==="meowave"?waveWord("Волна Meowave","Meowave Wave"):waveWord("Волна сервисов","Service Wave"))}</span>`;
   if(k.dataset.html!==html){k.dataset.html=html;k.innerHTML=html}
   k.dataset.ready=String(ready)}
  if(nx){
@@ -458,14 +482,24 @@ function paintHero(){
   const txt=up?`${t("wv.next")}: ${up.a?up.a+" — ":""}${up.t||""}`:"";
   if(nx.textContent!==txt)nx.textContent=txt;
   nx.hidden=!txt}
+ const cover=$("pulse-current-cover") as HTMLButtonElement|null;
+ if(cover){
+  cover.hidden=!has;
+  const u=has?cssUrlRaw(tr.art):"";
+  if(cover.dataset.art!==u){cover.dataset.art=u;cover.style.backgroundImage=u?`url("${u.replace(/"/g,"%22")}")`:""}
+  cover.dataset.empty=String(!u);cover.setAttribute("aria-label",t("pulse.player")+(has&&tr.t?": "+tr.t:""));
+ }
  const st=$("start");
  if(st){
-  const [ic,lab]=state==="wave"?(S.playing?["pause",t("np.pause")]:["play_arrow",t("wv.resume")]):["graphic_eq",t("home.start")];
+  const [ic,lab]=cfg.mode==="service"||!cfg.sources.includes("local")?["tune",t("wv.tune")]:
+   ownWave.isExhausted()?["restart_alt",waveWord("Новая волна","New wave")]:
+   state==="wave"?(S.playing?["pause",t("np.pause")]:["play_arrow",t("wv.resume")]):
+   source?["graphic_eq",t("home.start")]:["add",t("loc.add")];
   const sig=ic+"|"+lab;
   if(st.dataset.sig!==sig){st.dataset.sig=sig;st.innerHTML=`${ICON(ic,20)}<span>${esc(lab)}</span>`}
   st.dataset.wave=live&&S.playing?"on":"off"}
- const sk=$("hero-skip");if(sk)sk.hidden=state!=="wave";
- const tb=$("wv-tune");if(tb)tb.dataset.custom=String(waveCustom())}
+ const sk=$("hero-skip");if(sk)sk.hidden=state!=="wave"||ownWave.isExhausted()||cfg.mode!=="meowave";
+ const tb=$("wv-tune");if(tb)tb.dataset.custom=String(cfg.mode!=="meowave"||cfg.discovery!==48||cfg.diversity!==70||!cfg.sources.includes("local"))}
 function paintWaveUI(){paintHero();tunePaint()}
 
 /* ── «Регулировка волны»: MD3 side sheet (bottom sheet on a phone) ── */
@@ -490,9 +524,26 @@ function tuneBuild(){
  document.body.appendChild(el);
  el.addEventListener("click",e=>{
   if((e.target as Element).closest("[data-wvs-close]")){tuneSet(false);return}
-  const o=(e.target as Element).closest<HTMLElement>("[data-wvk]");if(o){setWaveOpt(o.dataset.wvk!,o.dataset.wvv!);return}
-  if((e.target as Element).closest("#wvs-reset")){waveReset();return}
-  if((e.target as Element).closest("#wvs-go")){const live=waveLive();tuneSet(false);if(!live)wave2Start()}});
+  const o=(e.target as Element).closest<HTMLElement>("[data-wvk]");if(o?.dataset.wvk==="mode"){
+   ownWave.setSettings({mode:o.dataset.wvv==="service"?"service":"meowave"});return}
+  if((e.target as Element).closest("#wvs-reset")){ownWave.reset();return}
+  if((e.target as Element).closest("#wvs-go")){if(!ownWave.modeAvailable())return;const live=waveLive()&&!ownWave.isExhausted();tuneSet(false);if(!live)void ownWave.start()}});
+ el.addEventListener("change",e=>{
+  const input=e.target as HTMLInputElement|HTMLSelectElement;
+  const cfg=ownWave.settings(),seeds=cfg.seeds;
+  if(input.id==="wave-source-local"){ownWave.setSettings({sources:(input as HTMLInputElement).checked?["local"]:[]});return}
+  if(input.id==="wave-discovery"||input.id==="wave-diversity"){ownWave.setSettings(input.id==="wave-discovery"?{discovery:Number(input.value)}:{diversity:Number(input.value)});return}
+  const split=(s:string)=>s.split(",").map(x=>x.trim()).filter(Boolean).slice(0,20);
+  if(input.id==="wave-seed-artist")ownWave.setSettings({seeds:{...seeds,artists:split(input.value)}});
+  if(input.id==="wave-seed-genre")ownWave.setSettings({seeds:{...seeds,genres:split(input.value)}});
+  if(input.id==="wave-seed-track")ownWave.setSettings({seeds:{...seeds,tracks:input.value?[input.value]:[]}});
+ });
+ el.addEventListener("input",e=>{
+  const input=e.target as HTMLInputElement;
+  if(input.id==="wave-discovery"||input.id==="wave-diversity"){
+   const val=document.getElementById(input.id+"-value");if(val)val.textContent=input.value+"%";
+  }
+ });
  el.addEventListener("keydown",e=>{
   if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
   const li=(e.target as Element).closest?.<HTMLElement>(".wt-li");if(!li)return;
@@ -508,37 +559,54 @@ function tuneBuild(){
  sheet.addEventListener("pointerup",end);sheet.addEventListener("pointercancel",end);
  return el}
 function tuneRows(){
- const w=waveCfg();
- const srcs=["auto","ym","ytm","sc","dz"].filter(id=>id==="auto"||srvOk(id));
- const row=(k:string,v:string,lead:string)=>{
-  const sub=optSub(k,v);
-  return `<button class="wt-li" role="radio" aria-checked="${w[k]===v}" data-wvk="${k}" data-wvv="${v}"${k==="mood"?` data-mood="${v}"`:""}>
-   <span class="wt-lead">${lead}</span>
-   <span class="wt-txt"><b>${esc(optName(k,v))}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>
-   <span class="wt-radio" aria-hidden="true"></span></button>`};
- const sec=(k:string,label:string,rows:string)=>`<section class="wt-sec"><h3 class="wt-h" id="wt-h-${k}">${esc(t(label))}</h3><div class="wt-list" role="radiogroup" aria-labelledby="wt-h-${k}">${rows}</div></section>`;
- return sec("src","wv.src",srcs.map(v=>row("src",v,v==="auto"?ICON("auto_awesome",22):`<span class="wt-svc">${SVC_ICONS[v]||ICON("music_note",18)}</span>`)).join(""))
-  +sec("mood","wv.mood",WV_ROWS.mood.map(([v,ic])=>row("mood",v,ICON(ic,22))).join(""))
-  +sec("div","wv.div",WV_ROWS.div.map(([v,ic])=>row("div",v,ICON(ic,22))).join(""))
-  +sec("lang","wv.lang",WV_ROWS.lang.map(([v,ic])=>row("lang",v,ICON(ic,22))).join(""))}
-function tuneNow(){
- const live=waveLive(),l=waveLine(),tags=waveTags();
- const src=live&&WV.src?WV.src:l.src;
- return `<div class="wt-now" data-live="${live&&!!S.playing}">
-  <span class="wt-now-ic">${live?EQ_BARS:(src?`<span class="wt-svc">${SVC_ICONS[src]||""}</span>`:ICON("graphic_eq",22))}</span>
-  <span class="wt-txt"><b>${esc(live?`${t("wv.live")} · ${svc(src).name}`:l.txt)}</b><small>${esc(tags.length?tags.join(" · "):t("wv.sheet.def"))}</small></span></div>`}
+ const cfg=ownWave.settings();
+ const mode=(m:"meowave"|"service",label:string,sub:string)=>
+  `<button class="wt-li" role="radio" aria-checked="${cfg.mode===m}" data-wvk="mode" data-wvv="${m}"><span class="wt-lead">${ICON(m==="meowave"?"graphic_eq":"hub",22)}</span><span class="wt-txt"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="wt-radio" aria-hidden="true"></span></button>`;
+ let html=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Режим волны","Wave mode"))}</h3>
+  <div class="wt-list" role="radiogroup" aria-label="${esc(waveWord("Режим волны","Wave mode"))}">
+   ${mode("meowave",waveWord("Волна Meowave","Meowave Wave"),waveWord("Собственный подбор из доступной библиотеки","Recommendations from the available library"))}
+   ${mode("service",waveWord("Волна сервисов","Service Wave"),waveWord("Официально доступное радио сервиса","Authorized provider radio"))}
+  </div></section><p id="wave-runtime-status" class="wt-now" role="status">${esc(ownWave.status())}</p>`;
+ if(cfg.mode==="service")return html+`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Радио сервисов","Provider radio"))}</h3><div class="wt-list">${["ym","ytm","sc","dz","sp","am","vk"].map(id=>`<button type="button" class="wt-li" disabled><span class="wt-lead">${SVC_ICONS[id]||ICON("music_note",18)}</span><span class="wt-txt"><b>${esc(svc(id).name||id)}</b><small>${esc(waveWord("Нет доступного официального радио","No authorized radio available"))}</small></span></button>`).join("")}</div></section>`;
+ const local=ownWave.choices(),count=local.filter(x=>x.ready&&!x.disliked).length;
+ html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Источники","Sources"))}</h3>
+  <div class="wt-list"><label class="wt-li"><span class="wt-lead">${ICON("folder_open",22)}</span><span class="wt-txt"><b>${esc(t("lib.loc"))}</b><small>${esc(waveWord("На устройстве · доступно: ","On device · available: ")+count)}</small></span>
+   <input type="checkbox" id="wave-source-local" ${cfg.sources.includes("local")?"checked":""} aria-label="${esc(t("lib.loc"))}"></label>
+  ${["sp","ym","ytm","sc","dz","am","vk"].map(id=>`<button type="button" disabled class="wt-li"><span class="wt-lead">${SVC_ICONS[id]||ICON("music_note",18)}</span><span class="wt-txt"><b>${esc(svc(id).name||id)}</b><small>${esc(id==="sp"?waveWord("Метаданные, не звук","Metadata, not playback"):waveWord("Воспроизведение не подтверждено","Playback unavailable"))}</small></span></button>`).join("")}</div></section>`;
+ const slider=(id:string,label:string,v:number)=>`<label class="wt-wave-range wt-txt" for="${id}"><b>${esc(label)} <output id="${id}-value">${v}%</output></b><input type="range" id="${id}" min="0" max="100" step="1" value="${v}"></label>`;
+ html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Характер","Character"))}</h3><div class="wt-list">${slider("wave-discovery",waveWord("Знакомое → Новое","Familiar → New"),cfg.discovery)}${slider("wave-diversity",waveWord("Разнообразие","Diversity"),cfg.diversity)}</div></section>`;
+ const opts=local.slice(0,150).map(x=>`<option value="${esc(waveKey(x))}" ${cfg.seeds.tracks.includes(waveKey(x))?"selected":""}>${esc((x.artist?x.artist+" · ":"")+(x.title||"—"))}</option>`).join("");
+ html+=`<section class="wt-sec"><h3 class="wt-h">${esc(waveWord("Предпочтения","Seeds"))}</h3><div class="wt-list">
+  <label class="wt-txt wt-wave-range" for="wave-seed-artist"><b>${esc(waveWord("Артисты (через запятую)","Artists (comma separated)"))}</b><input id="wave-seed-artist" type="text" value="${esc(cfg.seeds.artists.join(", "))}" maxlength="320"></label>
+  <label class="wt-txt wt-wave-range" for="wave-seed-genre"><b>${esc(waveWord("Жанры из тегов","Genres from tags"))}</b><input id="wave-seed-genre" type="text" value="${esc(cfg.seeds.genres.join(", "))}" maxlength="320"></label>
+  <label class="wt-txt wt-wave-range" for="wave-seed-track"><b>${esc(waveWord("Трек для подбора","Seed track"))}</b><select id="wave-seed-track"><option value="">${esc(waveWord("Не выбран","None"))}</option>${opts}</select></label></div></section>`;
+ return html;
+}
+function tuneNow(){return ""}
 function tunePaint(){
  const el=$("wvs");if(!el||el.hidden)return;
- const body=$("wvs-body")!,st=body.scrollTop;
- const f=document.activeElement?.closest?.("[data-wvk]") as HTMLElement|null|undefined;
+ const body=$("wvs-body")!,st=body.scrollTop,html=tuneNow()+tuneRows();
+ const focused=document.activeElement as HTMLElement|null;
+ const f=focused?.closest?.("[data-wvk]") as HTMLElement|null|undefined;
  const fk=f?`[data-wvk="${f.dataset.wvk}"][data-wvv="${f.dataset.wvv}"]`:"";
- body.innerHTML=tuneNow()+tuneRows();body.scrollTop=st;
- if(fk)body.querySelector<HTMLElement>(fk)?.focus({preventScroll:true});
+ const fid=focused&&body.contains(focused)?focused.id:"";
+ const typed=focused instanceof HTMLInputElement&&focused.type==="text"?{
+  value:focused.value,start:focused.selectionStart,end:focused.selectionEnd}:null;
+ const cache=body as HTMLElement&{_waveHtml?:string};
+ if(cache._waveHtml!==html){
+  cache._waveHtml=html;body.innerHTML=html;body.scrollTop=st;
+  const restore=fid?document.getElementById(fid):fk?body.querySelector<HTMLElement>(fk):null;
+  if(restore){restore.focus({preventScroll:true});
+   if(typed&&restore instanceof HTMLInputElement){restore.value=typed.value;
+    if(typed.start!==null&&typed.end!==null)try{restore.setSelectionRange(typed.start,typed.end)}catch{}}
+  }
+ }
  $("wvs-t")!.textContent=t("wv.sheet");
  $("wvs-sub")!.textContent=t("wv.sheet.s");
  $("wvs-x")!.setAttribute("aria-label",t("snk.close"));$("wvs-x")!.title=t("snk.close");
- const rs=$("wvs-reset") as HTMLButtonElement;rs.querySelector("span:last-child")!.textContent=t("wv.reset");rs.disabled=!waveCustom();
- $("wvs-go")!.querySelector("span")!.textContent=waveLive()?t("wv.done"):t("home.start")}
+ const rs=$("wvs-reset") as HTMLButtonElement;rs.querySelector("span:last-child")!.textContent=t("wv.reset");rs.disabled=false;
+ const run=$("wvs-go") as HTMLButtonElement;run.disabled=!ownWave.modeAvailable();
+ run.querySelector("span")!.textContent=waveLive()&&!ownWave.isExhausted()?t("wv.done"):t("home.start")}
 function tuneSet(open:boolean){
  const el=tuneBuild();open=!!open;
  if(open===TUNE.open)return;
@@ -694,6 +762,8 @@ function hsInit(){
   }
   wheelAt=now;
   if(!wheelEligible||wheelUsed||!y||Math.abs(x)>Math.abs(y)*.65||target?.closest(horizontal))return;
+  const flow=home.querySelector<HTMLElement>(".pulse-home-scroll");
+  if(!HS.open&&flow&&target?.closest(".pulse-home-scroll")&&((y>0&&flow.scrollTop<flow.scrollHeight-flow.clientHeight-1)||(y<0&&flow.scrollTop>1))){wheelY=0;return}
   if((HS.open&&y>0)||(!HS.open&&y<0)){wheelY=0;return}
   if(HS.open&&target?.closest("#hs-body")&&body.scrollTop>1){wheelEligible=false;return}
   wheelY+=Math.abs(y);
@@ -744,6 +814,8 @@ function hsInit(){
   const target=e.target instanceof Element?e.target:null,atToggle=target===button;
   if(!atToggle&&(target?.closest(controls)||target?.closest("#hs-body")))return;
   const dir=e.key==="ArrowDown"||e.key==="PageDown"?true:e.key==="ArrowUp"||e.key==="PageUp"?false:null;
+  const flow=home.querySelector<HTMLElement>(".pulse-home-scroll");
+  if(!atToggle&&!HS.open&&flow&&dir!==null&&((dir&&flow.scrollTop<flow.scrollHeight-flow.clientHeight-1)||(!dir&&flow.scrollTop>1)))return;
   if(dir!==null&&dir!==HS.open){e.preventDefault();hsSet(dir)}
  });
  /* Broken artwork falls back to the kind icon underneath. */
@@ -1047,6 +1119,9 @@ function wallInit(){
 /* ═══════════════════════ events + boot ═══════════════════════ */
 document.addEventListener("click",e=>{
  const tg=e.target;if(!(tg instanceof Element))return;
+ const character=tg.closest<HTMLElement>("[data-focus-character]");
+ if(character){ownWave.setSettings({discovery:Number(character.dataset.focusCharacter)});return}
+ if(tg.closest("[data-wave-dislike]")){const tr=queue.find(x=>x&&x.mode!=="empty");if(tr)toggleDislike(tr);return}
  const card=tg.closest<HTMLElement>("[data-card]");if(card){e.preventDefault();onCard(card.dataset.card!);return}
  const sp=tg.closest<HTMLElement>("[data-shplay]");if(sp){playShelf(sp.dataset.shplay!);return}
  const sc=tg.closest<HTMLElement>("[data-hsscroll]");
@@ -1101,12 +1176,27 @@ function init(){
  window.renderWaveHint=waveHint;window.paintHero=paintHero;
  /* While the wave plays, the hero's main button pauses it rather than
     building a new one from scratch. */
- const st=$("start");if(st)st.onclick=()=>{if(waveLive())toggle();else startWave()};
+ const st=$("start");if(st)st.onclick=()=>{
+  const cfg=ownWave.settings();
+  if(cfg.mode==="service"||!cfg.sources.includes("local")){tuneSet(true);return}
+  if(ownWave.isExhausted()){void ownWave.start();return}
+  if(waveLive()){toggle();return}
+  if(ownWave.modeAvailable())void ownWave.start();else $("pulse-add-files")?.click()
+ };
  /* Ready before the user pulls the sheet up. */
  setTimeout(refreshAll,1600);
  setTimeout(()=>{refreshAll();if(TAURI&&HS.svc&&!HS.cache.has(HS.svc))hsShelves(HS.svc).catch(()=>{})},4200)}
 
-Object.assign(window,{tuneSet,wave2Start,wave2Extend,waveNoteStart,waveNoteEnd,openArtistPage,openCollection,openLink,
+/* Keep the pre-existing source-specific implementation isolated for a
+ future explicitly authorized adapter review. No such connector is currently
+ registered; these legacy helpers are intentionally NOT callable from the
+ Meowave/Service mode switch, and must not silently fall back. */
+void [wave2Start,wave2Extend,waveNoteStart,WV_ROWS,optSub,waveTags,waveLine,setWaveOpt,waveReset];
+Object.assign(window,{tuneSet,
+ wave2Start:()=>ownWave.start(),wave2Extend:()=>ownWave.extend(),
+ waveNoteStart:(tr:MwTrack|null|undefined)=>ownWave.noteSelection(tr),
+ waveNoteEnd:(tr:MwTrack|null|undefined,finished:boolean)=>ownWave.noteEnd(tr,finished),
+ openArtistPage,openCollection,openLink,
  MWDISC:{WV,HS,DC,waveCfg,waveSource,hsLoad,hsSet,dcRender,shelvesHTML,mixBatch,waveFilter}});
 init();
 }

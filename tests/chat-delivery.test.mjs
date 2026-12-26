@@ -3,6 +3,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { MessengerSession } from "../src/ts/messenger-session.ts";
 
 const chat = readFileSync(new URL("../src/ts/chat.ts", import.meta.url), "utf8");
 const messenger = readFileSync(new URL("../src/ts/messenger.ts", import.meta.url), "utf8");
@@ -21,7 +22,10 @@ function setup(overrides={}) {
   from:()=>({update(fields){updates.push(fields);return this},eq(){return this},select(){return this},async single(){return {data:{id:5,ciphertext:"current"}}}}),
  };
  let account="11111111-1111-1111-1111-111111111111";
+ const inbox=new MessengerSession();
+ inbox.enter(account);
  const scope={
+  inbox,
   crypto:globalThis.crypto,Blob,URL,btoa,atob,Uint8Array,
   t:(x)=>x, toast:(x)=>toasts.push(x), msMe:()=>account, sb:db,
   msErr:(x)=>x.message, msPaintLog(){}, msPaintList(){}, msMerge(){},
@@ -41,7 +45,7 @@ function setup(overrides={}) {
   "Object.assign(globalThis,{postTo,msEditSend,storeMedia,copyMedia,downloadMedia,fitsBucket});",
  ].join("\n");
  runInNewContext(stripTypeScriptTypes(src),scope);
- return {scope,toasts,updates,files,downloads, as:(u)=>{account=u}};
+ return {scope,toasts,updates,files,downloads, as:(u)=>{account=u;inbox.enter(u)}};
 }
 test("open direct chat acknowledges a confirmed send and reports an ordinary failure", async()=>{
  const {scope,toasts}=setup();
@@ -51,6 +55,19 @@ test("open direct chat acknowledges a confirmed send and reports an ordinary fai
  assert.equal(await scope.postTo("friend",{type:"text",text:"offline draft"}),false);
  assert.equal(toasts.at(-1),"offline");
  assert.equal(scope.MS.conv.pending.at(-1)._failed,"offline");
+});
+test("late result from a previous login cannot repaint the current inbox",async()=>{
+ const {scope,toasts,as}=setup();
+ let finish;
+ scope.msSend=()=>new Promise(resolve=>{finish=resolve});
+ const pending=scope.postTo("friend",{type:"text",text:"old session"});
+ assert.equal(typeof finish,"function");
+ as("");as("11111111-1111-1111-1111-111111111111");
+ finish({data:{id:5,ciphertext:"current"}});
+ assert.equal(await pending,true);
+ assert.equal(scope.MS.last.has("friend"),false);
+ assert.equal(scope.MS.threads.length,0);
+ assert.equal(toasts.length,0);
 });
 test("closed direct chat also reports a rejected send",async()=>{
  const {scope,toasts}=setup();

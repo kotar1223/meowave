@@ -47,7 +47,7 @@ with sync_playwright() as pw:
 
     def pick(name, data):
         with page.expect_file_chooser() as picker:
-            page.locator("#loc-add").click()
+            page.locator("#pulse-add-files").click()
         picker.value.set_files({"name": name, "mimeType": "audio/wav", "buffer": data})
         page.locator("#libbody .row").filter(has_text=name[:-4]).first.click()
 

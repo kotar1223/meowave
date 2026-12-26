@@ -43,7 +43,8 @@ with sync_playwright() as pw:
         w.setparams((1,2,8000,0,'NONE','not compressed'))
         w.writeframes(bytes(8000*2))
     with page.expect_file_chooser() as picker:
-        page.locator('#libbody #locadd2, #libbody [data-loc-add]').first.click() if page.locator('#libbody #locadd2, #libbody [data-loc-add]').count() else page.locator('#libbody button').filter(has_text='Add files').first.click()
+        add = page.locator('#pulse-add-files:visible, #libbody #locadd2:visible, #libbody [data-loc-add]:visible, #libbody #loc-add:visible').first
+        add.click()
     picker.value.set_files({'name':'Synthetic - One.wav','mimeType':'audio/wav','buffer':wav.getvalue()})
     page.wait_for_function("TRACKS.some(t=>t.s==='local'&&t.t==='One')")
     page.evaluate("openSettings('lib')")

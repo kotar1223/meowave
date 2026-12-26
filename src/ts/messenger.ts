@@ -32,6 +32,7 @@
    the timers, the visibilitychange listener, applyI18n() and the first
    paint of an open messenger — it does there, in the same order. */
 
+import { MessengerSession } from "./messenger-session";
 import { MWE2E, type E2EBox, type E2EDevice, type E2EPub, type E2ETarget } from "./e2e";
 
 /** A row of public.messages as select("*") returns it (migration 16), or a
@@ -130,6 +131,8 @@ export interface MwConv {
   /** sealed end to end: true, false (someone has no device), null (not known) */
   sealed: boolean | null;
   sending: boolean;
+  /** Consent is local only to this open conversation; never persist it. */
+  allowPlain?: boolean;
   newBelow: number;
 }
 /** The messenger's state. */
@@ -161,6 +164,7 @@ type MsMenuItem = [string, string, string, string?];
 declare global {
   /** chat.ts's API — read by name, after a check of window.MWChat, as messenger.js did. */
   var MWChat: Window["MWChat"];
+  interface Window { mwMessengerAccountChanged?: () => void }
   interface MwSbTables {
     messages: MsSrvRow;
     e2e_devices: MsDevRow;
@@ -170,8 +174,11 @@ declare global {
 
 function addStrings():void{
 Object.assign(I18N.ru,{
+ "ms.unsealed.ask":"Отправить без сквозного шифрования?", "ms.unsealed.body":"Для этой переписки сейчас нет сквозного шифрования. Сервер сможет прочитать сообщения. Разрешение действует до закрытия переписки.", "ms.unsealed.allow":"Разрешить в этой переписке", "ms.unsealed.cancel":"Сообщение не отправлено", "ms.unsealed.changed":"Состояние шифрования изменилось. Обновите переписку и проверьте его перед отправкой.",
+ "ms.delivery.unknown":"Не удалось подтвердить доставку. Перед повтором проверьте переписку.",
+ "ms.inbox.all":"Все", "ms.inbox.unread":"Непрочитанные", "ms.inbox.filter":"Фильтр переписок", "ms.inbox.caughtup":"Нет непрочитанных переписок", "ms.draft":"Черновик", "ms.notice.private":"Новое сообщение",
  "nav.msgs":"Чаты","ms.search":"Поиск","ms.new":"Новое сообщение","ms.friends":"Друзья",
- "ms.pick":"Выберите чат","ms.pick.s":"Сообщения шифруются на вашем устройстве — сервер хранит только шифротекст.",
+ "ms.pick":"Выберите чат","ms.pick.s":"Откройте переписку, чтобы увидеть сообщения и состояние шифрования.",
  "ms.empty":"Пока нет переписок","ms.empty.s":"Добавьте друзей во вкладке «Люди» и напишите им.",
  "ms.nofound":"Ничего не найдено","ms.you":"Вы: ","ms.you.n":"Вы","ms.photo":"Фото","ms.track":"Трек",
  "ms.invite":"Приглашение в комнату","ms.locked":"Зашифровано для другого устройства",
@@ -203,8 +210,11 @@ Object.assign(I18N.ru,{
  "ms.dev.seen":"активно {ago}","ms.dev.key":"Отпечаток ключа"
 });
 Object.assign(I18N.en,{
+ "ms.unsealed.ask":"Send without end-to-end encryption?", "ms.unsealed.body":"End-to-end encryption is unavailable for this conversation. The server can read these messages. Permission lasts until you close the conversation.", "ms.unsealed.allow":"Allow in this conversation", "ms.unsealed.cancel":"Message not sent", "ms.unsealed.changed":"Encryption availability changed. Reopen the conversation and check its status before sending.",
+ "ms.delivery.unknown":"Delivery could not be confirmed. Check this conversation before retrying.",
+ "ms.inbox.all":"All", "ms.inbox.unread":"Unread", "ms.inbox.filter":"Conversation filter", "ms.inbox.caughtup":"No unread conversations", "ms.draft":"Draft", "ms.notice.private":"New message",
  "nav.msgs":"Chats","ms.search":"Search","ms.new":"New message","ms.friends":"Friends",
- "ms.pick":"Choose a chat","ms.pick.s":"Messages are encrypted on your device — the server only keeps ciphertext.",
+ "ms.pick":"Choose a chat","ms.pick.s":"Open a conversation to see its messages and encryption status.",
  "ms.empty":"No conversations yet","ms.empty.s":"Add friends in the People tab and say hi.",
  "ms.nofound":"Nothing found","ms.you":"You: ","ms.you.n":"You","ms.photo":"Photo","ms.track":"Track",
  "ms.invite":"Room invite","ms.locked":"Encrypted for another device","ms.broken":"Could not decrypt",
@@ -235,6 +245,7 @@ Object.assign(I18N.en,{
  "ms.dev.seen":"active {ago}","ms.dev.key":"Key fingerprint"
 });
 }
+const inbox = new MessengerSession();
 const MS:MwMessenger={uid:"",open:null,peers:new Map(),peersAt:0,threads:[],last:new Map(),seen:new Map(),primed:false,
  unread:0,q:"",cache:new Map(),friends:null,friendsAt:0,schema:null,conv:null,room:null,pend:0,busy:false};
 const msMe=()=>(typeof sbUser!=="undefined"&&sbUser?.id)||"";
@@ -391,6 +402,7 @@ function msPlainFields(p:MsPayload){
  return {body:p.text,image:null}}
 async function msOpen(r:MsRow):Promise<MsPayload>{
  if(!r.ciphertext||!r.e2e)return msLegacy(r);
+ const stamp=inbox.stamp(msMe());
  const ck=`${r.id}|${r.edited_at||""}|${Object.keys(r.e2e.k||{}).length}`;
  const hit=MS.cache.get(ck);if(hit)return hit;
  let p:MsPayload;
@@ -399,6 +411,7 @@ async function msOpen(r:MsRow):Promise<MsPayload>{
   try{const o=await MWE2E.open(r,e2eSlot(),E2E.priv!,msAad(r));p=o?msClean(o as MsRawPayload):{type:"locked"}}
   catch(_){p={type:"broken"}}}
  p.sealed=true;
+ if(!inbox.valid(msMe(),stamp))return {type:"locked",sealed:true};
  MS.cache.set(ck,p);
  if(MS.cache.size>4000)MS.cache.delete(MS.cache.keys().next().value!);
  return p}
@@ -432,47 +445,57 @@ const msPair=(q:MwSbQuery<MsSrvRow>,peer:string|null)=>{const me=msMe();
  return q.or(`and(recipient.eq.${peer},sender.eq.${me}),and(recipient.eq.${me},sender.eq.${peer})`)};
 const msFilter=(q:MwSbQuery<MsSrvRow>,c:MwConv)=>c.kind==="room"?q.eq("room_id",c.room):msPair(q,c.peer);
 async function msEnsurePeers(ids:(string|null|undefined)[]|null|undefined){
+ const owner=msMe(), stamp=inbox.stamp(owner), db=sb; if(!db||stamp<0)return;
  if(Date.now()-MS.peersAt>10*60000){MS.peers.clear();MS.peersAt=Date.now()}
  const need=[...new Set((ids||[]).map(String))].filter(id=>id&&!MS.peers.has(id));
  if(!need.length)return;
- let r=await sb!.from("profiles").select("id,username,avatar_url,privacy,equipped_badge,equipped_badges").in("id",need);
- if(r.error)r=await sb!.from("profiles").select("id,username,avatar_url,privacy").in("id",need);
+ let r=await db.from("profiles").select("id,username,avatar_url,privacy,equipped_badge,equipped_badges").in("id",need);
+ if(!inbox.valid(msMe(),stamp))return;
+ if(r.error)r=await db.from("profiles").select("id,username,avatar_url,privacy").in("id",need);
+ if(!inbox.valid(msMe(),stamp))return;
  (r.data||[]).forEach(p=>MS.peers.set(String(p.id),maskProf(p)));
  need.forEach(id=>{if(!MS.peers.has(id))MS.peers.set(id,{id,username:t("chat.anon")})})}
 async function msLoadFriends(force?:boolean):Promise<string[]>{
  if(!force&&MS.friends&&Date.now()-MS.friendsAt<60000)return MS.friends;
- const me=msMe();
+ const me=msMe(), stamp=inbox.stamp(me);if(stamp<0)return [];
  const {data,error}=await sb!.from("friendships").select("requester,addressee,status")
   .or(`requester.eq.${me},addressee.eq.${me}`).eq("status","accepted");
+ if(!inbox.valid(msMe(),stamp))return [];
  if(error)return MS.friends||[];
  const ids=(data||[]).map(f=>String(f.requester===me?f.addressee:f.requester));
  await msEnsurePeers(ids);
+ if(!inbox.valid(msMe(),stamp))return [];
  MS.friends=ids;MS.friendsAt=Date.now();
  return ids}
 async function msLoadThreads(){
- const me=msMe();if(!me)return;
+ const me=msMe(), stamp=inbox.stamp(me),db=sb;if(stamp<0||!db)return;
  let th:MsThread[];
- const r=await sb!.rpc<MsThreadRow[]>("dm_threads");
+ const r=await db.rpc<MsThreadRow[]>("dm_threads");
+ if(!inbox.valid(msMe(),stamp))return;
  if(!r.error)th=(r.data||[]).map(x=>({peer:String(x.peer),last_id:+x.last_id,unread:+x.unread!||0}));
  else{
   if(msNoFn(r.error))MS.schema=false;
-  const {data,error}=await sb!.from("messages").select("id,sender,recipient")
+  const {data,error}=await db.from("messages").select("id,sender,recipient")
    .or(`recipient.eq.${me},sender.eq.${me}`).is("room_id",null).is("chat_id",null)
    .order("id",{ascending:false}).limit(300);
+  if(!inbox.valid(msMe(),stamp))return;
   if(error)throw error;
   const m=new Map<string,MsThread>();
   (data||[]).forEach(x=>{const p=String(x.sender===me?x.recipient:x.sender);if(p&&!m.has(p))m.set(p,{peer:p,last_id:x.id,unread:0})});
   th=[...m.values()]}
  const need=th.filter(x=>MS.last.get(x.peer)?.id!==x.last_id).map(x=>x.last_id);
  if(need.length){
-  const {data}=await sb!.from("messages").select("*").in("id",need.slice(0,120));
+  const {data}=await db.from("messages").select("*").in("id",need.slice(0,120));
+  if(!inbox.valid(msMe(),stamp))return;
   for(const row of data||[])MS.last.set(String(row.sender===me?row.recipient:row.sender),row)}
  await msEnsurePeers(th.map(x=>x.peer));
- await Promise.all(th.slice(0,60).map(x=>{const row=MS.last.get(x.peer);return row?msOpen(row).then(p=>{x.p=p}):null}));
- if(msMe()!==me)return;
+ if(!inbox.valid(msMe(),stamp))return;
+ if((S.view==="chats"&&!document.hidden)||window.MWChat?.showPreview())await Promise.all(th.slice(0,60).map(x=>{const row=MS.last.get(x.peer);return row?msOpen(row).then(p=>{x.p=p}):null}));
+ if(!inbox.valid(msMe(),stamp))return;
  MS.threads=th;
  msRecount();
  await msNotifyNew(th);
+ if(!inbox.valid(msMe(),stamp))return;
  presLoad(th.map(x=>x.peer))}
 function msRecount(){
  const viewing=S.view==="chats"&&!document.hidden;
@@ -481,7 +504,7 @@ function msRecount(){
  if(b){b.hidden=!MS.unread;b.textContent=MS.unread>99?"99+":String(MS.unread)}
  document.getElementById("nav-more-btn")?.classList.toggle("has-dot",MS.unread>0)}
 async function msNotifyNew(th:MsThread[]){
- const me=msMe();
+ const me=msMe(), stamp=inbox.stamp(me);if(stamp<0)return;
  for(const x of th){
   const prev=MS.seen.get(x.peer);
   MS.seen.set(x.peer,x.last_id);
@@ -491,11 +514,14 @@ async function msNotifyNew(th:MsThread[]){
   if(MS.open===x.peer&&S.view==="chats"&&!document.hidden)continue;
   if(window.MWChat?.quiet(x.peer))continue;
   window.MWChat?.incoming(x.peer,false);
-  const p=x.p||await msOpen(row);
-  notify(msName(MS.peers.get(x.peer)),msPreview(p).slice(0,140),{icon:"chat",onClick:()=>msgrOpen(x.peer)})}
+  const detailed=window.MWChat?.showPreview()===true;
+  const p=detailed?(x.p||await msOpen(row)):null;
+  if(!inbox.valid(msMe(),stamp))return;
+  notify(detailed?msName(MS.peers.get(x.peer)):"Meowave",p?msPreview(p).slice(0,140):t("ms.notice.private"),{icon:"chat",onClick:()=>{if(inbox.valid(msMe(),stamp))msgrOpen(x.peer)}})}
  MS.primed=true}
 async function msSend(c:MwConv,payload:MsPayload,replyTo:number|null|undefined){
- const me=msMe();
+ const me=msMe(), stamp=inbox.stamp(me), db=sb;
+ if(stamp<0||!db)throw new Error(t("ms.auth"));
  const base=c.kind==="room"?{room_id:c.room,sender:me}:{recipient:c.peer,sender:me};
  let fields:Record<string,unknown>|null=null;
  try{fields=await msSeal(msUids(c),payload,base)}
@@ -503,15 +529,26 @@ async function msSend(c:MwConv,payload:MsPayload,replyTo:number|null|undefined){
   /* The peer has keys but sealing failed: refuse rather than leak. */
   if(!/e2e_devices|relation|schema cache|PGRST20[25]|42P01/i.test(String((e as Error)?.message||e)))throw e;
   MS.schema=false}
+ if(!inbox.valid(msMe(),stamp))throw new Error(t("ms.auth"));
  c.sealed=!!fields;msBanner(c);
  if(payload.media&&!fields)throw new Error(t("ms.media.lock"));
+ if(fields)c.allowPlain=false;
+ else if(!c.allowPlain){
+  const who=c.kind==="dm"?msName(MS.peers.get(c.peer!)):t("ms.room");
+  if(!await askConfirm(t("ms.unsealed.ask"),t("ms.unsealed.allow"),false,{icon:"lock_open",sub:who+" · "+t("ms.unsealed.body")}))throw new Error(t("ms.unsealed.cancel"));
+  if(!inbox.valid(msMe(),stamp))throw new Error(t("ms.auth"));
+  if(c.root&&(!c.root.isConnected||(c.kind==="dm"?MS.conv!==c:MS.room!==c)))throw new Error(t("ms.unsealed.cancel"));
+  c.allowPlain=true
+ }
  const row:Record<string,unknown>={...base,...(fields||msPlainFields(payload))};
  if(replyTo&&MS.schema!==false)row.reply_to=replyTo;
- let r=await sb!.from("messages").insert(row).select().single();
+ let r=await db.from("messages").insert(row).select().single();
  if(r.error&&msNoCol(r.error)){
+  if(!inbox.valid(msMe(),stamp))throw new Error(t("ms.auth"));
   MS.schema=false;c.sealed=false;msBanner(c);
   if(payload.media)throw new Error(t("ms.media.lock"));
-  r=await sb!.from("messages").insert({...base,...msPlainFields(payload)}).select().single()}
+  if(fields)throw new Error(t("ms.unsealed.changed")); // never retry a sealed submission as plaintext
+  r=await db.from("messages").insert({...base,...msPlainFields(payload)}).select().single()}
  return r}
 async function msEditSend(c:MwConv,row:MsRow,payload:MsPayload){
  let fields:Record<string,unknown>|null=null;
@@ -529,6 +566,7 @@ const msUids=(c:MwConv)=>c.kind==="room"
  :[msMe(),c.peer!];
 function msErr(e:unknown){
  const m=String((e as Error)?.message||e||"");
+ if(/failed to fetch|fetch failed|networkerror|network request failed|network error|timed? ?out|timeout/i.test(m))return t("ms.delivery.unknown");
  if(/row-level security|violates row-level|42501/i.test(m))return t("ms.notfriend");
  return m||t("ms.failed")}
 
@@ -541,41 +579,45 @@ function msShell(root:HTMLElement){
     <button class="ic" id="msgr-new" title="${t("ms.new")}"><span class="material-symbols-rounded">edit_square</span></button></div>
    <label class="msgr-search"><span class="material-symbols-rounded">search</span>
     <input id="msgr-q" type="search" placeholder="${t("ms.search")}" autocomplete="off" spellcheck="false"></label>
+   <div class="ms-inbox-filters" role="group" aria-label="${esc(t("ms.inbox.filter"))}"><button type="button" data-inbox="all" aria-pressed="${!inbox.unreadOnly}">${esc(t("ms.inbox.all"))}</button><button type="button" data-inbox="unread" aria-pressed="${inbox.unreadOnly}">${esc(t("ms.inbox.unread"))}</button></div>
    <div class="msgr-list" id="msgr-list" role="listbox"></div>
   </aside>
   <section class="msgr-main" id="msgr-main"></section>`;
  const q=root.querySelector<HTMLInputElement>("#msgr-q")!;
  q.value=MS.q;
  q.addEventListener("input",()=>{MS.q=q.value.trim().toLowerCase();msPaintList()});
+ root.querySelectorAll<HTMLButtonElement>("[data-inbox]").forEach(b=>b.onclick=()=>{inbox.unreadOnly=b.dataset.inbox==="unread";msPaintList()});
  root.querySelector<HTMLElement>("#msgr-set")!.onclick=()=>window.MWChat?.openSettings();
- root.querySelector<HTMLElement>("#msgr-new")!.onclick=()=>{q.focus();q.select();MS.q="";q.value="";msPaintList(true)};
+ root.querySelector<HTMLElement>("#msgr-new")!.onclick=()=>{q.focus();q.select();MS.q="";q.value="";inbox.unreadOnly=false;msPaintList(true)};
  root.querySelector("#msgr-list")!.addEventListener("click",e=>{
   const b=(e.target as Element).closest<HTMLElement>("[data-peer]");if(b)msgrOpen(b.dataset.peer)})}
 function msRowHtml(peer:string,x:MsThread|null){
  const p=MS.peers.get(peer)||{id:peer};
  const row=MS.last.get(peer);
  const mine=row&&row.sender===msMe();
+ const draft=inbox.get(msMe(),"dm:"+peer);
  const prev=x?.p?msPreview(x.p):"";
  const tick=mine&&row?`<span class="material-symbols-rounded mli-tick${row.read_at?" read":""}">${row.read_at?"done_all":"check"}</span>`:"";
  return `<button class="mli${MS.open===peer?" on":""}" data-peer="${esc(peer)}" role="option" aria-selected="${MS.open===peer}">
   ${avat(p,48,presStatus(peer)||null)}
   <span class="mli-main">
    <span class="mli-top"><b>${esc(msName(p))}</b>${row?`<span class="mli-time">${tick}${esc(msListTime(row.sent_at))}</span>`:""}</span>
-   <span class="mli-bot"><span class="mli-last">${prev?`${mine?`<i>${t("ms.you")}</i>`:""}${esc(prev.slice(0,90))}`:esc(presTrack(peer)?`🎧 ${presTrack(peer)!.t}`:"")}</span>
+   <span class="mli-bot"><span class="mli-last">${draft?`<span class="mli-draft">${esc(t("ms.draft"))}:</span> ${esc(draft.slice(0,90))}`:prev?`${mine?`<i>${t("ms.you")}</i>`:""}${esc(prev.slice(0,90))}`:esc(presTrack(peer)?`🎧 ${presTrack(peer)!.t}`:"")}</span>
     ${x?.unread?`<b class="mli-unread">${x.unread>99?"99+":x.unread}</b>`:""}</span>
   </span></button>`}
 function msPaintList(showFriends?:unknown){
  const list=document.getElementById("msgr-list");if(!list)return;
+ document.querySelectorAll<HTMLElement>("#msgr [data-inbox]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.inbox==="unread")===inbox.unreadOnly)));
  const q=MS.q;
  const match=(id:string)=>!q||msName(MS.peers.get(id)).toLowerCase().includes(q);
- const th=MS.threads.filter(x=>match(x.peer));
+ const th=MS.threads.filter(x=>match(x.peer)&&(!inbox.unreadOnly||x.unread>0));
  const inTh=new Set(MS.threads.map(x=>x.peer));
- const fr=(MS.friends||[]).filter(id=>!inTh.has(id)&&match(id));
+ const fr=(inbox.unreadOnly?[]:MS.friends||[]).filter(id=>!inTh.has(id)&&match(id));
  let html=th.map(x=>msRowHtml(x.peer,x)).join("");
  if(fr.length&&(q||showFriends||!th.length||fr.length<=8))
   html+=`<p class="msgr-sec">${t("ms.friends")}</p>`+fr.map(id=>msRowHtml(id,null)).join("");
  if(!html)html=q?`<div class="msgr-none"><span class="material-symbols-rounded">search_off</span><p>${t("ms.nofound")}</p></div>`
-  :`<div class="msgr-none"><span class="material-symbols-rounded">forum</span><b>${t("ms.empty")}</b><p>${t("ms.empty.s")}</p></div>`;
+  :`<div class="msgr-none"><span class="material-symbols-rounded">forum</span><b>${t(inbox.unreadOnly?"ms.inbox.caughtup":"ms.empty")}</b><p>${inbox.unreadOnly?"":t("ms.empty.s")}</p></div>`;
  if(list.dataset.html!==html){list.dataset.html=html;list.innerHTML=html}
  else list.querySelectorAll<HTMLElement>("[data-peer]").forEach(b=>{const on=b.dataset.peer===MS.open;b.classList.toggle("on",on);b.setAttribute("aria-selected",on as unknown as string)})}
 function msPaintEmpty(){
@@ -586,11 +628,11 @@ function msPaintEmpty(){
 
 async function renderMessenger(){
  const root=document.getElementById("msgr");if(!root)return;
+ if(MS.uid!==msMe())msReset();
  if(!sb||!msMe()){
   root.dataset.open="false";root.dataset.auth="false";
   root.innerHTML=`<div class="msgr-auth"></div>`;
   needAuth(root.firstElementChild);return}
- if(MS.uid!==msMe())msReset();
  if(root.dataset.auth!=="true"||!root.querySelector(".msgr-side")){root.dataset.auth="true";msShell(root)}
  msPaintList();
  if(MS.open&&MS.conv?.peer===MS.open&&root.querySelector(".mconv"))root.dataset.open="true";
@@ -600,7 +642,10 @@ async function renderMessenger(){
  try{await Promise.all([msLoadThreads(),msLoadFriends()]);msPaintList()}
  catch(e){const l=document.getElementById("msgr-list");if(l)l.innerHTML=socErrBox(socialFail(e))}}
 function msReset(){
- window.MWChat?.releaseMedia();
+ inbox.enter(msMe());
+ window.MWChat?.releaseMedia();msMenuClose();
+ document.getElementById("msgr")?.replaceChildren();
+ MS.room?.root?.replaceChildren();MS.room=null;MS.q="";
  MS.uid=msMe();MS.open=null;MS.conv=null;MS.threads=[];MS.last.clear();MS.seen.clear();MS.primed=false;
  MS.peers.clear();MS.friends=null;MS.cache.clear();MS.unread=0;MS.schema=null;msRecount()}
 let msTickN=0;
@@ -805,9 +850,10 @@ async function msPollConv(c:MwConv){
  if(incoming)msMarkRead(c)}
 function msMarkRead(c:MwConv){
  if(c.kind!=="dm"||MS.schema===false||document.hidden||S.view!=="chats"||MS.conv!==c)return;
- const me=msMe();
+ const me=msMe(), stamp=inbox.stamp(me);if(stamp<0)return;
  if(!c.rows.some(r=>r.sender===c.peer&&r.recipient===me&&!r.read_at))return;
  sb!.rpc("mark_read",{peer:c.peer}).then(({error})=>{
+  if(!inbox.valid(msMe(),stamp))return;
   if(error){if(msNoFn(error))MS.schema=false;return}
   const now=new Date().toISOString();
   c.rows.forEach(r=>{if(r.sender===c.peer&&!r.read_at)r.read_at=now});
@@ -853,8 +899,8 @@ function msItem(c:MwConv,r:MsRow,f:{cont:boolean;last:boolean;mine:boolean}):MsI
  return {key:"m"+r.id,sig,html:()=>msBubble(c,r,p,f,read)}}
 function msTickHtml(r:MsRow,read:boolean){
  const ic=r._failed?"error":r._pending?"schedule":read?"done_all":"check";
- const tt=r._failed?t("ms.failed"):r._pending?t("ms.sending"):read?t("ms.read"):t("ms.sent");
- return `<span class="material-symbols-rounded mtick${read?" read":""}${r._failed?" bad":""}" title="${tt}">${ic}</span>`}
+ const tt=r._failed || (r._pending?t("ms.sending"):read?t("ms.read"):t("ms.sent"));
+ return `<span class="material-symbols-rounded mtick${read?" read":""}${r._failed?" bad":""}" role="img" aria-label="${esc(tt)}" title="${esc(tt)}">${ic}</span>`}
 function msBubble(c:MwConv,r:MsRow,p:MsPayload,{cont,last,mine}:{cont:boolean;last:boolean;mine:boolean},read:boolean){
  const room=c.kind==="room",who=!mine?msPeer(c,r.sender):null;
  const media=p.type==="image"&&!p.text;
@@ -954,6 +1000,7 @@ function msSendState(c:MwConv){
  const inp=c.root?.querySelector<HTMLTextAreaElement>(".minp"),b=c.root?.querySelector<HTMLButtonElement>(".msend");
  if(inp&&b)b.disabled=!inp.value.trim()&&!c.edit}
 async function msPost(c:MwConv,payload:MsPayload,replyTo:number|null|undefined):Promise<boolean>{
+ const stamp=inbox.stamp(msMe());if(stamp<0)return false;
  const tmp:MsRow={id:"p"+(++MS.pend),sender:msMe(),recipient:c.peer,room_id:c.room,sent_at:new Date().toISOString(),
   reply_to:replyTo||null,_p:payload,_pending:true};
  c.pending.push(tmp);
@@ -963,12 +1010,14 @@ async function msPost(c:MwConv,payload:MsPayload,replyTo:number|null|undefined):
   r=await msSend(c,payload,replyTo);
   if(r.error||!r.data)throw r.error||new Error(t("ms.failed"));
  }catch(e){
+  if(!inbox.valid(msMe(),stamp))return false;
   tmp._pending=false;tmp._failed=msErr(e);
   toast(tmp._failed);
   msPaintLog(c,{stick:true});
   return false
  }
  c.pending=c.pending.filter(x=>x!==tmp);
+ if(!inbox.valid(msMe(),stamp))return true; // accepted under the previous session; never repaint its inbox
  try{
   window.MWChat?.sent();
   msMerge(c,[r.data]);
@@ -987,6 +1036,7 @@ async function msPost(c:MwConv,payload:MsPayload,replyTo:number|null|undefined):
  return true}
 async function msSubmit(c:MwConv):Promise<void|MwToastHandle|null>{
  const inp=c.root?.querySelector<HTMLTextAreaElement>(".minp");if(!inp)return;
+ if(c!==MS.conv&&c!==MS.room)return;
  const text=inp.value.replace(/^\s*\n+|\s+$/g,"");
  if(c.edit){
   const {row,p}=c.edit;
@@ -1009,6 +1059,7 @@ async function msSubmit(c:MwConv):Promise<void|MwToastHandle|null>{
   return}
  if(!text.trim())return;
  const replyTo=c.reply?.id||null;
+ inbox.set(msMe(),msDraftKey(c),"");
  inp.value="";msGrow(inp);msCtx(c,null);
  await msPost(c,{type:"text",text},replyTo)}
 async function msAttach(c:MwConv,file:File|null|undefined){
@@ -1142,9 +1193,13 @@ async function msRetry(c:MwConv,id:string|number|undefined){
 const msRowOf=(c:MwConv,el:Element|null)=>{
  const id=el?.closest<HTMLElement>(".mrow")?.dataset.mid;if(id==null)return null;
  return c.byId.get(+id)||c.pending.find(x=>x.id===id)||null};
+const msDraftKey=(c:MwConv)=>c.kind==="dm"?"dm:"+c.peer:"room:"+c.room;
 function msWire(c:MwConv){
  const root=c.root!,log=root.querySelector<HTMLElement>(".mlog")!,inp=root.querySelector<HTMLTextAreaElement>(".minp")!,file=root.querySelector<HTMLInputElement>('input[type="file"]')!;
+ const owner=msMe(), generation=inbox.stamp(owner), key=msDraftKey(c);
+ inp.value=inbox.get(owner,key);msGrow(inp);msSendState(c);
  root.addEventListener("click",async e=>{
+  if(!inbox.valid(msMe(),generation))return;
   const el=e.target instanceof Element?e.target:null;if(!el)return;
   const act=el.closest<HTMLElement>("[data-mact]")?.dataset.mact;
   if(act==="back"){MS.open=null;msPaintEmpty();msPaintList();return}
@@ -1189,7 +1244,7 @@ function msWire(c:MwConv){
  log.addEventListener("scroll",()=>{
   msMenuClose();msDown(c);
   if(log.scrollTop<140&&c.more&&!c.loading)msLoadOlder(c,false)},{passive:true});
- inp.addEventListener("input",()=>{msGrow(inp);msSendState(c)});
+ inp.addEventListener("input",()=>{if(!c.edit&&inbox.valid(msMe(),generation))inbox.set(owner,key,inp.value);msGrow(inp);msSendState(c)});
  inp.addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();msSubmit(c);return}
   if(e.key==="Escape"&&(c.reply||c.edit)){e.preventDefault();if(c.edit){inp.value="";msGrow(inp)}msCtx(c,null);return}
@@ -1229,7 +1284,8 @@ function msViewImage(src:string){
    someone who joins later sees one line about earlier messages instead of
    locks. */
 function msRoomMount(box:HTMLElement|null,room:{id:string}|null|undefined){
- if(!box||!room)return;
+ if(!box||!room||!msMe())return;
+ if(MS.uid!==msMe())msReset();
  let c=MS.room;
  if(c&&c.room===room.id&&c.root&&box.contains(c.root))return;
  c=MS.room=msConvNew("room",room.id);
@@ -1279,7 +1335,9 @@ async function paintE2EDevices(){
 /* ── start ── */
 export {MS,msMe,msName,msErr,msCtx,msPost,msSend,msConvNew,msLoadThreads,msPaintList,msLoadFriends,msEnsurePeers};
 export function initMessenger():void{
- Object.assign(window,{renderMessenger,paintE2EDevices,msgrOpen,msRoomMount});
+ Object.assign(window,{renderMessenger,paintE2EDevices,msgrOpen,msRoomMount,mwMessengerAccountChanged:()=>{if(MS.uid!==msMe()){msReset();if(S.view==="chats")void renderMessenger()}}});
+ inbox.enter(msMe());
+ if(!document.getElementById("ms-focus-style")){const style=document.createElement("link");style.id="ms-focus-style";style.rel="stylesheet";style.href="./messenger-focus.css";document.head.appendChild(style)}
  addStrings();e2eTimer();msTimers();
 if(typeof applyI18n==="function")applyI18n();
 if(S.view==="chats")renderMessenger();

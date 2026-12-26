@@ -67,6 +67,7 @@ interface ChatApi {
   quiet(peer: unknown): boolean;
   muted(peer: unknown): boolean;
   toggleMute(peer: unknown): boolean | undefined;
+  showPreview(): boolean;
   openSettings(): void;
   pickTrack(): Promise<MwTrack | null>;
   pickChat(title: string): Promise<string | null>;
@@ -101,6 +102,7 @@ declare global {
 
 const STRINGS = {
   ru: {
+ "cs.preview":"Показывать текст и имя в уведомлениях","cs.preview.s":"По умолчанию уведомление сообщает только о новом сообщении.",
  "cs.t":"Настройки чатов","cs.snd":"Звук новых сообщений","cs.snd.s":"Играет, когда приходит сообщение, а чат не открыт",
  "cs.kind":"Звук","cs.vol":"Громкость","cs.open":"Тихий звук в открытом чате","cs.open.s":"Короткий щелчок, когда собеседник пишет в открытый чат",
  "cs.send":"Звук отправки","cs.dnd":"Не беспокоить","cs.dnd.s":"Без звуков и всплывающих уведомлений — счётчик непрочитанных остаётся",
@@ -120,6 +122,7 @@ const STRINGS = {
  "md.fail":"Не удалось загрузить файл","md.load":"Не удалось открыть файл"
 },
   en: {
+ "cs.preview":"Show sender and text in notifications","cs.preview.s":"By default notifications only say that a new message arrived.",
  "cs.t":"Chat settings","cs.snd":"New message sound","cs.snd.s":"Plays when a message arrives and the chat is not open",
  "cs.kind":"Sound","cs.vol":"Volume","cs.open":"Quiet sound in the open chat","cs.open.s":"A short tick when the other person writes into the open chat",
  "cs.send":"Send sound","cs.dnd":"Do not disturb","cs.dnd.s":"No sounds or pop-ups — the unread counter stays",
@@ -235,6 +238,8 @@ const quiet = (peer: unknown): boolean => CFG.dnd || CFG.mute.includes(String(pe
 
 /* ══════════════ settings dialog ══════════════ */
 function sw(id: string, on: unknown): string { return `<button type="button" class="cs-sw" role="switch" aria-checked="${!!on}" data-cs="${id}"><span></span></button>`; }
+const previewKey=():string=>`mw.chat.preview.${msMe()}`;
+const showPreview=():boolean=>{try{return !!msMe()&&localStorage.getItem(previewKey())==="1"}catch{return false}};
 function settingsBody(): string {
   const own = !!localStorage.getItem(OWN);
   return `<div class="cs">
@@ -251,14 +256,16 @@ function settingsBody(): string {
   <div class="cs-row"><div><b>${esc(t("cs.open"))}</b><small>${esc(t("cs.open.s"))}</small></div>${sw("open",CFG.open)}</div>
   <div class="cs-row"><div><b>${esc(t("cs.send"))}</b></div>${sw("send",CFG.send)}</div>
   <div class="cs-row"><div><b>${esc(t("cs.dnd"))}</b><small>${esc(t("cs.dnd.s"))}</small></div>${sw("dnd",CFG.dnd)}</div>
+  <div class="cs-row"><div><b id="cs-preview-label">${esc(t("cs.preview"))}</b><small>${esc(t("cs.preview.s"))}</small></div><button type="button" class="cs-sw" role="switch" aria-labelledby="cs-preview-label" aria-checked="${showPreview()}" data-preview><span></span></button></div>
   <p class="cs-hint">${esc(t("cs.look"))}</p></div>`;
 }
 function openChatSettings(): void {
   if (typeof window.mwDialog !== "function") return;
   const d = window.mwDialog({ icon: "tune", title: t("cs.t"), body: settingsBody(), cls: "cs-dlg", actions: [{ label: t("close"), primary: true }] });
-  const root = d.body;
+  const root = d.body, owner=msMe();
   const repaint = (): void => { root.innerHTML = settingsBody(); wire(); };
   function wire(): void {
+    const prev=root.querySelector<HTMLButtonElement>("[data-preview]");if(prev)prev.onclick=()=>{if(!owner||msMe()!==owner)return;try{localStorage.setItem(previewKey(),showPreview()?"0":"1")}catch{/* keep notifications private */}prev.setAttribute("aria-checked",String(showPreview()))};
     root.querySelectorAll<HTMLElement>("[data-cs]").forEach(b => b.addEventListener("click", () => {
       const k = b.dataset.cs as string; CFG[k] = !CFG[k]; cfgSave(); b.setAttribute("aria-checked", String(!!CFG[k]));
     }));
@@ -733,6 +740,6 @@ export function initChat(): void {
   Object.assign(I18N.en, STRINGS.en);
   readCfg();
   readHidden();
-  window.MWChat = { incoming, sent, quiet, muted, toggleMute, openSettings: openChatSettings, pickTrack, pickChat, postTo, shareTrack, composerTrack,
+  window.MWChat = { incoming, sent, quiet, showPreview, muted, toggleMute, openSettings: openChatSettings, pickTrack, pickChat, postTo, shareTrack, composerTrack,
     prepare, copyMedia, note, hydrate, releaseMedia, load, removeMedia, viewer, view, saveImage, extOf, inlineGif, favTrack, hide, hidden, play };
 }

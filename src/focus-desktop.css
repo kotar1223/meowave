@@ -1,0 +1,1328 @@
+/*
+ * Focus — monochrome desktop shell, with shared neutral tokens.
+ * Loaded after app.css, polish.css, pulse.css and pulse-art.css.
+ * Important: this sheet does not touch animation engines, wallpaper layers,
+ * background modes, cover loading, or playback state. User customization's
+ * generated #cz-style intentionally takes precedence (no !important here
+ * except the legacy desktop navigation's own explicit visibility rule).
+ */
+
+/* Default dark / no accent only. Light, saved/adaptive accents and custom
+   styles must remain exactly the user's choices. */
+html[data-theme="dark"][data-accent="none"] {
+  --bg: #09090a;
+  --text: #f4f4f4;
+  --mute: #a9a9ab;
+  --line: rgb(255 255 255 / .09);
+  --line-2: rgb(255 255 255 / .16);
+  --surf: #19191b;
+  --surf-2: #222224;
+  --accent: #f4f4f4;
+  --accent-soft: rgb(244 244 244 / .12);
+  --accent-rgb: 244 244 244;
+  --pr:244; --pg:244; --pb:244;
+  --md-sys-color-on-primary: #0b0b0b;
+  --on-accent: #0b0b0b;
+  --m3-surf-low: #141415;
+  --m3-surf: #19191b;
+  --m3-surf-high: #222224;
+  --m3-surf-highest: #2b2b2d;
+  --m3-sec-c: #242426;
+  --m3-inv-surf: #ededed;
+  --m3-inv-on: #252525;
+  --dlg-bg: #19191b;
+  --menu-bg: #19191b;
+  --dlg-line: rgb(255 255 255 / .11);
+}
+html[data-theme="dark"][data-accent="none"]:not([data-coverbg="on"]):not([data-wall]) {
+  --glass: #19191b;
+  --glass-hi: #222224;
+  --glass-line: rgb(255 255 255 / .11);
+  --glass-hl: 0 0 #0000;
+}
+
+/* Shared theme-aware skin for the actual More route. This is intentionally a
+   small list, not a second navigator or a new chat/profile implementation. */
+#v-more .focus-more-grid {
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  width:100%;
+  max-width:860px;
+  min-width:0;
+}
+#v-more .focus-more-card,
+#v-more .focus-more-profile {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  justify-content:flex-start;
+  text-align:start;
+  width:100%;
+  min-width:0;
+  min-height:60px;
+  padding:10px 12px;
+  background:none;
+  color:var(--text);
+  border:0;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+}
+#v-more .focus-more-card:hover,
+#v-more .focus-more-profile:hover {
+  background:color-mix(in srgb,var(--text) 5%,transparent);
+}
+#v-more .focus-more-profile {
+  min-height:76px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surf);
+  margin-bottom:18px;
+}
+#v-more :is(.focus-more-card,.focus-more-profile)>span:not(.material-symbols-rounded) {
+  flex:1;
+  min-width:0;
+}
+#v-more :is(.focus-more-card,.focus-more-profile) :is(b,strong) {
+  display:block;
+  line-height:1.28;
+  font-size:.94rem;
+  font-weight:650;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#v-more :is(.focus-more-card,.focus-more-profile) small {
+  display:block;
+  color:var(--mute);
+  font-size:.77rem;
+  line-height:1.3;
+  margin-top:4px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#v-more :is(.focus-more-card,.focus-more-profile)>.material-symbols-rounded {
+  color:var(--mute);
+  font-size:24px;
+  flex:none;
+}
+#v-more .focus-more-profile>.material-symbols-rounded:first-child {font-size:38px}
+#v-more :is(.focus-more-card,.focus-more-profile)>.material-symbols-rounded:last-child {
+  font-size:20px;
+}
+#v-more :is(.focus-more-card,.focus-more-profile):focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:-2px;
+}
+
+/* These hooks are real optional desktop UI; never expose or size them on
+   Android/iOS, even if a large landscape WebView happens to be > 1100px. */
+.focus-desktop-wordmark,
+.focus-side,
+.focus-fp-tabs { display:none }
+.focus-side[hidden],.focus-fp-tabs[hidden]{display:none!important}
+
+@media (min-width:821px) {
+  html:not([data-mobile]) #app {
+    --focus-rail-width:clamp(170px,16.3vw,208px);
+    --focus-panel-width:292px;
+    --focus-top-height:72px;
+    grid-template-columns:var(--focus-rail-width) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"rail main" "bar bar";
+    gap:0;
+    padding:calc(var(--tb,0px) + env(safe-area-inset-top,0px))
+            env(safe-area-inset-right,0px)
+            env(safe-area-inset-bottom,0px)
+            env(safe-area-inset-left,0px);
+    min-width:0;
+  }
+  /* The old giant outer shadow/nested window frame is replaced by flat edges;
+     the content region stays transparent so existing animated background,
+     custom cover backdrop, Aura and wallpaper can actually show through. */
+  html:not([data-mobile]) #app::before { content:none }
+  html:not([data-mobile]) #app>.main {
+    padding:0;
+    border-radius:0;
+    box-shadow:none;
+    min-width:0;
+    background:transparent;
+    position:relative;
+    isolation:isolate;
+  }
+  html:not([data-mobile]) #app>.rail.pane {
+    width:auto;
+    min-width:0;
+    padding:22px 14px 14px;
+    margin:0;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+    border:0;
+    border-inline-end:1px solid var(--line);
+    border-radius:0;
+    background:color-mix(in srgb,var(--bg) 88%,var(--surf));
+    box-shadow:none;
+    overflow:auto;
+    scrollbar-width:thin;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  html:not([data-mobile]) #rail>.mark {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:9px;
+    min-width:0;
+    min-height:42px;
+    margin:0 6px 21px;
+    color:var(--text);
+    opacity:1;
+  }
+  html:not([data-mobile]) #rail .mark .rail-logo {
+    width:36px;
+    height:36px;
+    border-radius:9px;
+    flex:none;
+  }
+  html:not([data-mobile]) #rail .focus-desktop-wordmark {
+    display:block;
+    font-size:1.35rem;
+    font-weight:700;
+    letter-spacing:-.04em;
+    min-width:0;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+  }
+  /* Fallback visual wordmark when only the existing mark was supplied.
+     The mark still retains its accessible title; custom hide-logo preference
+     remains authoritative through #cz-style. */
+  html:not([data-mobile]) #rail>.mark:not(:has(.focus-desktop-wordmark))::after {
+    content:"meowave";
+    font-size:1.35rem;
+    font-weight:700;
+    letter-spacing:-.04em;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+  }
+  html:not([data-mobile]) #rail .rail-group {
+    position:relative;
+    flex-direction:column;
+    align-items:stretch;
+    width:auto;
+    gap:4px;
+    margin:0;
+    transform:none;
+    opacity:1;
+  }
+  /* More is the real route provided by integration, not the old sliding
+     second rail. Hidden legacy route buttons remain in the DOM for bindings.
+     Do not force this before the new route exists (safe incremental load). */
+  html:not([data-mobile]):has(#v-more) #rail .rail-group-extra {
+    display:none!important;
+  }
+  html:not([data-mobile]):has(#v-more) #rail #nav-more-btn {
+    display:flex!important;
+  }
+  html:not([data-mobile]) #rail .navbtn {
+    width:100%;
+    height:auto;
+    min-height:46px;
+    flex:none;
+    display:flex;
+    flex-direction:row;
+    justify-content:flex-start;
+    align-items:center;
+    gap:10px;
+    padding:6px 11px;
+    font-size:.9rem;
+    font-weight:550;
+    letter-spacing:0;
+    border-radius:10px;
+    white-space:normal;
+    text-align:start;
+    line-height:1.2;
+  }
+  html:not([data-mobile]) #rail .navbtn>span[data-i18n] {
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  html:not([data-mobile]) #rail .nav-icon-box {
+    flex:none;
+    width:26px;
+    height:30px;
+    border-radius:0;
+    display:grid;
+    place-items:center;
+    background:none;
+    box-shadow:none;
+  }
+  html:not([data-mobile]) #rail .nav-icon-box .material-symbols-rounded {
+    font-size:22px;
+  }
+  html:not([data-mobile]) #rail .navbtn[aria-current="true"] {
+    color:var(--text);
+    font-weight:700;
+    background:transparent;
+  }
+  /* Keep the native sliding indicator (paintRail + customization) intact;
+     it already recomputes to the active button's actual bounds. */
+  html:not([data-mobile]) #rail::before {
+    border-radius:10px;
+    background:color-mix(in srgb,var(--accent) 10%,transparent);
+    box-shadow:none;
+  }
+  html:not([data-mobile]) #rail .navbtn:focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:-2px;
+  }
+
+  /* Top row shared by the search, library and other views. Keep real service
+     controls and their existing popover handler; no replacement form. */
+  html:not([data-mobile]) #app>.main>.top {
+    box-sizing:border-box;
+    height:var(--focus-top-height);
+    min-height:var(--focus-top-height);
+    flex:none;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:0 24px;
+    margin:0;
+    border-bottom:1px solid var(--line);
+    z-index:12;
+  }
+  html:not([data-mobile]) #app>.main>.top::before,
+  html:not([data-mobile]) #app>.main>.top::after,
+  html:not([data-mobile]) #srv-dd-wrap::before,
+  html:not([data-mobile]) #srv-dd-wrap::after {
+    content:none;
+  }
+  html:not([data-mobile]) #app>.main>.top>.search {
+    min-width:0;
+    width:min(38vw,380px);
+    max-width:400px;
+    flex:1 1 360px;
+    min-height:46px;
+    height:46px;
+    padding:0 12px;
+    border-radius:25px;
+    border:1px solid var(--line);
+    background:var(--surf);
+    box-shadow:none;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  html:not([data-mobile]) #app>.main>.top>.search:hover,
+  html:not([data-mobile]) #app>.main>.top>.search:focus-within {
+    background:var(--surf-2);
+    box-shadow:none;
+  }
+  html:not([data-mobile]) #app>.main>.top>.search:focus-within {
+    outline:1.5px solid var(--accent);
+    outline-offset:-1.5px;
+  }
+  html:not([data-mobile]) #app>.main>.top .search-leading-icon {
+    width:38px;
+    transform:none;
+  }
+  html:not([data-mobile]) #srv-dd-wrap {
+    height:auto;
+    min-height:44px;
+    padding:0;
+    margin-inline-start:auto;
+    align-self:center;
+    background:none;
+    border:0;
+    border-radius:0;
+  }
+  html:not([data-mobile]) #srv-dd-btn {
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:24px;
+    height:44px;
+    min-height:44px;
+    box-shadow:none;
+    padding:0 11px;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    justify-content:center;
+  }
+  html:not([data-mobile]) #srv-dd-btn:hover {
+    background:color-mix(in srgb,var(--text) 6%,transparent);
+  }
+  html:not([data-mobile]) #app>.main>.views {
+    min-width:0;
+    min-height:0;
+  }
+  html:not([data-mobile]) #app>.main .view {
+    padding:22px clamp(18px,2.4vw,30px) 20px;
+  }
+
+  /* Wave — approved no-frame Impulse area, generous negative space and
+     actual runtime caption. This is only geometry, never cover/beat logic. */
+  html:not([data-mobile]) #app #v-home {
+    padding:0 0 60px;
+    justify-content:flex-start;
+    touch-action:auto;
+  }
+  html:not([data-mobile]) #v-home .pulse-home-scroll {
+    padding:19px clamp(18px,2.4vw,30px) 10px;
+    min-width:0;
+  }
+  html:not([data-mobile]) #v-home #hero {
+    max-width:920px;
+    margin:0 auto;
+    padding:0;
+    width:100%;
+  }
+  html:not([data-mobile]) #hero .pulse-home-heading {
+    display:flex;
+    gap:12px;
+    justify-content:space-between;
+    align-items:center;
+    margin:0 0 9px;
+    min-height:48px;
+    max-width:100%;
+  }
+  html:not([data-mobile]) #hero .pulse-home-heading h2 {
+    font-size:2rem;
+    letter-spacing:-.035em;
+    line-height:1.12;
+    font-weight:700;
+  }
+  html:not([data-mobile]) #hero .pulse-wave-settings-host {
+    flex:none;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    min-height:48px;
+  }
+  html:not([data-mobile]) #hero .mw-pulse-card {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-height:0;
+    padding:0;
+    background:none;
+    border:0;
+    border-radius:0;
+  }
+  html:not([data-mobile]) #hero .mw-pulse-card::before {
+    content:none;
+  }
+  html:not([data-mobile]) #hero .mw-pulse-art {
+    width:100%;
+    height:clamp(128px,17vh,164px);
+    margin:0;
+    position:relative;
+    display:block;
+    overflow:hidden;
+    pointer-events:none;
+  }
+  html:not([data-mobile]) #hero .mw-pulse-svg {
+    position:absolute;
+    top:0;left:50%;transform:translateX(-50%);
+    max-width:760px;
+    width:100%;
+    height:100%;
+    min-height:0;
+    max-height:100%;
+  }
+  html:not([data-mobile]) #hero .pulse-hero-copy {
+    position:relative;
+    width:min(100%,560px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:13px;
+    margin:6px auto 0;
+  }
+  html:not([data-mobile]) #hero .pulse-hero-details {
+    flex:0 1 auto;
+    min-width:0;
+    max-width:100%;
+  }
+  html:not([data-mobile]) #hero .pulse-hero-copy h1 {
+    font-size:calc(clamp(1.55rem,2.5vw,1.9rem) * var(--cz-hero,1));
+    font-weight:700;
+    letter-spacing:-.035em;
+    text-align:center;
+    margin:6px 0;
+    line-height:1.16;
+    overflow-wrap:anywhere;
+  }
+  html:not([data-mobile]) #hero .pulse-hero-copy p {
+    display:block;
+    color:var(--mute);
+    opacity:1;
+    max-width:56ch;
+    margin:0 auto;
+    text-align:center;
+    font-size:.84rem;
+    line-height:1.45;
+    overflow-wrap:anywhere;
+  }
+  html:not([data-mobile]) #hero .hero-k {
+    justify-content:center;
+    text-align:center;
+    min-height:0;
+    margin-bottom:2px;
+    font-size:.77rem;
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+  html:not([data-mobile]) #hero .hero-next {text-align:center;max-width:100%}
+  html:not([data-mobile]) #hero .mw-current-cover {
+    position:static;
+    flex:none;
+    width:64px;
+    height:64px;
+    border-radius:9px;
+    transform:none;
+    box-shadow:none;
+  }
+  html:not([data-mobile]) #hero:not([data-state="idle"]):has(.mw-current-cover:not([hidden])) .hero-k {
+    justify-content:flex-start;
+    text-align:start;
+  }
+  html:not([data-mobile]) #hero:not([data-state="idle"]):has(.mw-current-cover:not([hidden])) .pulse-hero-copy :is(h1,p) {
+    text-align:start;
+  }
+  html:not([data-mobile]) #hero .row2 {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:9px;
+    margin:12px 0 0;
+  }
+  html:not([data-mobile]) #hero .row2 #start {
+    min-height:48px;
+    min-width:220px;
+    padding:8px 20px;
+    border-radius:27px;
+    font-size:.9rem;
+    font-weight:650;
+  }
+  html:not([data-mobile]) #hero .row2 :is(#wv-tune,#hero-skip) {
+    min-height:48px;
+    border-radius:25px;
+  }
+  html:not([data-mobile]) #v-home .pulse-recent {
+    max-width:920px;
+    margin:20px auto 0;
+  }
+  html:not([data-mobile]) #v-home .pulse-recent-heading h2,
+  html:not([data-mobile]) :is(.focus-wave-pref,.focus-wave-character) h2,
+  html:not([data-mobile]) .focus-wave-feedback h2 {
+    font-size:1.22rem;
+    font-weight:700;
+    letter-spacing:-.02em;
+  }
+  html:not([data-mobile]) #v-home .pulse-recent-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px 14px;
+  }
+  html:not([data-mobile]) #v-home .pulse-recent-item {
+    padding:6px 0;
+    border:0;
+    border-top:1px solid var(--line);
+    border-radius:0;
+    background:transparent;
+    min-height:60px;
+  }
+  html:not([data-mobile]) #v-home .pulse-recent-item .art {
+    width:48px;height:48px;border-radius:7px;
+  }
+  html:not([data-mobile]) #v-home .pulse-recent-item:hover {
+    background:color-mix(in srgb,var(--text) 5%,transparent);
+  }
+  html:not([data-mobile]) #v-home .hsheet {
+    left:clamp(18px,2.4vw,30px);
+    right:clamp(18px,2.4vw,30px);
+    border-radius:14px;
+  }
+
+  /* Optional actual own-Wave preference/feed markup supplied by backend
+     integration. Theme-aware; these selectors are harmless before mount. */
+  html:not([data-mobile]) :is(.focus-wave-pref,.focus-wave-character,.focus-wave-feedback,.focus-wave-next) {
+    max-width:920px;
+    margin:20px auto 0;
+    width:100%;
+    min-width:0;
+  }
+  html:not([data-mobile]) :is(.focus-wave-pref-head,.focus-wave-character .pulse-recent-heading),
+  html:not([data-mobile]) :is(.focus-wave-feedback-head,.focus-wave-next .pulse-recent-heading) {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  html:not([data-mobile]) :is(.focus-wave-pref,.focus-wave-character) button,
+  html:not([data-mobile]) .focus-wave-feedback button {min-height:44px}
+  html:not([data-mobile]) :is(.focus-wave-pref-modes,.focus-wave-segment) {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:4px;
+    padding:4px;
+    background:var(--surf);
+    border-radius:13px;
+  }
+  html:not([data-mobile]) :is(.focus-wave-pref-modes,.focus-wave-segment)>button {
+    border:0;
+    border-radius:10px;
+    background:none;
+    color:var(--mute);
+    min-width:0;
+    padding:6px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  html:not([data-mobile]) :is(.focus-wave-pref-modes,.focus-wave-segment)>button:is([aria-pressed="true"],[aria-selected="true"]) {
+    color:var(--md-sys-color-on-primary);
+    background:var(--accent);
+    font-weight:650;
+  }
+
+  /* Search/media: keep actual list markup (play/favourite/remove, source
+     badges, context menus and custom density) and simplify only geometry. */
+  html:not([data-mobile]) :is(#v-library,#v-search,#v-more)>.vh {
+    min-height:0;
+    margin:0 0 16px;
+    padding:0;
+  }
+  html:not([data-mobile]) :is(#v-library,#v-search,#v-more)>.vh h2 {
+    font-size:2rem;
+    font-weight:700;
+    letter-spacing:-.035em;
+  }
+  html:not([data-mobile]) .pulse-library-actions {
+    margin:0 0 15px;
+    gap:9px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  html:not([data-mobile]) .pulse-library-actions button {
+    border-radius:26px;
+    min-height:48px;
+    padding:8px 17px;
+  }
+  html:not([data-mobile]) #libtabs,
+  html:not([data-mobile]) #v-search .s-scope {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+    margin:0 0 17px;
+    padding:0;
+    border-bottom:0;
+  }
+  html:not([data-mobile]) #v-search .s-scope[hidden] {display:none!important}
+  html:not([data-mobile]) #libtabs button {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    gap:6px;
+    color:var(--mute);
+    font-weight:550;
+    padding:5px 13px;
+    border-radius:24px;
+    border:1px solid var(--line);
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  html:not([data-mobile]) #libtabs button[aria-selected="true"] {
+    color:var(--md-sys-color-on-primary);
+    background:var(--accent);
+    border-color:transparent;
+    font-weight:650;
+  }
+  html:not([data-mobile]) #libtabs button::after {content:none}
+  html:not([data-mobile]) #libtabs .material-symbols-rounded {font-size:18px}
+  html:not([data-mobile]) :is(#v-library,#v-search) .row {
+    min-height:58px;
+    padding:6px 0;
+    gap:11px;
+    border-radius:0;
+    contain-intrinsic-size:auto 60px;
+  }
+  html:not([data-mobile]) :is(#v-library,#v-search) .row .art {
+    width:48px;
+    height:48px;
+    border-radius:7px;
+  }
+  html:not([data-mobile]) :is(#v-library,#v-search) .row .meta {
+    min-width:0;
+  }
+  html:not([data-mobile]) :is(#v-library,#v-search) .row .meta b {
+    font-size:.94rem;
+    font-weight:600;
+  }
+  html:not([data-mobile]) :is(#v-library,#v-search) .row .meta span {
+    font-size:.78rem;
+    color:var(--mute);
+  }
+  html:not([data-mobile]) #v-library .pulse-row-menu {
+    width:44px;height:44px;min-height:44px;
+  }
+
+  /* Transport bar — CSS grid only; existing IDs, all transport functions,
+     volume, EQ, spatial audio and wavy progress stay wired. */
+  html:not([data-mobile]) #app>footer.bar {
+    display:grid;
+    grid-template-columns:minmax(130px,1fr) minmax(224px,1.3fr) minmax(180px,1fr);
+    grid-template-rows:50px 18px;
+    gap:2px 14px;
+    align-items:center;
+    min-width:0;
+    margin:0;
+    padding:7px 22px 8px;
+    background:color-mix(in srgb,var(--bg) 72%,var(--surf));
+    border:0;
+    border-top:1px solid var(--line);
+    border-radius:0;
+    box-shadow:none;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  html:not([data-mobile]) #app>footer.bar .barmain {
+    display:contents;
+  }
+  html:not([data-mobile]) #app>footer.bar #np {
+    grid-area:1/1/3/2;
+    display:flex;
+    align-items:center;
+    min-width:0;
+    gap:10px;
+  }
+  html:not([data-mobile]) #app>footer.bar #np .art {
+    width:52px;height:52px;border-radius:8px;
+  }
+  html:not([data-mobile]) #app>footer.bar #np .meta {min-width:0}
+  html:not([data-mobile]) #app>footer.bar .ctrls {
+    grid-area:1/2/2/3;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+  html:not([data-mobile]) #app>footer.bar .ctrls .ic {
+    width:40px;height:40px;
+  }
+  html:not([data-mobile]) #app>footer.bar #play {
+    width:46px;height:46px;border-radius:50%;
+  }
+  html:not([data-mobile]) #app>footer.bar #play .material-symbols-rounded {
+    font-size:28px;
+  }
+  html:not([data-mobile]) #app>footer.bar #seek {
+    grid-area:2/2/3/3;
+    min-width:0;
+    height:18px;
+    max-width:480px;
+    margin:0 auto;
+    width:100%;
+    padding:0;
+    gap:7px;
+  }
+  html:not([data-mobile]) #app>footer.bar #seek .t {font-size:.68rem}
+  html:not([data-mobile]) #app>footer.bar #btrack {min-width:40px}
+  html:not([data-mobile]) #app>footer.bar .right {
+    grid-area:1/3/3/4;
+    min-width:0;
+    justify-content:flex-end;
+    flex-wrap:nowrap;
+    gap:2px;
+  }
+  html:not([data-mobile]) #app>footer.bar .right .ic {width:34px;height:34px}
+  html:not([data-mobile]) #app>footer.bar .right input[type=range] {
+    width:clamp(38px,6vw,86px);
+    min-width:32px;
+  }
+  html:not([data-mobile]) #app>footer.bar .right .eqbtn {
+    min-width:32px;padding:5px 7px;
+  }
+  /* If the user asks for an ultra-narrow desktop, compact enough to retain
+     the actual controls instead of wrapping a bar over the content. */
+  @media(max-width:1050px) {
+    html:not([data-mobile]) #app>footer.bar {
+      grid-template-columns:minmax(100px,1fr) minmax(205px,1.15fr) minmax(170px,.8fr);
+      padding-inline:12px;
+      gap:2px 7px;
+    }
+    html:not([data-mobile]) #app>footer.bar .right .ic {
+      width:30px;height:34px;
+    }
+    html:not([data-mobile]) #app>footer.bar .ctrls {gap:3px}
+    html:not([data-mobile]) #app>footer.bar .ctrls .ic {width:36px}
+  }
+
+  /* Actual settings overlay from setovInit. Preserve existing search,
+     controls, customizer and routes; only tidy the density and corners. */
+  html:not([data-mobile]) #v-settings.setov-box {
+    width:min(1050px,100%);
+    border-radius:16px;
+  }
+  html:not([data-mobile]) #setov .setov-body>.stab>.panel {
+    border-radius:11px;
+    box-shadow:none;
+  }
+  html:not([data-mobile]) #setov #settabs button {
+    min-height:43px;
+  }
+
+  /* Full-screen player with real existing background modes.
+     Never suppress the effect canvas/cover/wallpaper. A user who selects
+     OLED gets the flat approved stage; users selecting other modes keep
+     their backdrop and physics. Keep native normal/large/full cover zoom. */
+  html:not([data-mobile])[data-theme="dark"][data-accent="none"] #fp[data-bg-mode="black"] {
+    background:#09090a;
+  }
+  html:not([data-mobile]) #fp[data-bg-mode="black"] .fpx-frame {
+    display:none;
+  }
+  html:not([data-mobile]) #fp[data-bg-mode="black"] :is(.fpx-notch,.fpx-island) {
+    background:none;
+  }
+  html:not([data-mobile]) #fp[data-bg-mode="black"] :is(.fpx-notch,.fpx-island)::before,
+  html:not([data-mobile]) #fp[data-bg-mode="black"] :is(.fpx-notch,.fpx-island)::after {
+    content:none;
+  }
+  html:not([data-mobile]) #fpc .fpx-cover {
+    border-radius:10px;
+  }
+  html:not([data-mobile]) #fpc .fpx-ib {
+    width:44px;
+    height:44px;
+  }
+  html:not([data-mobile]) #fpc .fpx-title {
+    font-size:clamp(1.35rem,2.1vw,1.9rem);
+    letter-spacing:-.02em;
+  }
+  html:not([data-mobile]) #fpc .fpx-play,
+  html:not([data-mobile]) #fpc[data-playing="true"] .fpx-play {
+    width:68px;height:68px;border-radius:50%;
+    box-shadow:none;
+  }
+  html:not([data-mobile]) #fpc .fpx-times {
+    font-size:.75rem;
+  }
+  html:not([data-mobile]) #fpc .fpq-row {
+    border-radius:0;
+    border-bottom:1px solid rgb(255 255 255 / .09);
+    min-height:60px;
+  }
+  html:not([data-mobile]) #fpc .fpq-row .fpq-art {border-radius:8px}
+  html:not([data-mobile]) #fpc .fpq-list {
+    -webkit-mask-image:none; mask-image:none;
+    padding-bottom:12px;
+  }
+
+  html:not([data-mobile]) #fpc .fpx:has(>.focus-fp-tabs:not([hidden])) .fpx-body {
+    bottom:72px;
+  }
+  html:not([data-mobile]) #fpc .focus-fp-tabs:not([hidden]) {
+    position:absolute;
+    z-index:7;
+    bottom:7px;
+    left:50%;
+    transform:translateX(-50%);
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    width:min(400px,calc(100% - 32px));
+    min-height:52px;
+    gap:6px;
+    align-items:stretch;
+    border-top:1px solid rgb(255 255 255 / .12);
+  }
+  html:not([data-mobile]) #fpc .focus-fp-tabs button {
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    color:#aaa;
+    min-height:48px;
+    font-size:.81rem;
+    min-width:0;
+  }
+  html:not([data-mobile]) #fpc .focus-fp-tabs button:is([aria-selected="true"],[aria-pressed="true"]) {
+    color:#f4f4f4;
+    font-weight:650;
+  }
+  html:not([data-mobile]) #fpc .focus-fp-tabs button:is([aria-selected="true"],[aria-pressed="true"])::before {
+    content:"";
+    position:absolute;
+    top:-1px;left:32%;right:32%;height:2px;
+    border-radius:2px;
+    background:#f4f4f4;
+  }
+  html:not([data-mobile]) #fpc .focus-fp-tabs button:focus-visible {
+    outline:2px solid #fff;
+    outline-offset:-2px;
+  }
+  html:not([data-mobile]) #fpc .focus-fp-tabs .material-symbols-rounded {font-size:20px}
+  html:not([data-mobile]) #fpc[data-active="false"] .focus-fp-tabs {
+    opacity:0;
+    pointer-events:none;
+  }
+  html:not([data-mobile]) #fpc[data-active="false"] .focus-fp-tabs:focus-within {
+    opacity:1;
+    pointer-events:auto;
+  }
+}
+
+@media (min-width:1100px) {
+  /* Right strip only on the ordinary music views and only if a real, visible
+     side element is wired. It lives inside main AFTER views so the existing
+     top bar continues across both the content and the strip. */
+  html:not([data-mobile]):is([data-view="home"],[data-view="search"],[data-view="library"])
+  #app>.main:has(>.focus-side:not([hidden]) .focus-side-content)>.views {
+    margin-inline-end:var(--focus-panel-width);
+  }
+  html:not([data-mobile]):is([data-view="home"],[data-view="search"],[data-view="library"])
+  #app>.main>.focus-side:not([hidden]):has(.focus-side-content) {
+    position:absolute;
+    display:block;
+    top:var(--focus-top-height);
+    bottom:0;
+    inset-inline-end:0;
+    width:var(--focus-panel-width);
+    min-width:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    padding:13px 15px 16px;
+    border-inline-start:1px solid var(--line);
+    background:color-mix(in srgb,var(--bg) 79%,var(--surf));
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    min-width:0;
+    margin:0 0 10px;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-head h2 {
+    font-size:1.06rem;
+    font-weight:650;
+    letter-spacing:-.015em;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-head button {
+    min-height:40px;
+    color:var(--mute);
+    gap:5px;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-cover {
+    display:block;
+    width:100%;
+    aspect-ratio:1;
+    max-width:238px;
+    margin:0 auto;
+    border:0;
+    border-radius:9px;
+    overflow:hidden;
+    background:var(--surf);
+    cursor:pointer;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-cover :is(img,.art) {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border-radius:inherit;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-meta {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    min-width:0;
+    margin:13px 0 0;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-meta :is(b,strong,h2) {
+    display:block;
+    font-size:1.13rem;
+    line-height:1.25;
+    font-weight:650;
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-meta :is(small,p) {
+    display:block;
+    color:var(--mute);
+    font-size:.8rem;
+    line-height:1.3;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-source {
+    display:flex;
+    align-items:center;
+    gap:5px;
+    margin:9px 0 0;
+    font-size:.75rem;
+    color:var(--mute);
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-source .material-symbols-rounded {font-size:17px}
+  :is(#focus-side,#focus-desktop-aside) .focus-side-separator {
+    height:1px;
+    background:var(--line);
+    margin:17px 0 12px;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue {
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    gap:0;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue :is(.row,.focus-side-row) {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+    min-height:54px;
+    padding:6px 0;
+    background:none;
+    border:0;
+    border-top:1px solid var(--line);
+    border-radius:0;
+    text-align:start;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue :is(.art,img) {
+    width:38px;height:38px;flex:none;border-radius:6px;object-fit:cover;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue :is(.meta,.focus-side-row-meta) {
+    min-width:0;flex:1;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue :is(b,strong) {
+    display:block;font-size:.81rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue small {
+    display:block;color:var(--mute);font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue :is(.focus-side-duration,.dur) {
+    font-size:.7rem; flex:none;color:var(--mute);
+  }
+  :is(#focus-side,#focus-desktop-aside) :is(button,[role=button]):focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+
+  /* Keep a visible desktop stage/lyrics/queue two-column arrangement for
+     normal zoom only when runtime actually renders the stage queue.
+     Explicit large/full zoom and user-specific effects are not touched. */
+  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] {
+    --cov:clamp(180px,min(calc(100vh - var(--tb,0px) - 330px),36vw),400px);
+  }
+  html:not([data-mobile]) #fpc .fpx[data-layout="lyrics"] .fpx-body,
+  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] .fpx-body {
+    left:clamp(30px,8vw,130px);
+    right:clamp(30px,8vw,130px);
+    gap:clamp(18px,4vw,64px);
+  }
+  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] .fpx-player {
+    flex:0 0 48%;
+    max-width:48%;
+  }
+  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] .fpx-side {
+    display:block;
+    min-height:0;
+    flex:1;
+  }
+  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] #fpq {
+    display:flex;
+  }
+  html:not([data-mobile]) #fpc[data-zoom="normal"] .fpx[data-layout="stage"][data-focus-stage-queue="true"] :is(#fplyr,.fpx-side>.lyr-header) {
+    display:none;
+  }
+}
+
+/* React island content: when bridge is unavailable/hidden it renders nothing,
+   so the host takes zero space. It may keep its component mounted at desktop
+   widths without reserving a blank strip. */
+@media (min-width:1100px) {
+  :is(#focus-side,#focus-desktop-aside) .focus-side-content {
+    width:100%;
+    min-width:0;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-content .focus-side-cover {
+    display:grid;
+    place-items:center;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-art {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:38px;
+    height:38px;
+    flex:none;
+    overflow:hidden;
+    border-radius:6px;
+    color:var(--mute);
+    background:var(--surf-2);
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-art .material-symbols-rounded {font-size:20px}
+  :is(#focus-side,#focus-desktop-aside) .focus-side-art-img {
+    width:100%;height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-cover .focus-side-art {
+    width:100%;height:100%;
+    border-radius:inherit;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-cover .material-symbols-rounded {font-size:52px}
+  :is(#focus-side,#focus-desktop-aside) .focus-side-current-copy {
+    min-width:0;
+    flex:1;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-like {
+    width:44px;
+    height:44px;
+    min-height:44px;
+    flex:none;
+    display:grid;
+    place-items:center;
+    border-radius:50%;
+    color:var(--text);
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-like:hover,
+  :is(#focus-side,#focus-desktop-aside) .focus-side-row:hover {
+    background:color-mix(in srgb,var(--text) 6%,transparent);
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-expand,
+  :is(#focus-side,#focus-desktop-aside) .focus-side-open-queue {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    min-height:40px;
+    min-width:40px;
+    border-radius:10px;
+    font-size:.75rem;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-open-queue .material-symbols-rounded {font-size:20px}
+  :is(#focus-side,#focus-desktop-aside) .focus-side-paused {
+    margin-inline-start:auto;
+    color:var(--mute);
+    font-size:.72rem;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue .focus-side-row {
+    border-bottom:0;
+    width:100%;
+    align-items:center;
+    min-height:54px;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-queue .focus-side-row-meta {
+    min-width:0;
+    flex:1;
+    text-align:start;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-more {
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:5px;
+    color:var(--mute);
+    font-size:.78rem;
+    padding:0 6px;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-more .material-symbols-rounded {
+    font-size:17px;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-empty {
+    display:flex;
+    align-items:center;
+    flex-direction:column;
+    gap:9px;
+    padding:17px 10px 19px;
+    text-align:center;
+    background:var(--surf);
+    border-radius:12px;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-empty-mark {
+    width:56px;height:56px;border-radius:50%;background:var(--surf-2);color:var(--mute);
+    display:grid;place-items:center;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-empty p,
+  :is(#focus-side,#focus-desktop-aside) .focus-side-empty-queue {
+    font-size:.78rem;color:var(--mute);line-height:1.45;
+  }
+  :is(#focus-side,#focus-desktop-aside) .focus-side-import {
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    padding:0 12px;min-height:44px;border-radius:22px;background:var(--accent);
+    color:var(--md-sys-color-on-primary);font-size:.82rem;font-weight:650;
+  }
+  /* MorePage React classes (no duplicate routes/handlers). */
+  #v-more .focus-more-page {width:100%;max-width:860px;margin-inline:auto;min-width:0}
+  #v-more .focus-more-list {display:flex;flex-direction:column;gap:0;min-width:0}
+  #v-more .focus-more-section-title {font-size:1.18rem;letter-spacing:-.02em;margin:19px 0 9px}
+  #v-more .focus-more-row {
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:12px;
+    min-height:60px;
+    width:100%;
+    padding:8px 10px;
+    text-align:start;
+    color:var(--text);
+    background:none;
+    border:0;
+    border-bottom:1px solid var(--line);
+  }
+  #v-more .focus-more-copy {flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  #v-more .focus-more-icon {flex:none;color:var(--mute);display:grid;place-items:center}
+  #v-more .focus-more-chevron {margin-inline-start:auto;flex:none;color:var(--mute)}
+  #v-more .focus-more-row:hover {background:color-mix(in srgb,var(--text) 5%,transparent)}
+  #v-more .focus-more-row:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+  #v-more .focus-more-copy :is(b,strong) {font-size:.92rem;font-weight:650;line-height:1.3}
+  #v-more .focus-more-copy small {font-size:.76rem;color:var(--mute);line-height:1.4}
+}
+
+@media (min-width:821px) {
+  /* React nav measures its own active row. Until the measurement is ready,
+     don't leave the old legacy transform painting a pill behind the logo. */
+  html:not([data-mobile]) #rail[data-focus-react="true"]:not([data-focus-pill-ready="true"])::before {
+    opacity:0;
+  }
+  html:not([data-mobile]) #rail[data-focus-react="true"]:not([data-focus-pill-ready="true"]) .navbtn[aria-current="true"] {
+    background:color-mix(in srgb,var(--accent) 10%,transparent);
+  }
+  /* Default Impulse is itself the calm background. The *separate* user
+     selected Physics/Aura/wallpaper/cover modes keep all existing layers. */
+  html:not([data-mobile])[data-theme="dark"][data-accent="none"][data-bg="impulse"]:not([data-coverbg="on"]):not([data-wall]) .haze {
+    opacity:0;
+  }
+  html:not([data-mobile])[data-theme="dark"][data-accent="none"][data-bg="impulse"]:not([data-coverbg="on"]):not([data-wall]) .haze i {
+    animation-play-state:paused;
+  }
+  html:not([data-mobile]) #v-home :is(.focus-wave-character,.focus-wave-next) .pulse-recent-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  html:not([data-mobile]) #v-home :is(.focus-wave-character,.focus-wave-next) .pulse-recent-heading h2 {
+    font-size:1.2rem;
+    font-weight:700;
+    letter-spacing:-.02em;
+  }
+  html:not([data-mobile]) #v-home .focus-wave-setting-shortcut {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    padding:0 6px;
+    min-height:40px;
+    color:var(--mute);
+    font-size:.78rem;
+    flex:none;
+  }
+  html:not([data-mobile]) #v-home .focus-wave-setting-shortcut .material-symbols-rounded {font-size:19px}
+  html:not([data-mobile]) #v-home .focus-wave-next-track .row {
+    padding:6px 0;
+    border-radius:0;
+    min-height:60px;
+    gap:10px;
+  }
+  html:not([data-mobile]) #v-home .focus-wave-next-track .art {
+    width:48px;height:48px;border-radius:7px;
+  }
+  html:not([data-mobile]) #v-home .focus-wave-next-track .meta {min-width:0}
+}
+@media (min-width:1100px) {
+  html:not([data-mobile])[data-view="home"] #app>.main:has(>.focus-side:not([hidden]) .focus-side-content) #hero .mw-current-cover {
+    display:none;
+  }
+  html:not([data-mobile])[data-view="home"] #app>.main:has(>.focus-side:not([hidden]) .focus-side-content) #hero .pulse-hero-copy :is(h1,p) {
+    text-align:center;
+  }
+  html:not([data-mobile])[data-view="home"] #app>.main:has(>.focus-side:not([hidden]) .focus-side-content) #hero .hero-k {
+    justify-content:center;
+    text-align:center;
+  }
+}
+
+@media (min-width:821px) {
+  html:not([data-mobile]) #hero :is(.focus-wave-tools,.focus-source-tools) {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    flex:none;
+    gap:8px;
+    min-width:0;
+  }
+  html:not([data-mobile]) #hero .focus-sources {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-height:44px;
+    padding:0 11px;
+    border-radius:23px;
+    border:1px solid var(--line);
+    background:none;
+    color:var(--mute);
+    font-size:.8rem;
+    white-space:nowrap;
+  }
+  html:not([data-mobile]) #hero .focus-sources .material-symbols-rounded {font-size:20px}
+  html:not([data-mobile]) #hero .focus-sources:hover {
+    background:color-mix(in srgb,var(--text) 6%,transparent);
+  }
+  html:not([data-mobile]) #hero .focus-sources:focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:-2px;
+  }
+  html:not([data-mobile]) #hero .pulse-wave-settings-host {min-width:44px;min-height:44px}
+  html:not([data-mobile]) #hero .pulse-look-button {width:44px;height:44px;min-height:44px}
+  html:not([data-mobile]) #v-home :is(.focus-wave-character,.focus-wave-next) {
+    margin-top:14px;
+  }
+  html:not([data-mobile]) #v-home :is(.focus-wave-character,.focus-wave-next) .pulse-recent-heading {
+    min-height:32px;
+    margin-bottom:5px;
+  }
+  html:not([data-mobile]) #v-home .focus-wave-setting-shortcut {min-height:32px}
+  html:not([data-mobile]) #v-home .focus-wave-segment>button {
+    min-height:40px;
+  }
+  html:not([data-mobile]) #v-home .hsheet {
+    --hs-peek:48px;
+    clip-path:inset(0 0 var(--hs-y) 0 round 14px);
+  }
+  html:not([data-mobile]) #v-home .hs-grip {
+    padding:2px 10px 0 16px;
+  }
+  html:not([data-mobile]) #v-home .hs-bar {top:5px}
+}
+
+/* The inline Next action cluster is not a full-width Wave preference block.
+   Keep the actual queued recording visible and reserve its feedback controls. */
+@media (min-width:1000px) {
+  html:not([data-mobile]) #v-home .focus-wave-next-track > .focus-wave-feedback {
+    width:auto;
+    max-width:none;
+    margin:0;
+    flex:0 0 auto;
+  }
+  html:not([data-mobile]) #v-home .focus-wave-next-track > .focus-wave-next-media {
+    flex:1 1 0;
+    min-width:0;
+  }
+  html:not([data-mobile]) #v-home:has(.focus-wave-next-media) #hero-next {
+    display:none;
+  }
+}

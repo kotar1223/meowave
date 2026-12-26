@@ -18,6 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
+import { packFonts } from "./scripts/pack-fonts.mjs";
 
 const ROOT = import.meta.dirname;
 const SRC = path.join(ROOT, "src");
@@ -76,7 +77,13 @@ function legacy() {
     },
     /* Build: the same files land in dist/ under their own names. */
     generateBundle() {
-      for (const rel of legacyFiles()) this.emitFile({ type: "asset", fileName: rel, source: fs.readFileSync(path.join(SRC, rel)) });
+      const fonts = process.env.MEOWAVE_KEEP_FONT_ALIASES === "1" ? null : packFonts(SRC);
+      for (const rel of legacyFiles()) {
+        if (fonts?.skip(rel)) continue;
+        const bytes = fs.readFileSync(path.join(SRC, rel));
+        const source = rel === "vendor/fonts.css" && fonts ? fonts.styles(bytes.toString("utf8")) : bytes;
+        this.emitFile({ type: "asset", fileName: rel, source });
+      }
     },
   };
 }
@@ -99,9 +106,10 @@ export default defineConfig({
        on the macOS versions Tauri 2 supports — 10.15 stops at 15.6, which is
        why class fields come out as defineProperty calls), WebKitGTK 2.4x. */
     target: ["es2022", "chrome100", "safari15"],
-    /* Readable output: stack traces from the owner's machine point at real
-       names, and nothing is downloaded — the files are inside the app. */
-    minify: false,
+    // Tauri ships these assets inside every install. Minify module chunks by
+    // default; raw legacy assets retain their names and stay byte-for-byte.
+    // Opt into readable output when diagnosing the native WebView.
+    minify: process.env.MEOWAVE_READABLE_BUILD === "1" ? false : true,
     modulePreload: { polyfill: false },
     reportCompressedSize: false,
     chunkSizeWarningLimit: 8192,

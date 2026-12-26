@@ -85,9 +85,19 @@ with sync_playwright() as pw:
         if mobile:
             cdp = ctx.new_cdp_session(page)
             # Horizontal swipes over blank home must not open the sheet.
-            swipe(cdp, 105, 525, 150, -5)
+            flow = page.locator(".pulse-home-scroll")
+            flow_bounds = flow.bounding_box()
+            swipe(cdp, flow_bounds["x"]+35, flow_bounds["y"]+flow_bounds["height"]*.6, 150, -5)
             state(False)
-            swipe(cdp, 240, 560, 0, -110)
+            # Focus Home can scroll; ordinary content gestures must not steal it.
+            swipe(cdp, flow_bounds["x"]+12, flow_bounds["y"]+flow_bounds["height"]*.76, 0, -110)
+            page.wait_for_timeout(240)
+            state(False)
+            if flow.evaluate("el=>el.scrollHeight>el.clientHeight+1"):
+                assert flow.evaluate("el=>el.scrollTop")>0
+            # The visible Collections grip still supports the pull-up gesture.
+            grip = toggle.bounding_box()
+            swipe(cdp, grip["x"]+grip["width"]*.5, grip["y"]+grip["height"]*.5, 0, -110)
             state(True)
             pos = toggle.bounding_box()
             swipe(cdp, pos["x"]+50, pos["y"]+pos["height"]/2, 0, 100)

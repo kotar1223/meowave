@@ -1,0 +1,6 @@
+/* Local to the inbox. Theme and contrast inherit from the active Focus/custom shell. */
+#msgr .ms-inbox-filters {display:flex;flex-wrap:wrap;gap:.45rem;padding:.2rem .75rem .4rem;}
+#msgr .ms-inbox-filters button {box-sizing:border-box;min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;padding:.25rem .9rem;font:inherit;cursor:pointer;}
+#msgr .ms-inbox-filters button[aria-pressed=true] {background:var(--text,#eee);color:var(--bg,#111);}
+#msgr .ms-inbox-filters button:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+#msgr .mli-draft {font-weight:650;}

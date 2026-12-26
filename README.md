@@ -17,16 +17,20 @@
 </p>
 
 <p align="center">
-  <sub>In beta development · Tauri 2 · Rust · Vite · TypeScript · MIT for original project code</sub>
+  <sub>Focus Next development preview · Tauri 2 · Rust · Vite · React + TypeScript migration · MIT for original project code</sub>
 </p>
 
-![Meowave full-screen player: cover artwork and a synchronized line-by-line lyric view](docs/assets/readme/lyrics.gif)
+> **Focus Next** is a separate development branch, not the current public Windows release. See [what changed and how to test on Linux or Android](docs/FOCUS_NEXT.md).
+
+![Meowave Focus Wave and the desktop now-playing panel](docs/assets/readme/focus-next-wave-desktop.webp)
 
 ## A player that feels like yours
 
 - **Your library, first.** Play your own audio files without connecting a music account. Build playlists and manage one playback queue.
 - **A dedicated full-screen player.** Artwork, lyrics and queue views keep what matters in reach.
-- **Wave.** Explore mixes and source-based listening where the relevant source is available and permitted.
+- **Meowave Wave.** Build a finite discovery queue from available local files, adjust the character and diversity, and learn from your listening preferences. Choose Service Wave separately; no official provider radio is configured in this preview.
+- **Impulse.** A delicate, responsive Wave visualization with white, accent or actual available artwork colors and a glow adjustment. Classic background physics and Aura remain options.
+- **One clean interface.** Four primary destinations on desktop and Android, and a wide-screen now-playing panel with your next tracks. Profile, friends, chats, rooms, rankings and settings are grouped in More.
 - **Make it personal.** Adjust the appearance and sound settings; use the mobile interface with familiar touch gestures.
 
 These features describe the project under development. The public beta and the current source are not identical, and provider-dependent features can change.
@@ -34,19 +38,25 @@ These features describe the project under development. The public beta and the c
 ### Desktop and mobile
 
 <p align="center">
-  <a href="docs/assets/readme/library-android.webp"><img src="docs/assets/readme/library-android.webp" width="31%" alt="Mobile library, with two playlists per row"></a>
-  <a href="docs/assets/readme/player-android.gif"><img src="docs/assets/readme/player-android.gif" width="31%" alt="Mobile player switching between artwork, queue and lyrics"></a>
-  <a href="docs/assets/readme/settings-android.webp"><img src="docs/assets/readme/settings-android.webp" width="31%" alt="Mobile settings and appearance controls"></a>
+  <a href="docs/assets/readme/focus-next-wave-android.webp"><img src="docs/assets/readme/focus-next-wave-android.webp" width="31%" alt="Focus Wave with an active local recommendation queue"></a>
+  <a href="docs/assets/readme/focus-next-media-android.webp"><img src="docs/assets/readme/focus-next-media-android.webp" width="31%" alt="Focus mobile local library"></a>
+  <a href="docs/assets/readme/focus-next-player-android.webp"><img src="docs/assets/readme/focus-next-player-android.webp" width="31%" alt="Focus mobile full-screen player"></a>
 </p>
+
+[More hub on Android](docs/assets/readme/focus-next-more-android.webp) · [Wave appearance controls](docs/assets/readme/focus-next-wave-look-android.webp)
 
 <details>
 <summary>Explore the desktop library</summary>
 
-![Desktop playlist grid with the current song and playback controls](docs/assets/readme/library-desktop.webp)
+![Focus desktop local library and next tracks](docs/assets/readme/focus-next-media-desktop.webp)
+
+![Focus desktop full-screen player and queue](docs/assets/readme/focus-next-player-desktop.webp)
+
+![Focus More hub with social areas and settings](docs/assets/readme/focus-next-more-desktop.webp)
 
 </details>
 
-<sub>Development previews captured in Chromium with the desktop layout and an emulated Android viewport. Some features are not in the current public build. The demonstration uses original artwork, audio and lyrics.</sub>
+<sub>Actual Focus development UI captured in Chromium at desktop and Android-emulated viewports. Original procedural artwork and generated silent WAV files with invented metadata; no live music services or accounts. These screenshots are not photos of a native APK or the current public build.</sub>
 
 ## Get Meowave
 
@@ -54,7 +64,7 @@ These features describe the project under development. The public beta and the c
 | --- | --- |
 | Windows x64 | [Latest public beta installer](https://github.com/kotar1223/meowave/releases/latest) |
 | Linux / macOS | Build from source using the desktop toolchain below. No current public installer is listed in the latest release. |
-| Android | [Build or test an APK](docs/ANDROID.md). CI artifacts are development builds, not public release downloads. |
+| Android | [Build or test an APK](docs/ANDROID.md). The Focus branch has a separate signed preview workflow, not a public release. See [Focus preview APK](docs/FOCUS_NEXT.md#android-test-apk). |
 | Browser | Run the UI preview locally with `npm run web`; desktop and Android native playback features need the app. |
 
 The latest release page contains Beta 3.4 for Windows. Back up your local settings and library before replacing an older beta. Development APKs can use different signing keys; see the Android guide before attempting an update.
@@ -82,7 +92,7 @@ sudo apt install build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev \
 </details>
 
 ```sh
-git clone https://github.com/kotar1223/meowave.git
+git clone --branch focus-next --single-branch https://github.com/kotar1223/meowave.git
 cd meowave
 npm ci
 npm run dev
@@ -114,13 +124,15 @@ Read [provider setup and current limitations](docs/PROVIDERS.md) before connecti
 
 | Directory | Role |
 | --- | --- |
-| [`src/`](src/) | Application UI, TypeScript, styles and mobile layout |
+| [`src/`](src/) | Application UI, React/TypeScript modules, classic compatibility layer, styles and mobile layout |
 | [`src-tauri/`](src-tauri/) | Rust backend, native playback and platform integrations |
 | [`supabase/`](supabase/) | Optional cloud and social data schema |
 | [`tests/`](tests/) | Test suite |
 | [`docs/`](docs/) | Setup documentation and project site |
 
-Built with [Tauri](https://tauri.app/), [Symphonia](https://github.com/pdeljanov/Symphonia), [CPAL](https://github.com/RustAudio/cpal) and [Vite](https://vite.dev/).
+The frontend is [a staged React migration](docs/FOCUS_REACT.md), not a full replacement of every legacy JavaScript module. The native audio core remains Rust.
+
+Built with [React](https://react.dev/), [Tauri](https://tauri.app/), [Symphonia](https://github.com/pdeljanov/Symphonia), [CPAL](https://github.com/RustAudio/cpal) and [Vite](https://vite.dev/).
 
 ## Help build a better player
 
@@ -137,3 +149,4 @@ Please keep account credentials, tokens, private media and personal information 
 Original Meowave project code that its maintainers have the right to license is available under the [MIT License](LICENSE). Third-party software, fonts, branding and assets retain their respective rights and licenses; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Maintained by [kotar1223](https://github.com/kotar1223) and [contributors](https://github.com/kotar1223/meowave/graphs/contributors). Meowave is not affiliated with or endorsed by the music services referenced in its documentation.
+

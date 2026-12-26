@@ -1,0 +1,36 @@
+{
+  "now": 1798243200000,
+  "tracks": [
+    {"s":"local","id":"l1","mode":"local","t":"Amber Room","a":"Studio One","d":180,"genre":"ambient","playable":true},
+    {"s":"ytm","id":"y1","mode":"remote","t":"  AMBER   ROOM  ","a":"STUDIO ONE","d":181,"genre":"ambient","playable":true},
+    {"s":"sc","id":"s1","mode":"remote","t":"Amber Room","a":"Studio One","d":179,"genre":"ambient","playable":true},
+    {"s":"local","id":"l-live","mode":"local","t":"Amber Room (Live)","a":"Studio One","d":248,"genre":"ambient","playable":true},
+    {"s":"local","id":"l2","mode":"local","t":"Soft Horizon","a":"Studio One","d":196,"genre":"ambient","playable":true},
+    {"s":"ytm","id":"y2","mode":"remote","t":"Quiet Wire","a":"Studio Two","d":232,"genre":"ambient","playable":true},
+    {"s":"sc","id":"s2","mode":"remote","t":"Night Window","a":"Studio Three","d":166,"genre":"jazz","playable":true},
+    {"s":"ym","id":"m2","mode":"remote","t":"Morning Light","a":"Studio Four","d":210,"genre":"ambient","playable":true},
+    {"s":"sc","id":"s3","mode":"remote","t":"Warm Stone","a":"Studio Five","d":218,"genre":"ambient","playable":true},
+    {"s":"local","id":"l3","mode":"local","t":"Cold Air","a":"Studio Six","d":190,"genre":"jazz","playable":true},
+    {"s":"local","id":"l4","mode":"local","t":"","a":"","d":0,"genre":"","playable":true},
+    {"s":"local","id":"l5","mode":"local","t":"","a":"","d":0,"genre":"","playable":true},
+    {"s":"local","id":"l-missing","mode":"local","t":"Unavailable file","a":"Studio Seven","d":188,"genre":"ambient","playable":false},
+    {"s":"unknown","id":"u1","mode":"remote","t":"Disabled catalog","a":"Studio Eight","d":222,"genre":"ambient","playable":false},
+    {"s":"sp","id":"metadata-only","mode":"metadata","t":"Unplayable metadata","a":"Studio Nine","d":215,"genre":"ambient","playable":false},
+    {"s":"ytm","id":"y-liked","mode":"remote","t":"Different Sky","a":"Studio Favorite","d":182,"genre":"ambient","playable":true},
+    {"s":"sc","id":"s-liked","mode":"remote","t":"Different Sky","a":"Studio Favorite","d":183,"genre":"ambient","playable":true},
+    {"s":"local","id":"l-bad","mode":"local","t":"Excluded by feedback","a":"Studio Skip","d":187,"genre":"ambient","playable":true},
+    {"s":"ytm","id":"y-bad","mode":"remote","t":"Excluded by feedback","a":"Studio Skip","d":187,"genre":"ambient","playable":true}
+  ],
+  "cases":[
+    {"name":"same_recording_across_sources","allow":["local","ytm","sc","ym"],"requireDistinctRecording":true,"duplicateGroup":["local:l1","ytm:y1","sc:s1"],"expectAtMostOne":true},
+    {"name":"different_live_recording","allow":["local","ytm","sc"],"group":["local:l1","local:l-live"],"expectDistinctIfSelected":true},
+    {"name":"recently_played_cross_source","allow":["local","ytm","sc","ym"],"history":["ytm:y1"],"forbidden":["local:l1","ytm:y1","sc:s1"]},
+    {"name":"disliked_cross_source","allow":["local","ytm","sc","ym"],"disliked":["local:l-bad"],"forbidden":["local:l-bad","ytm:y-bad"]},
+    {"name":"disabled_source","allow":["local","sc"],"forbiddenSources":["ytm","ym","sp","unknown"]},
+    {"name":"offline_local_only","allow":["local"],"online":false,"forbidden":["local:l-missing"],"forbiddenSources":["ytm","ym","sc","sp","unknown"]},
+    {"name":"unavailable_metadata_only","allow":["local","ytm","sc","ym","sp"],"forbidden":["local:l-missing","sp:metadata-only","unknown:u1"]},
+    {"name":"missing_metadata_no_false_dedup","allow":["local"],"restrict":["local:l4","local:l5"],"requireBoth":true},
+    {"name":"exhausted_session","restrict":["local:l1","local:l2"],"played":["local:l1","local:l2"],"expectEmpty":true},
+    {"name":"favorite_preference","allow":["local","ytm","sc","ym"],"favorites":["ytm:y-liked"],"likedArtist":"Studio Favorite","expectFeedbackImprovement":true}
+  ]
+}

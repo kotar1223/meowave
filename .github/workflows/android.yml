@@ -17,6 +17,7 @@ on:
     branches:
       - main
       - astra/meowave-fixes
+      - focus-next
     paths:
       - 'src/**'
       - 'src-tauri/**'

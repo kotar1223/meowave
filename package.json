@@ -41,7 +41,13 @@
   "devDependencies": {
     "@supabase/supabase-js": "^2.112.4",
     "@tauri-apps/cli": "^2.11.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.6"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

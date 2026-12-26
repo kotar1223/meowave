@@ -17,7 +17,7 @@
    resize(). Uses app.js globals: S, AB, BOOT, I18N, t, seg, setSeg,
    setParticlesEnabled, resize, draw, fieldAccent, oklchOf, oklchLin. */
 
-export type BgMode = "wave" | "aura" | "off";
+export type BgMode = "impulse" | "wave" | "aura" | "off";
 export type TabsMode = "move" | "off";
 
 export interface Aura {
@@ -43,20 +43,20 @@ type Rgb = [number, number, number];
 const LSM = "mw.bg.mode", LSF = "mw.bg.fps", LST = "mw.bg.tabs";
 const rd = (k: string, d: string): string => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const wr = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage full or off */ } };
-const MODES: readonly BgMode[] = ["wave", "aura", "off"];
+const MODES: readonly BgMode[] = ["impulse", "wave", "aura", "off"];
 const isMode = (v: string): v is BgMode => (MODES as readonly string[]).includes(v);
 
 const STRINGS = {
   ru: {
-    "bg.mode": "Фон главной", "bg.mode.s": "Волна из частиц, лёгкая аура или спокойный фон без анимации",
-    "bg.wave": "Волна", "bg.aura": "Аура", "bg.off": "Выкл",
+    "bg.mode": "Фон главной", "bg.mode.s": "Импульс, прежняя физика частиц, аура или неподвижный фон",
+    "bg.impulse": "Импульс", "bg.wave": "Физика", "bg.aura": "Аура", "bg.off": "Выкл",
     "bg.fps": "Частота фона", "bg.fps.s": "30 кадров вдвое легче для видеокарты: стеклянные панели реже пересчитывают размытие",
     "bg.tabs": "Фон во вкладках", "bg.tabs.s": "В поиске, медиатеке и других вкладках: фон двигается (панели без размытия — так он не тормозит) или скрыт",
     "bg.tabs.move": "Двигается", "bg.tabs.off": "Выключен",
   },
   en: {
-    "bg.mode": "Home background", "bg.mode.s": "A particle wave, a light aura or a calm still background",
-    "bg.wave": "Wave", "bg.aura": "Aura", "bg.off": "Off",
+    "bg.mode": "Home background", "bg.mode.s": "Impulse, original particle physics, aura, or a still background",
+    "bg.impulse": "Impulse", "bg.wave": "Physics", "bg.aura": "Aura", "bg.off": "Off",
     "bg.fps": "Background frame rate", "bg.fps.s": "30 fps is half the GPU work: the glass panels re-blur half as often",
     "bg.tabs": "Background in tabs", "bg.tabs.s": "In search, the library and the other tabs: the background keeps moving (panels without blur, so it stays light) or is hidden",
     "bg.tabs.move": "Moving", "bg.tabs.off": "Off",
@@ -94,7 +94,7 @@ export function initAura(): void {
   Object.assign(I18N.ru, STRINGS.ru);
   Object.assign(I18N.en, STRINGS.en);
 
-  const saved = rd(LSM, "wave");
+  const saved = rd(LSM, "impulse");
   /* Round 10: "I don't want the wave to stop in the tabs — optimise it or turn
      it off there". Round 9 held the field still behind other screens (each
      update re-blurred every glass panel above it); a frozen wave read as a
@@ -102,7 +102,7 @@ export function initAura(): void {
      panels' backdrop blur dropped (app.css html[data-tw="move"]) so a frame
      costs one canvas, not fifty blur passes — or is not there at all. */
   const M: Aura = {
-    bg: isMode(saved) ? saved : "wave",
+    bg: isMode(saved) ? saved : "impulse",
     on: false,
     fps: rd(LSF, "60") === "30" ? 30 : 60,
     tabs: rd(LST, "move") === "off" ? "off" : "move",

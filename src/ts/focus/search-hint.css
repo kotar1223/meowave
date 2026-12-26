@@ -1,0 +1,8 @@
+.focus-hint{width:100%}
+.focus-hint.is-running{animation:focus-query-reveal 5s cubic-bezier(.25,.6,.35,1) infinite}
+@keyframes focus-query-reveal{
+  0%{clip-path:inset(0 100% 0 0);opacity:1}55%,92%{clip-path:inset(0);opacity:1}100%{clip-path:inset(0);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){.focus-hint.is-running{animation:none}}
+
+.rows-more.rows-more-manual{height:auto;min-height:44px;display:grid;place-items:center;pointer-events:auto}

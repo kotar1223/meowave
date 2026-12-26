@@ -56,25 +56,33 @@ with sync_playwright() as pw:
         errs=[]
         page.on("pageerror",lambda e:errs.append(str(e)))
         page.goto("https://meowave.test/?mobile=1")
-        page.wait_for_function("window.MW_LEGACY_READY && document.documentElement.dataset.mobile==='android'")
+        page.wait_for_function("window.MW_LEGACY_READY && document.documentElement.dataset.mobile==='android' && document.documentElement.dataset.focusReady==='true'")
         for step in (0,1,2,3,4):
             page.wait_for_function("(i)=>document.querySelector('#ob').dataset.step===String(i)",arg=step)
             fits(page,"#obnext",count=1)
             picture(page,width,f"onboarding-{step}")
             page.locator("#obnext").click()
         page.wait_for_function("document.querySelector('#ob').hidden")
-        fits(page,"#start,#wv-tune,#q,#srv-dd-btn",target=40,count=4)
+        fits(page,"#start,#focus-sources,#focus-top-search,#focus-top-settings",target=40,count=4)
         fits(page,".rail-group-main .navbtn",count=4)
         assert page.locator("#hs-toggle").is_visible()
         picture(page,width,"home")
         page.locator('[data-nav=library]').click()
-        fits(page,"#libtabs button",count=5)
+        tabs=page.locator("#libtabs button")
+        assert tabs.count()==5
+        for tab in tabs.all():
+            tab.scroll_into_view_if_needed()
+            r=tab.bounding_box()
+            assert r and r["height"]>=44 and r["x"]>=-1 and r["x"]+r["width"]<=width+1,r
+        page.locator("#libtabs [data-tab=loc]").scroll_into_view_if_needed()
         page.locator("#libtabs [data-tab=loc]").click()
         with page.expect_file_chooser() as picker:
-            page.locator("#libbody button").filter(has_text="Добавить файлы").first.click()
+            page.locator("#pulse-add-files").click()
         picker.value.set_files({"name":"Macondo - Mobile smoke.wav","mimeType":"audio/wav","buffer":wavefile.getvalue()})
         page.locator("#libbody .row").first.click()
         picture(page,width,"library")
+        page.locator('[data-nav=search]').click()
+        fits(page,"#q,#srv-dd-btn",target=40,count=2)
         page.locator("#q").fill("Macondo")
         page.wait_for_function("document.querySelector('#sres').textContent.includes('Mobile smoke')")
         fits(page,"#search-clear",count=1)
@@ -91,9 +99,15 @@ with sync_playwright() as pw:
         fits(page,"#mfp-tabs button",count=3)
         page.evaluate("closeFP()")
         page.locator("#nav-more-btn").click()
-        fits(page,".rail-group-extra .navbtn",count=7)
-        page.locator('[data-nav=settings]').click()
-        fits(page,"#settabs button",count=8)
+        page.locator('#v-more [data-focus-nav=settings]').wait_for(state='visible')
+        assert page.locator('#v-more [data-focus-nav]').count()==6
+        page.locator('#v-more [data-focus-nav=settings]').click()
+        settings_tabs=page.locator("#settabs button")
+        assert settings_tabs.count()==8
+        for tab in settings_tabs.all():
+            tab.scroll_into_view_if_needed()
+            r=tab.bounding_box()
+            assert r and r["height"]>=43.5 and r["x"]>=-1 and r["x"]+r["width"]<=width+1,r
         page.locator('#settabs [data-stab=sound]').click()
         assert page.locator('#setov-title').inner_text() in ("Звук","Sound")
         picture(page,width,"settings")
