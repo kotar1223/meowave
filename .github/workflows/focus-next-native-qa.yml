@@ -141,6 +141,27 @@ jobs:
           kill -0 "$emulator_pid" || { echo '::error::Emulator process exited during startup'; exit 1; }
           timeout 210 adb wait-for-device
           timeout 180 bash -c 'while [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" != "1" ]; do sleep 2; done'
+          # Never request root or touch firewall state unless this is the one
+          # freshly booted disposable API35 x86 userdebug/eng AVD (not a phone).
+          mapfile -t devices < <(adb devices | awk 'NR>1 && NF>=2 {print $1, $2}')
+          test "${#devices[@]}" = 1
+          read -r serial state <<< "${devices[0]}"
+          [[ "$serial" =~ ^emulator-[0-9]+$ && "$state" == device ]]
+          export ANDROID_SERIAL="$serial"
+          printf 'ANDROID_SERIAL=%s\n' "$serial" >> "$GITHUB_ENV"
+          qa_prop() { adb shell getprop "$1" | tr -d '\r'; }
+          check_disposable() {
+            [[ "$(adb get-serialno)" == "$serial" && "$(qa_prop ro.product.cpu.abi)" == x86_64 && "$(qa_prop ro.build.version.sdk)" == 35 ]]
+            [[ "$(qa_prop ro.build.type)" == userdebug || "$(qa_prop ro.build.type)" == eng ]]
+            [[ "$(qa_prop ro.debuggable)" == 1 && ( "$(qa_prop ro.kernel.qemu)" == 1 || "$(qa_prop ro.boot.qemu)" == 1 ) ]]
+          }
+          check_disposable
+          # Root is official userdebug adbd in this throwaway emulator only;
+          # the QA application remains an ordinary app. No production config.
+          adb root
+          timeout 45 adb wait-for-device
+          check_disposable
+          [[ "$(adb shell id -u | tr -d '\r')" == 0 ]]
           adb shell input keyevent 82
           # Turn radios off before enabling airplane mode too: avoid a saved
           # Wi-Fi airplane override being treated as an active radio choice.
@@ -152,6 +173,17 @@ jobs:
           adb shell svc wifi disable
           adb shell svc data disable
           [[ "$(adb shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+          # Hard guest-only egress cage: accept no IPv4 or IPv6 packet leaving
+          # a non-loopback interface. Keep local abstract CDP/IPC/ADB transport.
+          # Exact unrestricted rule must be FIRST in built-in filter OUTPUT.
+          # Do not flush, delete, or change any other rule or route.
+          for filter in iptables ip6tables; do
+            adb shell "$filter" -w 5 -t filter -I OUTPUT 1 '!' -o lo -j DROP
+            adb shell "$filter" -w 5 -t filter -C OUTPUT '!' -o lo -j DROP
+            first="$(adb shell "$filter" -w 5 -t filter -S OUTPUT | tr -d '\r' | awk '/^-A OUTPUT / && !found {print; found=1}')"
+            [[ "$first" == '-A OUTPUT ! -o lo -j DROP' ]]
+            printf '%s: nonloopback-output-drop-first\n' "$filter" >> native-qa-report/egress-cage.txt
+          done
           # Record actual platform/WebView capability; no sign-in or live provider.
           adb shell getprop ro.build.version.release | tr -d '\r' > native-qa-report/emulator.txt
           adb shell getprop ro.product.cpu.abi | tr -d '\r' >> native-qa-report/emulator.txt

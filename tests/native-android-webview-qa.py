@@ -23,7 +23,7 @@ import zlib
 from pathlib import Path
 
 import websocket
-from native_offline_state import offline_state, packaged_http_allowed
+from native_offline_state import offline_state, packaged_http_allowed, emulator_scope_ok
 
 P = argparse.ArgumentParser()
 P.add_argument('--app-id', required=True)
@@ -173,24 +173,33 @@ class CDP:
         self.ws.close()
 
 
-def disable_radios():
-    # Official Android shell commands. These change only the disposable AVD.
-    adb('shell','cmd','connectivity','airplane-mode','enable')
-    adb('shell','cmd','wifi','set-wifi-enabled','disabled')
-    adb('shell','svc','wifi','disable')
-    adb('shell','svc','data','disable')
-
-
 def assert_offline():
-    # Two stable snapshots of actual manager status and routing, never a live
-    # connectivity test. Settings.Global preferences may retain an airplane
-    # override (2) or data enabled (1); neither proves a usable connection.
+    # Two stable snapshots of actual manager status and both first-position
+    # non-loopback OUTPUT DROP rules on the pinned disposable emulator. Do not
+    # alter radio/firewall state after cage setup: prove it stayed intact.
+    # Settings.Global preferences and virtual kernel routes are diagnostic;
+    # never accept virtual default routes without both independently verified
+    # hard cages. No connectivity probe is ever made.
     stable=0
     def status(*args):
         try:return adb('shell',*args,timeout=8)
         except (OSError,subprocess.SubprocessError):return 'error: status command failed'
+    def exact_rule(tool):
+        try:
+            adb('shell',tool,'-w','5','-t','filter','-C','OUTPUT','!','-o','lo','-j','DROP',timeout=8)
+            return True
+        except (OSError,subprocess.SubprocessError):return False
     def no_network():
         nonlocal stable
+        # Scope the root proof to the fresh API35 emulator selected by the
+        # workflow. A failed adbd/root/scope command gives unknown and blocks.
+        try: serial=adb('get-serialno',timeout=8)
+        except (OSError,subprocess.SubprocessError):serial='unknown'
+        disposable=emulator_scope_ok(serial=serial,abi=status('getprop','ro.product.cpu.abi'),
+            sdk=status('getprop','ro.build.version.sdk'),build_type=status('getprop','ro.build.type'),
+            debuggable=status('getprop','ro.debuggable'),qemu=status('getprop','ro.kernel.qemu'),
+            boot_qemu=status('getprop','ro.boot.qemu'),root_uid=status('id','-u'))
+        disposable=disposable and serial==os.environ.get('ANDROID_SERIAL')
         # Never pass --diag: that invokes connectivity diagnostics/probes.
         evidence=offline_state(
             airplane=status('settings','get','global','airplane_mode_on'),
@@ -198,12 +207,16 @@ def assert_offline():
             connections=status('dumpsys','connectivity','--short'),
             ipv4=status('ip','-4','route','show','table','all'),
             ipv6=status('ip','-6','route','show','table','all'),
+            disposable_root=disposable,
+            ipv4_rules=status('iptables','-w','5','-t','filter','-S','OUTPUT'),
+            ipv6_rules=status('ip6tables','-w','5','-t','filter','-S','OUTPUT'),
+            ipv4_check=exact_rule('iptables'),ipv6_check=exact_rule('ip6tables'),
             wifi_pref=status('settings','get','global','wifi_on'),
             data_pref=status('settings','get','global','mobile_data'))
         report['offline_evidence']=evidence
         stable=stable+1 if evidence['offline'] else 0
         return stable>=2
-    wait_for(no_network,'verified offline Android radios, no current/default network or usable default routes',45)
+    wait_for(no_network,'verified offline emulator scope, actual radios, no current/default network, and first IPv4/IPv6 non-loopback OUTPUT DROP cages',45)
 
 
 def attach():
@@ -386,9 +399,9 @@ def verify_runtime_asset(c,rel):
 
 c=None
 try:
-    disable_radios()
+    # Workflow already disabled radios and installed both guest firewall cages.
     assert_offline()
-    verify('actual emulator offline state before app start', **report['offline_evidence'])
+    verify('actual emulator offline state and hard egress isolation before app start', **report['offline_evidence'])
     with tempfile.TemporaryDirectory(prefix='meowave-nativeqa-') as tmp:
         paths=produce_fixtures(Path(tmp))
         for p in paths:device_fixture(p)
@@ -558,7 +571,7 @@ try:
         # launch and runtime/UI assertions are separate from this count.
         assert not c.exceptions, c.exceptions
         assert_offline()
-        verify('actual emulator still offline after UI tests', **report['offline_evidence'])
+        verify('actual emulator still offline with both hard egress cages after UI tests', **report['offline_evidence'])
         assert report['cdp_http_policy']['active_sessions']>=1, 'WebView request policy was not acknowledged'
         report['result']='pass';report['runtime_log_errors']=c.log_errors
 except Exception as e:
