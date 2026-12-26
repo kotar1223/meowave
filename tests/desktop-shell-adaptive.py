@@ -44,7 +44,10 @@ def validate(p,shown=True):
     settings=rect(p,'#focus-more-settings');assert settings and settings['y']+settings['height']<=r['y']+r['height']+1
     people=rect(p,'#focus-people-open');chats=rect(p,'#focus-comm-open')
     assert people and chats and people['x']>=chats['x']+chats['width']-1 and people['x']+people['width']<=v['width']+1
-    assert '"FILL" 1' in p.locator('#play .material-symbols-rounded').evaluate('e=>getComputedStyle(e).fontVariationSettings')
+    p.wait_for_function("document.querySelector('#play .mw-player-icon use')?.getAttribute('href')===(S.playing?'#mw-player-pause':'#mw-player-play')")
+    assert p.locator('#play .mw-player-icon use').get_attribute('href') in ['#mw-player-play','#mw-player-pause']
+    assert p.locator('#mw-player-play path').get_attribute('fill')=='currentColor'
+    assert p.locator('#play .mw-player-icon use').evaluate("e=>e.getBBox().width>0")
     t=rect(p,'#focus-side-toggle');assert t and 0<=t['x']<=v['width']-t['width']+1
     ctr=rect(p,'#app>footer.bar .ctrls');right=rect(p,'#app>footer.bar .right');np=rect(p,'#np')
     def overlaps(a,b):

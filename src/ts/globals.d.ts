@@ -499,3 +499,7 @@ declare function compressChatImage(file: File, maxSide?: number, budget?: number
 declare function openProfile(id: unknown): void;
 /** "5 min ago" */
 declare function ago(ts: number): string;
+
+// Same-document original player-only SVG sprite helpers defined in app.js.
+declare function playerIcon(name:"play"|"pause"|"previous"|"next",size?:number):string;
+declare function setPlayerGlyph(button:HTMLElement,name:"play"|"pause"|"previous"|"next",size?:number):void;

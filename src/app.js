@@ -3564,12 +3564,11 @@ function initComfortUI(){
    - A layout change (stage <-> side pane with lyrics or the queue) moves the
      cover on its spring (src/ts/fx.ts) and glides the controls from where they were,
      instead of tearing the DOM down and jumping.
-   - The play button is an MD3 Expressive shape: a circle while paused that
-     morphs into a rounded square while playing, and the glyph morphs between
-     play and pause point by point.
+   - The control keeps the selected original Meowave 02 filled Play/Pause
+     glyphs, while the existing button shape still follows playback state.
    - Everything inside uses the player font (Settings -> font), not only the
      lyrics. */
-const FPX={key:null,lySig:"",art:null,morphT:-1,morphRaf:0,titleKey:"",lyScroll:null,qScroll:null};
+const FPX={key:null,lySig:"",art:null,titleKey:"",lyScroll:null,qScroll:null};
 const fpLinux=()=>document.documentElement.dataset.os==="linux";
 const fpLyVisible=()=>fp.dataset.open==="true"&&S.fpMode==="lyric"&&S.x.fpPane!=="queue";
 function fpxRememberPane(x=document.querySelector("#fpc .fpx")){
@@ -3582,25 +3581,9 @@ function fpxRememberPane(x=document.querySelector("#fpc .fpx")){
   if(lyrics&&lyrics.dataset.empty==="false")FPX.lyScroll={key:FPX.key,top:lyrics.scrollTop};
  }}
 const fpxI=(n,sz)=>`<span class="material-symbols-rounded" aria-hidden="true"${sz?` style="font-size:${sz}px"`:""}>${n}</span>`;
-/* Both glyphs are two quads; the play triangle is split down the middle (the
-   halves overlap a little so no seam shows while anti-aliased). */
-const FPX_PLAY=[[8,5],[13.9,8.76],[13.9,15.24],[8,19],[13.4,8.44],[19,12],[19,12],[13.4,15.56]];
-const FPX_PAUSE=[[6.5,5],[10.2,5],[10.2,19],[6.5,19],[13.8,5],[17.5,5],[17.5,19],[13.8,19]];
-function fpxPP(t){
- const P=FPX_PLAY.map((p,i)=>[p[0]+(FPX_PAUSE[i][0]-p[0])*t,p[1]+(FPX_PAUSE[i][1]-p[1])*t]);
- const q=a=>"M"+a.map(p=>p[0].toFixed(2)+" "+p[1].toFixed(2)).join("L")+"Z";
- return q(P.slice(0,4))+q(P.slice(4))}
-function fpxMorph(playing,instant){
- const path=document.getElementById("fpx-pp");if(!path)return;
- const to=playing?1:0;
- cancelAnimationFrame(FPX.morphRaf);
- if(instant||RM||FPX.morphT<0||!path.getAttribute("d")){FPX.morphT=to;path.setAttribute("d",fpxPP(to));return}
- if(FPX.morphT===to)return;
- const from=FPX.morphT,t0=performance.now(),dur=300;
- const ease=x=>1-Math.pow(1-x,3);
- const step=now=>{const k=Math.min(1,(now-t0)/dur);FPX.morphT=from+(to-from)*ease(k);
-  path.setAttribute("d",fpxPP(FPX.morphT));if(k<1)FPX.morphRaf=requestAnimationFrame(step)};
- FPX.morphRaf=requestAnimationFrame(step)}
+function fpxTransportIcon(playing){
+ setPlayIcon(document.querySelector("#fpc .fpx-play"),playing?"pause":"play",32);
+}
 
 function fpxShell(fpc){
  const ru=LANG==="ru";
@@ -3638,15 +3621,15 @@ function fpxShell(fpc){
       <div class="fpx-times"><span class="t" id="fpcur">0:00</span><span class="t" id="fpdur">0:00</span></div>
      </div>
      <div class="fpx-transport">
-      <button class="fpx-tb fpx-tb-sm" data-act="shuffle" aria-pressed="false" data-i18n-title="np.shuffle" title="${esc(t("np.shuffle"))}" data-i18n-aria="np.shuffle" aria-label="${esc(t("np.shuffle"))}">${fpxI("shuffle",22)}</button>
-      <button class="fpx-tb" data-act="prev" data-i18n-title="np.prev" title="${esc(t("np.prev"))}" data-i18n-aria="np.prev" aria-label="${esc(t("np.prev"))}">${fpxI("skip_previous",32)}</button>
-      <button class="fpx-play" data-act="play" title="${esc(t("np.play"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fpx-pp"/></svg></button>
-      <button class="fpx-tb" data-act="next" data-i18n-title="np.next" title="${esc(t("np.next"))}" data-i18n-aria="np.next" aria-label="${esc(t("np.next"))}">${fpxI("skip_next",32)}</button>
-      <button class="fpx-tb fpx-tb-sm" data-act="repeat" aria-pressed="false" data-i18n-title="np.repeat" title="${esc(t("np.repeat"))}" data-i18n-aria="np.repeat" aria-label="${esc(t("np.repeat"))}">${fpxI("repeat",22)}</button>
+      <button class="fpx-tb fpx-tb-sm" data-act="shuffle" aria-pressed="false" data-i18n-title="np.shuffle" title="${esc(t("np.shuffle"))}" data-i18n-aria="np.shuffle" aria-label="${esc(t("np.shuffle"))}">${playerIcon("shuffle",22)}</button>
+      <button class="fpx-tb" data-act="prev" data-i18n-title="np.prev" title="${esc(t("np.prev"))}" data-i18n-aria="np.prev" aria-label="${esc(t("np.prev"))}">${playerIcon("previous",32)}</button>
+      <button class="fpx-play" data-act="play" title="${esc(t("np.play"))}" aria-label="${esc(t("np.play"))}">${playerIcon("play",32)}</button>
+      <button class="fpx-tb" data-act="next" data-i18n-title="np.next" title="${esc(t("np.next"))}" data-i18n-aria="np.next" aria-label="${esc(t("np.next"))}">${playerIcon("next",32)}</button>
+      <button class="fpx-tb fpx-tb-sm" data-act="repeat" aria-pressed="false" data-i18n-title="np.repeat" title="${esc(t("np.repeat"))}" data-i18n-aria="np.repeat" aria-label="${esc(t("np.repeat"))}">${playerIcon("repeat",22)}</button>
      </div>
      <div class="fpx-extras">
       <div class="fpx-vol">
-       <button class="fpx-ib" id="fpx-mute" data-i18n-title="ui.mute" title="${esc(t("ui.mute"))}" data-i18n-aria="ui.mute" aria-label="${esc(t("ui.mute"))}">${fpxI("volume_up",20)}</button>
+       <button class="fpx-ib" id="fpx-mute" data-i18n-title="ui.mute" title="${esc(t("ui.mute"))}" data-i18n-aria="ui.mute" aria-label="${esc(t("ui.mute"))}">${playerIcon("volume",20)}</button>
        <input type="range" id="fpx-vol" min="0" max="100" value="80" data-i18n-title="ui.volume" title="${esc(t("ui.volume"))}" data-i18n-aria="ui.volume" aria-label="${esc(t("ui.volume"))}">
       </div>
       <div class="fpx-toggles">
@@ -3668,7 +3651,7 @@ function fpxShell(fpc){
    <button type="button" role="tab" data-focus-fp="queue" aria-selected="false">${fpxI("queue_music",20)}<span data-i18n="queue">${ru?"Очередь":"Queue"}</span></button>
   </nav>
  </div>`;
- FPX.art=null;FPX.lySig="";FPX.titleKey="";FPX.morphT=-1;
+ FPX.art=null;FPX.lySig="";FPX.titleKey="";
  const on=(id,fn)=>document.getElementById(id)?.addEventListener("click",fn);
  const desktopTabs=fpc.querySelector(".focus-fp-tabs");
  fpxBindDivider(fpc.querySelector(".fpx"));
@@ -3726,8 +3709,7 @@ function fpxVolume(){
  const v=document.getElementById("fpx-vol");
  if(v){v.value=Math.round((S.muted?0:S.vol)*100);paintRange(v)}
  const m=document.getElementById("fpx-mute");
- if(m){const n=(S.muted||S.vol===0)?"volume_off":(S.vol<0.5?"volume_down":"volume_up");
-  const s=m.querySelector(".material-symbols-rounded");if(s&&s.textContent!==n)s.textContent=n;
+ if(m){setPlayerGlyph(m,volumeGlyph(),20);
   m.setAttribute("aria-pressed",String(!!S.muted))}}
 
 /* The cover: the new sleeve is decoded first, then faded in over the old one,
@@ -3961,7 +3943,7 @@ function renderFP(){
  const du=document.getElementById("fpdur");if(du)du.textContent=fmt(effectiveDur);
  const play=fpc.querySelector(".fpx-play");
  if(play)play.title=S.playing?t("np.pause"):t("np.play");
- fpxMorph(S.playing,built||!fpOpen);
+ fpxTransportIcon(S.playing);
  fpc.dataset.playing=S.playing?"true":"false";
  fpc.dataset.zoom=S.fpZoom||"normal";
  if(swapped){FPX.lySig="";FPX.lyScroll=null}
@@ -5116,14 +5098,29 @@ function prev(){
    the bar that had not changed. That full sweep, several times a second around
    a track change, was the visible flicker. Swapping the one attribute on the
    existing svg costs nothing. */
-function setPlayIcon(btn,name,size){
- if(!btn)return;
- if(btn.id==="play")btn.setAttribute("aria-label",t(name==="pause"?"np.pause":"np.play"));
- const sym=(window.m3Icons?.toSymbolName?window.m3Icons.toSymbolName(name):(name==="pause"?"pause":"play_arrow"));
- const cur=btn.firstElementChild;
- if(cur&&(cur.dataset?.icon===sym||cur.textContent?.trim()===sym))return;
- btn.innerHTML=`<span class="material-symbols-rounded" data-icon="${sym}" style="font-size:${size}px">${sym}</span>`;
+/* Original same-document SVG sprite; no network, fonts or icon provider.
+   Reuse the glyph node on state changes, preserving the control's focus. */
+function playerIcon(name,size=24){
+ return `<svg class="mw-player-icon" data-player-icon="${name}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false"><use href="#mw-player-${name}" xlink:href="#mw-player-${name}"/></svg>`;
 }
+function setPlayerGlyph(btn,name,size=24){
+ if(!btn)return;
+ const svg=btn.firstElementChild,use=svg?.querySelector("use");
+ if(!svg?.classList.contains("mw-player-icon")||!use){btn.innerHTML=playerIcon(name,size);return}
+ if(svg.dataset.playerIcon===name)return;
+ svg.dataset.playerIcon=name;
+ const ref="#mw-player-"+name;
+ use.setAttribute("href",ref);use.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href",ref);
+}
+function setPlayIcon(btn,name,size=26){
+ if(!btn)return;
+ const icon=name==="pause"?"pause":"play",label=t(icon==="pause"?"np.pause":"np.play");
+ if(btn.getAttribute("aria-label")!==label)btn.setAttribute("aria-label",label);
+ if(btn.title!==label)btn.title=label;
+ setPlayerGlyph(btn,icon,size);
+}
+function volumeGlyph(){return S.muted||S.vol===0?"muted":S.vol<.5?"volume-low":"volume"}
+
 function initMediaSession(){
  ensureAudioEl();
  if(window.__TAURI__?.event?.listen){
@@ -5275,7 +5272,7 @@ function setVolume(v){
  const mb=document.getElementById("mute");
  if(mb){
   mb.setAttribute("aria-pressed",String(!!S.muted));
-  mb.innerHTML=`<span class="material-symbols-rounded">${(S.muted||S.vol===0)?"volume_off":(S.vol<0.5?"volume_down":"volume_up")}</span>`;
+  setPlayerGlyph(mb,volumeGlyph(),22);
  }
  if(A.gain)A.gain.gain.setTargetAtTime(S.muted?0:S.vol,A.ctx.currentTime,.02);
  naSync();
@@ -5293,7 +5290,7 @@ function sync(){
   F.mode=S.playing?"flow":"cloud";
   const fpc=document.getElementById("fpc");
   if(fpc)fpc.dataset.playing=S.playing?"true":"false";
-  fpxMorph(S.playing);
+  fpxTransportIcon(S.playing);
   const fpPlay=document.querySelector("#fpc .fpx-play");if(fpPlay)fpPlay.title=S.playing?t("np.pause"):t("np.play");
   updateMediaSession(S.current);
   if(window.__TAURI__){

@@ -1033,6 +1033,10 @@ html[data-theme] .plc.plnew .sq,html[data-theme] .plc.plimport .sq{background:va
 .authmsg.err{color:oklch(72% 0.17 25)}
 .authmsg.ok{color:var(--accent)}
 
+/* Local original Meowave 02 player symbols: vector paths and filled
+   transport shapes inherit the existing button's theme and on/off state. */
+.mw-player-sprite{position:absolute;overflow:hidden;pointer-events:none}
+.mw-player-icon{display:block;flex:none;pointer-events:none;color:inherit}
 /* player bar */
 .bar{grid-area:bar;position:relative;padding:0 var(--sp-4) var(--sp-3)}
 .seek{height:26px;display:flex;align-items:center;gap:12px;padding-top:6px}

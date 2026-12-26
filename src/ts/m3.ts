@@ -421,9 +421,9 @@ function miniBuild(){
    </div>
    <div class="mini-ctrls">
     <button class="m3i" data-mini="dis">${IC("thumb_down",20)}</button>
-    <button class="m3i" data-mini="prev">${IC("skip_previous",26)}</button>
-    <button class="mini-play" data-mini="play">${IC("play_arrow",28)}</button>
-    <button class="m3i" data-mini="next">${IC("skip_next",26)}</button>
+    <button class="m3i" data-mini="prev">${playerIcon("previous",26)}</button>
+    <button class="mini-play" data-mini="play">${playerIcon("play",28)}</button>
+    <button class="m3i" data-mini="next">${playerIcon("next",26)}</button>
     <button class="m3i" data-mini="fav" aria-pressed="false">${IC("favorite",20)}</button>
    </div>
   </div>`;
@@ -459,7 +459,7 @@ function miniBuild(){
  MINI.el=el;miniLabels();return el}
 function miniLabels(){
  const el=MINI.el;if(!el)return;
- const L:Record<string,string|undefined>={pin:t("mini.pin"),exit:t("mini.exit"),fullscreen:LANG==="ru"?"На весь экран (F11)":"Fullscreen (F11)",dis:t("mini.dis"),prev:t("np.prev"),next:t("np.next"),fav:t("act.fav"),play:t("np.play"),seek:t("mini.seek")};
+ const L:Record<string,string|undefined>={pin:t("mini.pin"),exit:t("mini.exit"),fullscreen:LANG==="ru"?"На весь экран (F11)":"Fullscreen (F11)",dis:t("mini.dis"),prev:t("np.prev"),next:t("np.next"),fav:t("act.fav"),play:t(S.playing?"np.pause":"np.play"),seek:t("mini.seek")};
  el.querySelectorAll<HTMLElement>("[data-mini]").forEach(b=>{const v=L[b.dataset.mini!];if(v){b.title=v;b.setAttribute("aria-label",v)}})}
 
 /* Round 6, "the mini player still does not move": the press was tested with
@@ -547,8 +547,11 @@ function miniPaint(){
  el.querySelector(".mini-kick")!.textContent=empty?t("mini.t"):(wave?`${t("wv.cap")} · ${sname}`:sname);
  el.dataset.wave=String(wave);
  const play=el.querySelector<HTMLElement>('[data-mini="play"]')!;
- const want=S.playing?"pause":"play_arrow";
- if(play.dataset.ic!==want){play.dataset.ic=want;play.innerHTML=IC(want,26);const l=S.playing?t("np.pause"):t("np.play");play.title=l;play.setAttribute("aria-label",l)}
+ const want=S.playing?"pause":"play";
+ if(play.dataset.ic!==want){play.dataset.ic=want;setPlayerGlyph(play,want,28)}
+ const label=S.playing?t("np.pause"):t("np.play");
+ if(play.title!==label)play.title=label;if(play.getAttribute("aria-label")!==label)play.setAttribute("aria-label",label);
+
  const d=+S.dur||+tr?.d!||0,p=clamp(+S.pos||0,0,d||0);
  const pct=d>0?p/d*100:0;
  el.style.setProperty("--mini-p",pct.toFixed(2)+"%");
