@@ -23,6 +23,7 @@ import zlib
 from pathlib import Path
 
 import websocket
+from native_offline_state import offline_state, packaged_http_allowed
 
 P = argparse.ArgumentParser()
 P.add_argument('--app-id', required=True)
@@ -39,7 +40,7 @@ PORT = 9229
 os.environ['NO_PROXY'] = '127.0.0.1,localhost'
 os.environ['no_proxy'] = '127.0.0.1,localhost'
 LOCAL_HTTP=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-report = {'app_id': APP, 'abi': 'x86_64', 'test_kind': 'actual native debug WebView on offline Android emulator', 'checks': [], 'cdp_input': {'touch_taps': 0, 'mouse_taps': 0}}
+report = {'app_id': APP, 'abi': 'x86_64', 'test_kind': 'actual native debug WebView on offline Android emulator', 'checks': [], 'cdp_input': {'touch_taps': 0, 'mouse_taps': 0}, 'cdp_http_policy': {'active_sessions': 0, 'local_allowed': 0, 'external_blocked': 0}}
 
 
 def adb(*args, binary=False, check=True, timeout=30):
@@ -76,12 +77,35 @@ class CDP:
         self.seq = 0
         self.exceptions = []
         self.log_errors = 0
+        self.policy_ids = set()
         self.call('Runtime.enable')
         self.call('Page.enable')
         try:
             self.call('Log.enable')
         except RuntimeError:
             pass
+        # Request-stage interception; only internal Tauri protocol hosts are
+        # allowed. Never continue an external HTTP(S) request, nor record its
+        # URL or data. The verified Android offline state is the primary guard
+        # before initial launch and native IPC; this is a WebView defense in depth.
+        self.call('Fetch.enable', {'patterns':[{'urlPattern':'http://*','requestStage':'Request'}, {'urlPattern':'https://*','requestStage':'Request'}]})
+        report['cdp_http_policy']['active_sessions'] += 1
+
+    def handle_policy(self, params):
+        request_id=params.get('requestId')
+        if not request_id:
+            raise RuntimeError('Malformed intercepted WebView request')
+        allowed=packaged_http_allowed(str(params.get('request',{}).get('url','')))
+        self.seq+=1
+        ident=self.seq
+        self.policy_ids.add(ident)
+        if allowed:
+            method='Fetch.continueRequest'; args={'requestId':request_id}
+            report['cdp_http_policy']['local_allowed']+=1
+        else:
+            method='Fetch.failRequest'; args={'requestId':request_id,'errorReason':'BlockedByClient'}
+            report['cdp_http_policy']['external_blocked']+=1
+        self.ws.send(json.dumps({'id':ident,'method':method,'params':args}))
 
     def call(self, method, params=None):
         self.seq += 1
@@ -89,6 +113,14 @@ class CDP:
         self.ws.send(json.dumps({'id': ident, 'method': method, 'params': params or {}}))
         while True:
             msg = json.loads(self.ws.recv())
+            if msg.get('id') in self.policy_ids:
+                self.policy_ids.remove(msg['id'])
+                if 'error' in msg:
+                    raise RuntimeError('WebView offline request policy command failed')
+                continue
+            if msg.get('method') == 'Fetch.requestPaused':
+                self.handle_policy(msg.get('params',{}))
+                continue
             if msg.get('id') == ident:
                 if 'error' in msg:
                     raise RuntimeError(f'{method}: {msg["error"].get("message", "CDP error")}')
@@ -141,26 +173,37 @@ class CDP:
         self.ws.close()
 
 
+def disable_radios():
+    # Official Android shell commands. These change only the disposable AVD.
+    adb('shell','cmd','connectivity','airplane-mode','enable')
+    adb('shell','cmd','wifi','set-wifi-enabled','disabled')
+    adb('shell','svc','wifi','disable')
+    adb('shell','svc','data','disable')
+
+
 def assert_offline():
-    assert adb('shell','settings','get','global','airplane_mode_on') == '1', 'QA must stay in airplane mode'
-    # No external test requests are used. Assert emulator Wi-Fi and cellular
-    # remain disabled before app launch; no account/provider login in this test.
-    wifi = adb('shell','settings','get','global','wifi_on')
-    mobile = adb('shell','settings','get','global','mobile_data')
-    assert wifi not in ('1','2') and mobile != '1', f'Emulator not offline (wifi={wifi}, data={mobile})'
-    # Some emulator images can keep a default network after radio changes.
-    # Confirm the real Android connectivity manager if it reports that field;
-    # fail closed before launch if it reports an active default route.
-    def no_default():
-        status = adb('shell','dumpsys','connectivity',check=False)
-        line = re.search(r'(?im)^\s*Active default network:\s*(.*?)\s*$', status)
-        if line is None:
-            report['default_network_field']='unavailable (airplane/Wi-Fi/data verified)'
-            return True
-        val=line.group(1).strip().lower()
-        report['default_network_field']='none' if val in ('none','null','<none>','-1') else 'active'
-        return report['default_network_field']=='none'
-    wait_for(no_default,'Android connectivity default network disabled',12)
+    # Two stable snapshots of actual manager status and routing, never a live
+    # connectivity test. Settings.Global preferences may retain an airplane
+    # override (2) or data enabled (1); neither proves a usable connection.
+    stable=0
+    def status(*args):
+        try:return adb('shell',*args,timeout=8)
+        except (OSError,subprocess.SubprocessError):return 'error: status command failed'
+    def no_network():
+        nonlocal stable
+        # Never pass --diag: that invokes connectivity diagnostics/probes.
+        evidence=offline_state(
+            airplane=status('settings','get','global','airplane_mode_on'),
+            wifi_status=status('cmd','wifi','status'),
+            connections=status('dumpsys','connectivity','--short'),
+            ipv4=status('ip','-4','route','show','table','all'),
+            ipv6=status('ip','-6','route','show','table','all'),
+            wifi_pref=status('settings','get','global','wifi_on'),
+            data_pref=status('settings','get','global','mobile_data'))
+        report['offline_evidence']=evidence
+        stable=stable+1 if evidence['offline'] else 0
+        return stable>=2
+    wait_for(no_network,'verified offline Android radios, no current/default network or usable default routes',45)
 
 
 def attach():
@@ -343,7 +386,9 @@ def verify_runtime_asset(c,rel):
 
 c=None
 try:
+    disable_radios()
     assert_offline()
+    verify('actual emulator offline state before app start', **report['offline_evidence'])
     with tempfile.TemporaryDirectory(prefix='meowave-nativeqa-') as tmp:
         paths=produce_fixtures(Path(tmp))
         for p in paths:device_fixture(p)
@@ -483,6 +528,7 @@ try:
         pid=adb('shell','pidof',APP).split()[0]
         logs=adb('logcat','-d','--pid='+pid,'-v','brief',check=False)
         report['native_logcat_uncaught_count']=sum('uncaught' in line.lower() and ('chromium' in line.lower() or 'console' in line.lower()) for line in logs.splitlines())
+        assert_offline()
         c.close();c=None;adb('shell','am','force-stop',APP);c=launch();ready(c)
         c.tap('[data-nav=library]')
         c.wait("document.querySelector('#libtabs [data-tab=pl]')?.getAttribute('aria-selected')==='true'",10)
@@ -511,6 +557,9 @@ try:
         # Check exceptions observed after actual CDP attach. Initial native
         # launch and runtime/UI assertions are separate from this count.
         assert not c.exceptions, c.exceptions
+        assert_offline()
+        verify('actual emulator still offline after UI tests', **report['offline_evidence'])
+        assert report['cdp_http_policy']['active_sessions']>=1, 'WebView request policy was not acknowledged'
         report['result']='pass';report['runtime_log_errors']=c.log_errors
 except Exception as e:
     report['result']='failed';report['failure']=str(e)[:300]

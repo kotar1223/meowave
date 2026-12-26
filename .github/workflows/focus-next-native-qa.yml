@@ -142,7 +142,13 @@ jobs:
           timeout 210 adb wait-for-device
           timeout 180 bash -c 'while [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" != "1" ]; do sleep 2; done'
           adb shell input keyevent 82
+          # Turn radios off before enabling airplane mode too: avoid a saved
+          # Wi-Fi airplane override being treated as an active radio choice.
+          adb shell cmd wifi set-wifi-enabled disabled
+          adb shell svc wifi disable
+          adb shell svc data disable
           adb shell cmd connectivity airplane-mode enable
+          adb shell cmd wifi set-wifi-enabled disabled
           adb shell svc wifi disable
           adb shell svc data disable
           [[ "$(adb shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
@@ -159,6 +165,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          "$RUNNER_TEMP/meowave-qa-python/bin/python" tests/native-offline-state.test.py
           "$RUNNER_TEMP/meowave-qa-python/bin/python" tests/native-android-webview-qa.py --app-id "$QA_APP_ID" --dist dist --out native-qa-report
 
       - name: Report complete verification, not just a successful launch
