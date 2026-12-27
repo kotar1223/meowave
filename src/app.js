@@ -8116,7 +8116,10 @@ async function initSupabase(){
    if(wasSignedIn&&!sess?.user)await flushFavorites();
    sbUser=sess?.user||null;sbProfile=null;sbStats=null;delArmed=false;window.mwMessengerAccountChanged?.();window.dispatchEvent(new Event("mw:focus-account"));
    if(previousUid!==sbUser?.id){OWNED=new Set();supportSetTheme(OWNED);document.getElementById("mw-support")?.remove()}
-   if(!sbUser){if(RMX&&SOC.room)rmStop()}
+   if(previousUid!==sbUser?.id&&RMX){
+    rmStop(); // clear room timers, private cards and cached profiles on account change
+    if(S.view==="rooms")renderRooms();
+   }
    if(sbUser){await loadProfile();checkSchema()}
    renderProfile();
    if(obOpen())obAuth();
@@ -12130,6 +12133,7 @@ function rmLobbyHtml(){
     </form>
    </div>
   </section>
+  <div id="rmx-status" hidden></div>
   <section class="rmx-sec" id="rmx-mine" hidden><h4>${esc(t("rm.mine"))}</h4><div class="rmx-grid" id="rmx-mine-list"></div></section>
   <section class="rmx-sec"><h4>${esc(t("rm.open"))}<small id="rmx-open-n"></small></h4>
    <div class="rmx-grid" id="rmx-list">${'<span class="rmx-skel"></span>'.repeat(3)}</div></section>
@@ -12158,11 +12162,14 @@ function rmWireLobby(box){
   const n=name.value.trim();
   if(!n){rmShake(name.parentElement);name.focus();return toast(t("rm.name.need"))}
   const btn=box.querySelector("#mkroom");if(btn.disabled)return;btn.disabled=true;
+  const intent=roomJoinIntent();
   try{
-   const {data,error}=await sb.rpc("create_room",{name:n,private:priv.getAttribute("aria-checked")==="true"});
-   if(error)return toast(socialFail(error));
-   name.value="";await enterRoom(data);
-  }finally{btn.disabled=false}};
+   const {data,error}=await intent.client.rpc("create_room",{name:n,private:priv.getAttribute("aria-checked")==="true"});
+   if(!roomJoinCurrent(intent))return;
+   if(error||!data?.id)return toast(error?socialFail(error):t("rm.gone"));
+   name.value="";await enterRoom(data,true,intent);
+  }catch(e){if(roomJoinCurrent(intent))toast(socialFail(e))}
+  finally{btn.disabled=false}};
  const syncCode=()=>{const v=rmCodeFmt(code.value);if(v!==code.value)code.value=v;jb.disabled=!rmCodeOk(v)};
  code.addEventListener("input",syncCode);
  join.onsubmit=async e=>{
@@ -12171,26 +12178,41 @@ function rmWireLobby(box){
   jb.disabled=true;
   try{if(!await joinRoomByCode(code.value))rmShake(code.parentElement)}finally{syncCode()}};
  box.addEventListener("click",async e=>{
+  const retry=e.target instanceof Element&&e.target.closest("[data-rmx-retry]");
+  if(retry){renderRooms();return}
   const card=e.target instanceof Element&&e.target.closest("[data-roomid]");if(!card||card.getAttribute("aria-busy"))return;
-  card.setAttribute("aria-busy","true");
+  card.setAttribute("aria-busy","true");const intent=roomJoinIntent();
   try{
-   const {data}=await sb.from("rooms").select("*").eq("id",card.dataset.roomid).maybeSingle();
-   if(data)await enterRoom(data);else{toast(t("rm.gone"));RMX.lobbySig="";renderRooms()}
-  }finally{card.removeAttribute("aria-busy")}})}
+   const {data,error}=await intent.client.from("rooms").select("*").eq("id",card.dataset.roomid).maybeSingle();
+   if(!roomJoinCurrent(intent))return;
+   if(error)throw error;
+   if(data?.id)await enterRoom(data,false,intent);else{toast(t("rm.gone"));RMX.lobbySig="";renderRooms()}
+  }catch(e){if(roomJoinCurrent(intent))toast(socialFail(e))}
+  finally{card.removeAttribute("aria-busy")}})}
+let roomLobbySeq=0,roomJoinSeq=0;
+function roomJoinIntent(){return {seq:++roomJoinSeq,uid:sbUser?.id,client:sb}}
+function roomJoinCurrent(x){return !!x&&x.seq===roomJoinSeq&&!!x.uid&&x.uid===sbUser?.id&&x.client===sb}
 async function renderRooms(){
  const box=document.getElementById("roombody");if(!box)return;
- if(!sb||!sbUser){rmView(false);return needAuth(box)}
+ if(!sb||!sbUser){roomLobbySeq++;RMX.lobbySig="";RMX.lobbyUid=null;rmView(false);return needAuth(box)}
+ const client=sb,uid=sbUser.id;
+ if(SOC.room&&RMX.roomUid&&RMX.roomUid!==uid)rmStop();
  if(SOC.room)return paintRoomShell(); /* already inside one */
  rmView(false);
- if(!box.querySelector(".rmx-lobby")){box.innerHTML=rmLobbyHtml();rmWireLobby(box);RMX.lobbySig=""}
+ if(!box.querySelector(".rmx-lobby")||RMX.lobbyUid!==uid){
+  box.innerHTML=rmLobbyHtml();rmWireLobby(box);RMX.lobbySig="";RMX.lobbyUid=uid;
+ }
+ const lobby=box.querySelector(".rmx-lobby"),req=++roomLobbySeq,session=roomSession;
+ const current=()=>req===roomLobbySeq&&session===roomSession&&client===sb&&uid===sbUser?.id&&
+  !SOC.room&&RMX.lobbyUid===uid&&document.getElementById("roombody")===box&&box.querySelector(".rmx-lobby")===lobby;
  const sum=document.getElementById("roomsum");if(sum)sum.textContent="";
  try{
   const cols="id,name,join_code,is_private,owner_id,updated_at,track,playing,room_members(user_id)";
   const [pub,mine]=await Promise.all([
-   sb.from("rooms").select(cols).eq("is_private",false).order("updated_at",{ascending:false}).limit(30),
-   sb.from("room_members").select(`role,rooms(${cols})`).eq("user_id",sbUser.id).limit(24)]);
-  if(pub.error&&mine.error)throw pub.error;
-  if(SOC.room||!box.querySelector(".rmx-lobby"))return;
+   client.from("rooms").select(cols).eq("is_private",false).order("updated_at",{ascending:false}).limit(30),
+   client.from("room_members").select(`role,rooms(${cols})`).eq("user_id",uid).limit(24)]);
+  if(!current())return;
+  if(pub.error||mine.error)throw pub.error||mine.error;
   const my=(mine.data||[]).map(m=>m.rooms&&{...m.rooms,_role:m.role}).filter(Boolean)
    .sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0));
   const mineIds=new Set(my.map(r=>r.id));
@@ -12198,8 +12220,9 @@ async function renderRooms(){
   const live=r=>+!!(r.playing&&r.track&&rmFresh(r));
   const open=(pub.data||[]).filter(r=>!mineIds.has(r.id))
    .sort((a,b)=>(live(b)-live(a))||((Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0)));
-  const row=r=>[r.id,r.name,rmKey(r.track),(r.room_members||[]).length,live(r)];
+  const row=r=>[r.id,r.name,rmKey(r.track),(r.room_members||[]).length,live(r),r._role,r.owner_id,!!r.is_private];
   const sig=JSON.stringify([my.map(row),open.map(row)]);
+  const status=box.querySelector("#rmx-status");if(status){status.hidden=true;status.innerHTML=""}
   if(sig===RMX.lobbySig)return;
   RMX.lobbySig=sig;
   box.querySelector("#rmx-mine").hidden=!my.length;
@@ -12208,16 +12231,37 @@ async function renderRooms(){
   box.querySelector("#rmx-list").innerHTML=open.map((r,i)=>rmCard(r,i+my.length,false)).join("")
    ||`<div class="rmx-empty">${msym("podcasts",28)}<b>${esc(t("rm.empty.t"))}</b><span>${esc(t("rm.empty.s"))}</span></div>`;
  }catch(e){
-  RMX.lobbySig="";
-  const l=box.querySelector("#rmx-list");if(l)l.innerHTML=socErrBox(socialFail(e))}}
+  if(!current())return;
+  // Keep real cards through transient errors, but never imply their absence
+  // is confirmed by a failed request. The next complete read clears this.
+  const l=box.querySelector("#rmx-list"),status=box.querySelector("#rmx-status");
+  const msg=(LANG==="ru"?"Не удалось обновить список комнат.":"Could not refresh rooms.")+" "+socialFail(e);
+  const notice=`<div class="rmx-empty"><span role="status">${esc(msg)}</span><button type="button" class="btn sm" data-rmx-retry>${msym("refresh",16)} ${esc(t("hs.retry"))}</button></div>`;
+  const show=target=>{
+   const text=target.querySelector('[role="status"]');
+   if(text&&target.querySelector("[data-rmx-retry]")){if(text.textContent!==msg)text.textContent=msg}
+   else target.innerHTML=notice;
+  };
+  if(l?.querySelector("[data-roomid]")){
+   if(status){status.hidden=false;show(status)}
+  }else if(l){
+   if(status){status.hidden=true;status.innerHTML=""}
+   show(l);RMX.lobbySig=""; // repaint even if the successful list is still empty
+   const n=box.querySelector("#rmx-open-n");if(n)n.textContent="";
+  }
+ }}
 
 async function joinRoomByCode(code){
  if(!sb||!sbUser){go("rooms");return false}
  const c=rmCodeFmt(code);
  if(!rmCodeOk(c)){toast(t("rm.code.bad"));return false}
- const {data,error}=await sb.rpc("join_room",{code:c});
- if(error||!data){toast(t("room.nocode"));return false}
- return enterRoom(data,true)}
+ const intent=roomJoinIntent();
+ try{
+  const {data,error}=await intent.client.rpc("join_room",{code:c});
+  if(!roomJoinCurrent(intent))return false;
+  if(error||!data?.id){toast(error?socialFail(error):t("room.nocode"));return false}
+  return enterRoom(data,true,intent);
+ }catch(e){if(roomJoinCurrent(intent))toast(socialFail(e));return false}}
 
 function roomTrackOf(tr){
   /* Room tracks use the same proxy/audio path as normal search results. */
@@ -12240,62 +12284,67 @@ async function measureRoomSkew(){
 
 /* v19: only an authoritative response can end a membership. Network
    failures keep the last good roster and the listener's playback state. */
-let roomSession=0,roomBeatTimer=0,roomBeatPending=null;
+let roomSession=0,roomBeatTimer=0,roomBeatPending=null,roomRefreshSeq=0,roomRoleSeq=0,roomRoleApplied=0;
 function roomOffline(on){
  if(on&&!RMX.pendingNetwork)toast(LANG==="ru"?"Комната: восстанавливаем связь…":"Room: reconnecting…");
  RMX.pendingNetwork=on}
 function roomHeartbeat(){
  if(!SOC.room||!sb||!sbUser)return Promise.resolve();
  if(roomBeatPending)return roomBeatPending;
- const id=SOC.room.id,uid=sbUser.id,session=roomSession;
- const current=()=>session===roomSession&&SOC.room?.id===id&&sbUser?.id===uid;
+ const id=SOC.room.id,uid=sbUser.id,client=sb,session=roomSession,roleStamp=++roomRoleSeq;
+ const current=()=>session===roomSession&&SOC.room?.id===id&&sbUser?.id===uid&&client===sb;
  let expiry;
  const request=async()=>{
   try{
    const timeout=new Promise((_,reject)=>{expiry=setTimeout(()=>reject(new Error("timeout")),15000)});
-   const {data,error}=await Promise.race([sb.rpc("room_heartbeat",{r:id}),timeout]);
+   const {data,error}=await Promise.race([client.rpc("room_heartbeat",{r:id}),timeout]);
    if(!current())return;
    if(error){
     if(error.code==="PGRST202"||error.code==="42883"){checkSchema();return}
     throw error}
    if(data?.active===false){
-    rmStop();toast(LANG==="ru"?"Участие в комнате завершено. Войдите снова.":"Room membership ended. Rejoin to listen.");
+    rmStop(true);toast(LANG==="ru"?"Участие в комнате завершено. Войдите снова.":"Room membership ended. Rejoin to listen.");
     if(S.view==="rooms")renderRooms();
     return}
    if(data?.active!==true)throw new Error("Missing membership confirmation");
    roomOffline(false);
-   if(data.owner_id)SOC.room.owner_id=data.owner_id;
-   if(data.role&&data.role!==SOC.roomRole){
-    SOC.roomRole=data.role;if(!rmDj())RMX.host=false;
-    if(S.view==="rooms")paintRoomShell()}
+   if(roleStamp<roomRoleApplied)return;
+   roomRoleApplied=roleStamp;
+   let changed=false;
+   if(data.owner_id&&SOC.room.owner_id!==data.owner_id){SOC.room.owner_id=data.owner_id;changed=true}
+   if(data.role&&data.role!==SOC.roomRole){SOC.roomRole=data.role;changed=true;if(!rmDj())RMX.host=false}
+   if(changed&&S.view==="rooms")paintRoomShell();
   }catch{if(current())roomOffline(true)}
   finally{clearTimeout(expiry)}};
  const op=request().finally(()=>{if(roomBeatPending===op)roomBeatPending=null});
  roomBeatPending=op;return op}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&SOC.room)void roomHeartbeat()});
 window.addEventListener("online",()=>{if(SOC.room)void roomHeartbeat()});
-async function enterRoom(row,joined=false){
- if(!row||!sb||!sbUser)return false;
- const uid=sbUser.id;
+async function enterRoom(row,joined=false,intent=null){
+ if(!row?.id||!sb||!sbUser)return false;
+ const pick=intent||roomJoinIntent();if(!roomJoinCurrent(pick))return false;
+ const uid=pick.uid,client=pick.client;
  if(!joined){
   try{
-   const {data,error}=row.join_code?await sb.rpc("join_room",{code:row.join_code}):await sb.rpc("join_room_by_id",{r:row.id});
-   if(error||!data)throw error||new Error(t("rm.gone"));
+   const {data,error}=row.join_code?await client.rpc("join_room",{code:row.join_code}):await client.rpc("join_room_by_id",{r:row.id});
+   if(!roomJoinCurrent(pick))return false;
+   if(error||!data?.id)throw error||new Error(t("rm.gone"));
    row=data;
-  }catch(e){toast(socialFail(e));return false}}
- if(sbUser?.id!==uid)return false;
+  }catch(e){if(roomJoinCurrent(pick))toast(socialFail(e));return false}}
+ if(!roomJoinCurrent(pick))return false;
  const old=SOC.room;
- if(old)rmStop();
+ if(old)rmStop(true);
  const session=++roomSession;
- SOC.room=row;SOC.roomRole=null;
- Object.assign(RMX,{follow:true,host:false,memKey:"",qSig:"",pubAt:0,again:false,results:[],pendingNetwork:false});
- if(old&&old.id!==row.id)Promise.resolve(sb.rpc("leave_room",{r:old.id})).catch(()=>{});
+ SOC.room=row;SOC.roomRole=null;SOC.roomSkew=0;
+ Object.assign(RMX,{roomUid:uid,follow:true,host:false,memKey:"",qSig:"",pubAt:0,again:false,results:[],pendingNetwork:false});
+ const current=()=>session===roomSession&&SOC.room?.id===row.id&&uid===sbUser?.id&&client===sb;
+ if(old&&old.id!==row.id)Promise.resolve(client.rpc("leave_room",{r:old.id})).catch(()=>{});
  roomBeatTimer=setInterval(()=>{void roomHeartbeat()},25000);
  await roomHeartbeat();
- if(session!==roomSession||SOC.room?.id!==row.id)return false;
+ if(!current())return false;
  const [skew]=await Promise.all([measureRoomSkew(),refreshRoomState()]);
+ if(!current())return false;
  SOC.roomSkew=skew;
- if(!SOC.room||SOC.room.id!==row.id)return;
  const r=SOC.room;
  /* Who runs the broadcast on the way in: a host who is playing something
     takes the room unless someone else is already live in it; a host who is
@@ -12311,28 +12360,31 @@ async function enterRoom(row,joined=false){
 
 /* Leaving, kicking and deletion all end here: every room timer, the socket
    and the follower state go; the music itself keeps playing. */
-function rmStop(){
- ++roomSession;++RMX.seekGen;
+function rmStop(keepJoin=false){
+ if(!keepJoin)roomJoinSeq++;
+ ++roomSession;++RMX.seekGen;roomRoleApplied=0;
  clearInterval(roomBeatTimer);roomBeatTimer=0;roomBeatPending=null;
  ["room","mroom","rmprog"].forEach(socClear);
  clearTimeout(RMX.pubT);clearTimeout(RMX.searchT);clearTimeout(RMX.pingT);
- RMX.pubT=0;RMX.pubF=false;
+ RMX.pubT=0;RMX.pubF=false;RMX.pubWait=null;
  rmChannelOff();
- SOC.room=null;SOC.roomRole=null;SOC.roomMembers=[];SOC.roomQueue=[];SOC.requests=[];
+ SOC.room=null;SOC.roomRole=null;SOC.roomSkew=0;SOC.roomMembers=[];SOC.roomQueue=[];SOC.requests=[];
  /* the room's line-up is not this player's any more: the current track
     plays out and the room context ends there */
  if(rmInCtx())queue=[];
- Object.assign(RMX,{follow:true,host:false,memKey:"",qSig:"",lobbySig:"",results:[],again:false});
+ Object.assign(RMX,{follow:true,host:false,roomUid:null,memKey:"",qSig:"",lobbySig:"",lobbyUid:null,prof:new Map(),results:[],again:false,pendingNetwork:false});
  rmView(false);
  if(A.audio)applyRate()}
 async function roomLeave(){
- const r=SOC.room,session=roomSession;if(!r||!sb)return;
+ const r=SOC.room,session=roomSession,uid=sbUser?.id,client=sb;if(!r||!client)return;
+ roomJoinSeq++; // explicit leave cancels any already-pending join intent
+ const current=()=>session===roomSession&&uid===sbUser?.id&&client===sb&&SOC.room?.id===r.id;
  try{
-  const {error}=await sb.rpc("leave_room",{r:r.id});
+  const {error}=await client.rpc("leave_room",{r:r.id});
   if(error)throw error;
-  if(session!==roomSession)return;
-  rmStop();renderRooms();toast(t("rm.left"))
- }catch(e){if(session===roomSession)toast(socialFail(e))}}
+  if(!current())return;
+  rmStop(true);renderRooms();toast(t("rm.left"))
+ }catch(e){if(current())toast(socialFail(e))}}
 
 /* ── realtime ping (optional accelerator; polling stays the source of truth) ── */
 function rmChannel(r){
@@ -12372,7 +12424,8 @@ function roomPublish(force){
  RMX.pubF=!!force;
  RMX.pubT=setTimeout(()=>{const f=RMX.pubF;RMX.pubT=0;RMX.pubF=false;roomPublishNow(f)},force?150:400)}
 async function roomPublishNow(force){
- const r=SOC.room;if(!r||!rmClock())return;
+ const r=SOC.room,session=roomSession,uid=sbUser?.id,client=sb;if(!r||!rmClock()||!client)return;
+ const current=()=>session===roomSession&&uid===sbUser?.id&&client===sb&&SOC.room?.id===r.id;
  if(RMX.pubWait){RMX.again=RMX.again||force;return}
  const cur=S.current&&S.current.mode!=="empty"?S.current:null;
  const key=rmKey(cur),playing=!!(cur&&S.playing);
@@ -12388,13 +12441,15 @@ async function roomPublishNow(force){
  const tr=stripTrack(cur);if(tr&&me){tr.by=me;tr.rate=Math.min(1.5,Math.max(.5,S.rate||1))}
  const patch={track:tr,position:Math.round(pos*100)/100,playing,updated_at:new Date(rmNow()).toISOString()};
  RMX.pubAt=Date.now();
- RMX.pubWait=sb.from("rooms").update(patch).eq("id",r.id).select().maybeSingle();
+ const op=client.from("rooms").update(patch).eq("id",r.id).select().maybeSingle();RMX.pubWait=op;
  try{
-  const {data,error}=await RMX.pubWait;
+  const {data,error}=await op;
+  if(!current())return;
   if(error)console.warn("room publish:",error.message);
-  else if(data&&SOC.room?.id===data.id){SOC.room=data;rmPing()}
- }catch(e){console.warn("room publish:",e?.message||e)}
- finally{RMX.pubWait=null}
+  else if(data&&data.id===r.id){SOC.room=data;rmPing()}
+ }catch(e){if(current())console.warn("room publish:",e?.message||e)}
+ finally{if(RMX.pubWait===op)RMX.pubWait=null}
+ if(!current())return;
  paintRoomNow();
  if(RMX.again&&SOC.room){RMX.again=false;roomPublishNow(true)}}
 
@@ -12460,8 +12515,9 @@ function roomConsume(tr){
  if(row)rmConsumeRow(row)}
 /* When the room's own list runs out inside the room context. */
 async function roomAdvance(){
- if(!SOC.room)return false;
+ const id=SOC.room?.id,session=roomSession,uid=sbUser?.id;if(!id)return false;
  await refreshRoomState();
+ if(session!==roomSession||id!==SOC.room?.id||uid!==sbUser?.id)return false;
  const nextRow=(SOC.roomQueue||[])[0];
  if(!nextRow||!rmDj())return false;
  RMX.host=true;
@@ -12477,28 +12533,26 @@ function rmSyncLocalQueue(){
 function roomLoop(){
  socTimer("room",roomTick,3000);
  socTimer("rmprog",rmProg,1000)}
-let roomTickBusy=false;
+let roomTickBusy=null;
 async function roomTick(){
- if(!SOC.room)return;
- /* A slow network can stretch one tick past the interval; overlapping ticks
-    both saw "not following yet" and the second load() restarted the track
-    from zero. A ping that lands mid-tick runs one more right after. */
- if(roomTickBusy){RMX.again=true;return}
- /* A hidden window keeps its sound in step but skips the extra reads. */
- roomTickBusy=true;
+ const id=SOC.room?.id,session=roomSession,uid=sbUser?.id,client=sb;if(!id)return;
+ const current=()=>session===roomSession&&id===SOC.room?.id&&uid===sbUser?.id&&client===sb;
+ /* Only deduplicate ticks for the same room session. A hung old request
+    cannot block a different room after leave/rejoin. */
+ if(roomTickBusy?.session===session){RMX.again=true;return}
+ const task={session};roomTickBusy=task;
  try{
-  /* Read first, then publish: a host that wrote blindly first would answer
-     another DJ's fresh track by overwriting it, and two hosts would trade
-     the row back and forth every tick. refreshRoomState() steps this one
-     down when someone else acted after its last write. */
   await refreshRoomState();
-  if(!SOC.room)return;
+  if(!current())return;
   if(rmClock())await roomPublishNow(false);
+  if(!current())return;
   paintRoomPlayback();
   if(S.view==="rooms"&&!document.hidden)paintRoomShell();
  }finally{
-  roomTickBusy=false;
-  if(RMX.again&&SOC.room&&!RMX.pubWait){RMX.again=false;setTimeout(roomTick,0)}}}
+  if(roomTickBusy===task){roomTickBusy=null;
+   if(current()&&RMX.again&&!RMX.pubWait){RMX.again=false;setTimeout(()=>{if(current())roomTick()},0)}
+  }
+ }}
 
 function stripTrack(tr){return tr&&tr.mode!=="empty"
  ?{s:tr.s,id:tr.id,t:tr.t,a:tr.a,al:tr.al,art:tr.art,d:tr.d}:null}
@@ -12508,15 +12562,18 @@ function stripTrack(tr){return tr&&tr.mode!=="empty"
    three seconds per listener. */
 let rmEmbed=true;
 async function refreshRoomState(){
- const room=SOC.room,session=roomSession;if(!room||!sb)return;
- if(!sbUser){rmStop();return}
+ const room=SOC.room,session=roomSession,uid=sbUser?.id,client=sb;if(!room||!client)return;
+ if(!uid){rmStop();return}
+ const req=++roomRefreshSeq,roleStamp=++roomRoleSeq;
+ const current=()=>roomRefreshSeq===req&&session===roomSession&&SOC.room?.id===room.id&&uid===sbUser?.id&&client===sb;
  try{
   let data=null,mem=[],queue_=[],reqs=[];
   let one=null;
   if(rmEmbed){
-   one=await sb.from("rooms")
+   one=await client.from("rooms")
     .select("*,room_members(user_id,role),room_queue(id,position,track,added_by,created_at),room_requests(id,user_id,track,status,created_at)")
     .eq("id",room.id).eq("room_requests.status","pending").maybeSingle();
+   if(!current())return;
    /* a project whose PostgREST cannot embed these falls back for good */
    if(one.error&&/relationship|embed|PGRST2/i.test(String(one.error.message||one.error.code||"")))rmEmbed=false;
   }
@@ -12525,23 +12582,24 @@ async function refreshRoomState(){
    if(data){mem=data.room_members||[];queue_=data.room_queue||[];reqs=data.room_requests||[];
     delete data.room_members;delete data.room_queue;delete data.room_requests}
   }else{
-   const r1=await sb.from("rooms").select("*").eq("id",room.id).maybeSingle();
+   const r1=await client.from("rooms").select("*").eq("id",room.id).maybeSingle();
+   if(!current())return;
    if(r1.error)throw r1.error;
    data=r1.data;
    if(data){
     const [m,q,rq]=await Promise.all([
-     sb.from("room_members").select("user_id,role").eq("room_id",data.id),
-     sb.from("room_queue").select("*").eq("room_id",data.id).order("position"),
-     sb.from("room_requests").select("*").eq("room_id",data.id).eq("status","pending").order("id",{ascending:false}).limit(20)]);
+     client.from("room_members").select("user_id,role").eq("room_id",data.id),
+     client.from("room_queue").select("*").eq("room_id",data.id).order("position"),
+     client.from("room_requests").select("*").eq("room_id",data.id).eq("status","pending").order("id",{ascending:false}).limit(20)]);
     if(m.error||q.error||rq.error)throw m.error||q.error||rq.error;
     mem=m.data||[];queue_=q.data||[];reqs=rq.data||[]}
   }
-  if(session!==roomSession||SOC.room?.id!==room.id)return;
-  if(!data){if(SCHEMA.v>=19)return roomHeartbeat();rmStop();toast(t("rm.gone"));renderRooms();return}
-  const me=sbUser?.id;
+  if(!current()||roleStamp<roomRoleApplied)return;
+  if(!data?.id){if(SCHEMA.v>=19)return roomHeartbeat();rmStop(true);toast(t("rm.gone"));renderRooms();return}
+  const me=uid;
   const myRow=mem.find(m=>m.user_id===me);
-  if(!myRow&&data.owner_id!==me){if(SCHEMA.v>=19)return roomHeartbeat();rmStop();toast(t("rm.kicked.me"));renderRooms();return}
-  SOC.room=data;
+  if(!myRow&&(SCHEMA.v>=19||data.owner_id!==me)){if(SCHEMA.v>=19)return roomHeartbeat();rmStop(true);toast(t("rm.kicked.me"));renderRooms();return}
+  roomRoleApplied=roleStamp;SOC.room=data;
   SOC.roomRole=myRow?.role||(data.owner_id===me?"owner":null);
   if(!rmDj())RMX.host=false;
   /* Someone else took the broadcast over — the row holds another track or
@@ -12559,22 +12617,25 @@ async function refreshRoomState(){
   SOC.requests=reqs.sort((a,b)=>b.id-a.id).slice(0,20);
   const key=mem.map(m=>m.user_id+":"+m.role).sort().join(",");
   if(key!==RMX.memKey){
-   RMX.memKey=key;
    const need=mem.map(m=>m.user_id).filter(id=>!RMX.prof.has(id));
    if(need.length){
-    let pRes=await sb.from("profiles").select("id,username,avatar_url,privacy").in("id",need);
-    if(pRes.error)pRes=await sb.from("profiles").select("id,username,avatar_url").in("id",need);
+    let pRes=await client.from("profiles").select("id,username,avatar_url,privacy").in("id",need);
+    if(!current()||roleStamp<roomRoleApplied)return;
+    if(pRes.error)pRes=await client.from("profiles").select("id,username,avatar_url").in("id",need);
+    if(!current()||roleStamp<roomRoleApplied)return;
+    if(!pRes.error)RMX.memKey=key;
     (pRes.data||[]).map(maskProf).forEach(p=>p&&RMX.prof.set(p.id,p));
     /* a long session meets many people; the cache stays small */
     if(RMX.prof.size>200)RMX.prof=new Map([...RMX.prof].slice(-120));
-   }
+   }else RMX.memKey=key;
   }
+  if(!current()||roleStamp<roomRoleApplied)return;
   SOC.roomMembers=mem.map(m=>{
    let prof=RMX.prof.get(m.user_id);
    if(!prof&&m.user_id===me)prof={id:me,username:S.username||sbUser.email?.split("@")[0]||t("ms.you.n"),avatar_url:S.avatar||sbProfile?.avatar_url||null};
    return {...m,profile:prof||{id:m.user_id,username:t(m.role==="owner"?"rm.host":"rm.listener"),avatar_url:null}}})
    .sort((a,b)=>(a.role==="owner"?-1:b.role==="owner"?1:0)||(a.role==="dj"?-1:b.role==="dj"?1:0));
- }catch(e){console.warn("room state:",e?.message||e)}}
+ }catch(e){if(current())console.warn("room state:",e?.message||e)}}
 
 /* ── follower side ── */
 /* Seek to where the room is once the new track actually plays: a seek on a
@@ -12634,9 +12695,9 @@ function rmRoomHtml(r){
   <header class="rmx-top">
    <div class="rmx-title"><b>${esc(r.name)}</b><small id="rmx-sub"></small></div>
    <div class="rmx-top-acts">
-    <button class="rmx-code" id="copycode" title="${esc(t("room.copycode"))}">${msym(r.is_private?"lock":"public",14)}<span>${esc(r.join_code||"")}</span>${msym("content_copy",14)}</button>
-    <button class="btn sm" id="rminvite">${msym("person_add",16)}<span>${esc(t("rm.invite"))}</span></button>
-    <button class="btn sm" id="leaveroom">${msym("logout",16)}<span>${esc(t("room.leave"))}</span></button>
+    <button class="rmx-code" id="copycode" aria-label="${esc(t("room.copycode"))}" title="${esc(t("room.copycode"))}">${msym(r.is_private?"lock":"public",14)}<span>${esc(r.join_code||"")}</span>${msym("content_copy",14)}</button>
+    <button class="btn sm" id="rminvite" aria-label="${esc(t("rm.invite"))}">${msym("person_add",16)}<span>${esc(t("rm.invite"))}</span></button>
+    <button class="btn sm" id="leaveroom" aria-label="${esc(t("room.leave"))}">${msym("logout",16)}<span>${esc(t("room.leave"))}</span></button>
     <button class="btn sm danger" id="delroom" title="${esc(t("room.del"))}" aria-label="${esc(t("room.del"))}" hidden>${msym("delete",16)}</button>
    </div>
   </header>
@@ -12810,8 +12871,8 @@ function paintRoomMembers(){
  const html=mem.map((m,i)=>{
   const name=rmName(m,me);
   const role=m.role==="owner"?`<span class="role">${esc(t("rm.host"))}</span>`:m.role==="dj"?`<span class="role">DJ</span>`:"";
-  const tools=owner&&m.user_id!==me?`<span class="tools"><button data-rm="transfer" data-id="${esc(m.user_id)}" title="${LANG==="ru"?"Передать комнату":"Transfer ownership"}" aria-label="${LANG==="ru"?"Передать комнату":"Transfer ownership"}">${msym("swap_horiz",14)}</button><button data-rm="dj" data-id="${esc(m.user_id)}" data-v="${m.role==="dj"?"listener":"dj"}" title="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj"))}" aria-label="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj"))}">${msym(m.role==="dj"?"headset_off":"headphones",14)}</button><button data-rm="kick" data-id="${esc(m.user_id)}" title="${esc(t("room.kick"))}" aria-label="${esc(t("room.kick"))}">${msym("close",14)}</button></span>`:"";
-  return `<span class="rmx-mchip" data-uid="${esc(m.user_id)}"${m.user_id===by?` data-live="1" title="${esc(t("rm.live"))}"`:""} style="--i:${Math.min(i,12)}">${avat(m.profile||{username:name,id:m.user_id},26)}<i>${esc(name.slice(0,18))}${m.user_id===me?` <small>(${esc(t("ms.you.n"))})</small>`:""}</i>${role}${tools}</span>`}).join("");
+  const tools=owner&&m.user_id!==me?`<span class="tools"><button data-rm="transfer" data-id="${esc(m.user_id)}" title="${LANG==="ru"?"Передать комнату":"Transfer ownership"}" aria-label="${esc((LANG==="ru"?"Передать комнату":"Transfer ownership")+": "+name)}">${msym("swap_horiz",14)}</button><button data-rm="dj" data-id="${esc(m.user_id)}" data-v="${m.role==="dj"?"listener":"dj"}" title="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj"))}" aria-label="${esc(t(m.role==="dj"?"rm.undj":"rm.makedj")+": "+name)}">${msym(m.role==="dj"?"headset_off":"headphones",14)}</button><button data-rm="kick" data-id="${esc(m.user_id)}" title="${esc(t("room.kick"))}" aria-label="${esc(t("room.kick")+": "+name)}">${msym("close",14)}</button></span>`:"";
+  return `<span class="rmx-mchip" data-uid="${esc(m.user_id)}"${m.user_id===by?` data-live="1" title="${esc(t("rm.live"))}"`:""} style="--i:${Math.min(i,12)}">${avat(m.profile||{username:name,id:m.user_id},26)}<i title="${esc(name)}">${esc(name)}${m.user_id===me?` <small>(${esc(t("ms.you.n"))})</small>`:""}</i>${role}${tools}</span>`}).join("");
  if(el.dataset.sig!==html){el.dataset.sig=html;el.innerHTML=html}}
 function rmStageState(r){
  if(!r?.track)return "idle";

@@ -153,7 +153,7 @@ jobs:
           git diff --exit-code -- docs/assets/badges
 
       - name: Run chat, cloud sync and native-audio IPC regressions
-        run: node --test tests/chat-delivery.test.mjs tests/cloud-sync-regression.mjs tests/native-audio-ipc.mjs tests/offline-transport.mjs tests/offline-download-ledger.mjs tests/provider-state-race.mjs tests/recent-history.test.mjs tests/wave-engine.test.mjs
+        run: node --test tests/chat-delivery.test.mjs tests/cloud-sync-regression.mjs tests/native-audio-ipc.mjs tests/offline-transport.mjs tests/offline-download-ledger.mjs tests/provider-state-race.mjs tests/room-client-session.mjs tests/recent-history.test.mjs tests/wave-engine.test.mjs
 
       - name: Independent Wave engine checks
         run: node tests/wave-engine-independent.mjs src/ts/wave-engine.ts

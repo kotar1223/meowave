@@ -23,7 +23,27 @@ function Header({store,host,tab,guest}:{store:Store;host:HTMLElement;tab:CommTab
     const m=new MutationObserver(fn);m.observe(box,{childList:true});return ()=>m.disconnect();
   },[]);
   const room=useSyncExternalStore(roomEvents,()=>roomsView&&!!host.querySelector("#roombody .rmx-room"));
-  useLayoutEffect(()=>{if(room)host.dataset.commRoomPane=roomTab;return ()=>{delete host.dataset.commRoomPane;};},[host,room,roomTab]);
+  const lastRoomTab=useRef<typeof roomTabs[number]|null>(null);
+  useLayoutEffect(()=>{
+    if(room){
+      host.dataset.commRoomPane=roomTab;
+      if(lastRoomTab.current!==roomTab){
+        // Tab selection should reveal its own content below the sticky header,
+        // not leave the user looking at the same playback stage. The header,
+        // invite controls and stage still exist above and can be scrolled to.
+        const pane=host.querySelector<HTMLElement>(roomTab==="chat"?".roomchatcol":roomTab==="members"?"#rmx-mem":"#roomnow");
+        const header=host.querySelector<HTMLElement>(".comm-header-slot");
+        if(roomTab==="queue")host.scrollTop=0;
+        else if(pane&&header){
+          const top=pane.getBoundingClientRect().top-host.getBoundingClientRect().top+host.scrollTop;
+          host.scrollTop=Math.max(0,top-header.offsetHeight-8);
+        }
+      }
+      lastRoomTab.current=roomTab;
+      if(roomTab==="chat")window.dispatchEvent(new Event("mw:room-chat-visible"));
+    }else lastRoomTab.current=null;
+    return ()=>{delete host.dataset.commRoomPane;};
+  },[host,room,roomTab]);
   return <header className="comm-chrome">
     <div className="comm-titlebar"><h2 id="comm-title">{ru?"Общение":"Communications"}</h2><button type="button" className="ic" id="comm-close" aria-label={ru?"Закрыть окно общения":"Close communications"} onClick={store.close}><span aria-hidden="true" className="material-symbols-rounded">close</span></button></div>
     <div className="comm-tabs" role="tablist" aria-label={ru?"Разделы общения":"Communication sections"}>{commTabs.map(item=><button type="button" role="tab" data-comm-tab={item} id={"comm-tab-"+item} aria-controls={guest&&item===tab?"comm-guest-panel":item==="chats"?"msgr":item==="rooms"?"roombody":"peoplebody"} key={item} aria-selected={item===tab} tabIndex={item===tab?0:-1} onKeyDown={tabKeys} onClick={()=>store.open(item)}>{names[item][l]}</button>)}</div>

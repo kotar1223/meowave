@@ -210,3 +210,71 @@ html[data-focus-comms] .view[data-comm-panel=true][data-comm-room-pane=members] 
     animation:none!important; transition:none!important;
   }
 }
+
+/* Narrow communications panels (also shown on desktop) are bounded by the
+   actual sheet width. Don't let a draft, name, or owner action force its
+   controls or identification beyond that boundary. */
+html[data-focus-comms] #v-chats.view[data-comm-panel=true] .mconv .mlog {
+  min-height:0;
+}
+html[data-focus-comms] .view[data-comm-panel=true] :is(.mconv,.roomchat,.mbar,.mcomp,.mlog) {
+  min-width:0;max-width:100%;
+}
+html[data-focus-comms] .view[data-comm-panel=true] .roomchat>.mconv {
+  width:100%;flex:1 1 0;min-width:0;max-width:100%;
+}
+html[data-focus-comms] .view[data-comm-panel=true] .mbar {
+  display:flex;align-items:flex-end;width:100%;gap:4px;
+}
+html[data-focus-comms] .view[data-comm-panel=true] .mbar :is(.ic,.msend) {
+  flex:none;width:44px;height:44px;min-width:44px;min-height:44px;
+}
+html[data-focus-comms] .view[data-comm-panel=true] .minp {
+  min-width:0;min-height:44px;max-width:100%;flex:1 1 0;overflow-y:auto;
+}
+html[data-focus-comms] .view[data-comm-panel=true] :is(.mbanner span,.mname,.mtext,.mctx-t b) {
+  min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+html[data-focus-comms] .view[data-comm-panel=true] .mtext {white-space:pre-wrap}
+html[data-focus-comms] .view[data-comm-panel=true] .munread {margin-inline:0;max-width:100%;overflow-wrap:anywhere;text-align:center}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-members {
+  flex-direction:column;align-items:stretch;min-width:0;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-mchip {
+  display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:6px 9px;
+  max-width:100%;min-width:0;height:auto;padding:8px 10px;border-radius:12px;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-mchip i {
+  min-width:0;max-width:none;white-space:normal;overflow-wrap:anywhere;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-mchip .role {
+  white-space:nowrap;justify-self:end;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-mchip .tools {
+  grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap;margin:0;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-mchip .tools button {
+  width:44px;height:44px;min-width:44px;min-height:44px;
+}
+/* Read the song/artist or request author FIRST; actions use the separate row.
+   The original delegated buttons/ordering remain exactly the same. */
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-row {
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;
+  min-width:0;max-width:100%;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-row:has(.n) {
+  grid-template-columns:20px auto minmax(0,1fr);
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-row .meta,
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-row .meta :is(b,span) {
+  min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.28;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-row :is(.acts,.rmx-tag) {
+  grid-column:1/-1;justify-self:end;min-width:0;max-width:100%;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] .rmx-row .acts {
+  display:flex;justify-content:flex-end;flex-wrap:wrap;opacity:1;
+}
+html[data-focus-comms] #v-rooms.view[data-comm-panel=true] :is(.rmx-row .acts,.rmx-mchip .tools) button:focus-visible {
+  outline:2px solid currentColor;outline-offset:-2px;
+}

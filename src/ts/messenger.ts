@@ -134,6 +134,7 @@ export interface MwConv {
   /** Consent is local only to this open conversation; never persist it. */
   allowPlain?: boolean;
   newBelow: number;
+  roomScroll?: {top:number;atEnd:boolean};
 }
 /** The messenger's state. */
 export interface MwMessenger {
@@ -690,28 +691,28 @@ function msComposerHtml(){
  return `<div class="mcomp">
   <div class="mctx" hidden><span class="material-symbols-rounded mctx-ic">reply</span>
    <span class="mctx-t"><b></b><span></span></span>
-   <button class="ic" data-mc="x" title="${t("ms.cancel")}"><span class="material-symbols-rounded">close</span></button></div>
+   <button class="ic" data-mc="x" aria-label="${esc(t("ms.cancel"))}" title="${esc(t("ms.cancel"))}"><span class="material-symbols-rounded">close</span></button></div>
   <div class="mbar">
-   <button class="ic" data-mc="att" title="${t("ms.attach")}"><span class="material-symbols-rounded">add_photo_alternate</span></button>
-   <button class="ic" data-mc="np" title="${t("ms.np")}"><span class="material-symbols-rounded">music_note</span></button>
-   <textarea class="minp" rows="1" maxlength="2000" placeholder="${t("ms.ph")}" autocomplete="off"></textarea>
-   <button class="msend" data-mc="send" title="${t("ms.send")}" disabled><span class="material-symbols-rounded">send</span></button>
+   <button class="ic" data-mc="att" aria-label="${esc(t("ms.attach"))}" title="${esc(t("ms.attach"))}"><span class="material-symbols-rounded">add_photo_alternate</span></button>
+   <button class="ic" data-mc="np" aria-label="${esc(t("ms.np"))}" title="${esc(t("ms.np"))}"><span class="material-symbols-rounded">music_note</span></button>
+   <textarea class="minp" rows="1" maxlength="2000" aria-label="${esc(t("ms.ph"))}" placeholder="${esc(t("ms.ph"))}" autocomplete="off"></textarea>
+   <button class="msend" data-mc="send" aria-label="${esc(t("ms.send"))}" title="${esc(t("ms.send"))}" disabled><span class="material-symbols-rounded">send</span></button>
    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
   </div></div>`}
 function msConvHtml(c:MwConv){
  const p=MS.peers.get(c.peer!)||{id:c.peer!};
  return `<div class="mconv" data-kind="dm">
   <header class="mhead">
-   <button class="ic mback" data-mact="back" title="${t("ms.back")}"><span class="material-symbols-rounded">arrow_back</span></button>
+   <button class="ic mback" data-mact="back" aria-label="${esc(t("ms.back"))}" title="${esc(t("ms.back"))}"><span class="material-symbols-rounded">arrow_back</span></button>
    <span class="mwho" data-person="${esc(c.peer)}">
     <span class="mwho-av">${avat(p,40,presStatus(c.peer)||"offline")}</span>
     <span class="mwho-t"><b>${esc(msName(p))}</b><span class="mstat"></span></span></span>
    <span class="grow"></span>
    <span class="me2e" hidden><span class="material-symbols-rounded">lock</span></span>
-   <button class="ic" data-mact="listen" title="${t("ms.listen")}" hidden><span class="material-symbols-rounded">headphones</span></button>
-   <button class="ic" data-mact="invite" title="${t("ms.room")}"><span class="material-symbols-rounded">podcasts</span></button>
-   <button class="ic" data-mact="mute" title="${t(window.MWChat?.muted(c.peer)?"cs.unmute":"cs.mute")}"><span class="material-symbols-rounded">${window.MWChat?.muted(c.peer)?"notifications_off":"notifications"}</span></button>
-   <button class="ic" data-mact="profile" title="${t("ms.profile")}"><span class="material-symbols-rounded">person</span></button>
+   <button class="ic" data-mact="listen" aria-label="${esc(t("ms.listen"))}" title="${esc(t("ms.listen"))}" hidden><span class="material-symbols-rounded">headphones</span></button>
+   <button class="ic" data-mact="invite" aria-label="${esc(t("ms.room"))}" title="${esc(t("ms.room"))}"><span class="material-symbols-rounded">podcasts</span></button>
+   <button class="ic" data-mact="mute" aria-label="${esc(t(window.MWChat?.muted(c.peer)?"cs.unmute":"cs.mute"))}" title="${esc(t(window.MWChat?.muted(c.peer)?"cs.unmute":"cs.mute"))}"><span class="material-symbols-rounded">${window.MWChat?.muted(c.peer)?"notifications_off":"notifications"}</span></button>
+   <button class="ic" data-mact="profile" aria-label="${esc(t("ms.profile"))}" title="${esc(t("ms.profile"))}"><span class="material-symbols-rounded">person</span></button>
   </header>
   <div class="mbanner" hidden></div>
   <div class="mlog"><div class="mlog-in"></div></div>
@@ -756,7 +757,8 @@ function msBanner(c:MwConv){
  else if(c.sealed===false)msg=c.kind==="room"?t("ms.e2e.room.off"):t("ms.e2e.off").replace("{name}",msName(MS.peers.get(c.peer!)));
  else if(c.sealed===true)on=true;
  if(ban){ban.hidden=!msg;ban.innerHTML=msg?`<span class="material-symbols-rounded">lock_open</span><span>${esc(msg)}</span>`:""}
- if(lock){lock.hidden=!on;lock.title=c.kind==="room"?t("ms.e2e.room.on"):t("ms.e2e.on")}}
+ if(lock){lock.hidden=!on;lock.title=c.kind==="room"?t("ms.e2e.room.on"):t("ms.e2e.on")}
+ const inp=root.querySelector<HTMLTextAreaElement>(".minp");if(inp)msGrow(inp)}
 function msPaintHead(c:MwConv){
  if(c.kind!=="dm")return;
  const h=c.root?.querySelector(".mhead");if(!h)return;
@@ -909,7 +911,7 @@ function msBubble(c:MwConv,r:MsRow,p:MsPayload,{cont,last,mine}:{cont:boolean;la
  const ava=room&&!mine?`<span class="mava">${last?avat(who||{id:r.sender},30):""}</span>`:"";
  const plain=!p.sealed&&!r._pending&&!room&&c.sealed===true?`<span class="material-symbols-rounded mplain" title="${t("ms.plain")}">lock_open</span>`:"";
  const meta=`<span class="mmeta">${plain}${r.edited_at?`<i>${t("ms.edited")}</i>`:""}<time datetime="${esc(r.sent_at)}" title="${esc(new Date(r.sent_at).toLocaleString(msLoc()))}">${esc(msClock(r.sent_at))}</time>${mine&&!room?msTickHtml(r,read):(mine&&(r._pending||r._failed)?msTickHtml(r,false):"")}</span>`;
- return `<div class="${cls}" data-key="m${esc(r.id)}" data-mid="${esc(r.id)}">${ava}<div class="mb">${name}${r.reply_to?msQuote(c,r.reply_to):""}${msContent(r,p)}${meta}${!r._pending&&!r._failed?`<span class="mtools"><button class="ic mrep" data-mrep title="${t("ms.reply")}"><span class="material-symbols-rounded">reply</span></button><button class="ic mmore" data-mmore title="${t("ms.more")}"><span class="material-symbols-rounded">more_horiz</span></button></span>`:""}</div>${r._failed?`<button class="ic mretry" data-mretry="${esc(r.id)}" title="${t("ms.retry")}"><span class="material-symbols-rounded">refresh</span></button>`:""}</div>`}
+ return `<div class="${cls}" data-key="m${esc(r.id)}" data-mid="${esc(r.id)}">${ava}<div class="mb">${name}${r.reply_to?msQuote(c,r.reply_to):""}${msContent(r,p)}${meta}${!r._pending&&!r._failed?`<span class="mtools"><button class="ic mrep" data-mrep aria-label="${esc(t("ms.reply"))}" title="${esc(t("ms.reply"))}"><span class="material-symbols-rounded">reply</span></button><button class="ic mmore" data-mmore aria-haspopup="menu" aria-label="${esc(t("ms.more"))}" title="${esc(t("ms.more"))}"><span class="material-symbols-rounded">more_horiz</span></button></span>`:""}</div>${r._failed?`<button class="ic mretry" data-mretry="${esc(r.id)}" title="${t("ms.retry")}"><span class="material-symbols-rounded">refresh</span></button>`:""}</div>`}
 function msContent(r:MsRow,p:MsPayload){
  if(p.type==="locked")return `<div class="mtext mlock"><span class="material-symbols-rounded">lock</span>${t("ms.locked")}</div>`;
  if(p.type==="broken")return `<div class="mtext mlock"><span class="material-symbols-rounded">gpp_bad</span>${t("ms.broken")}</div>`;
@@ -959,8 +961,20 @@ function msPaintLog(c:MwConv,{stick=false,anim=true}:{stick?:boolean;anim?:boole
  const added=msSync(log.firstElementChild!,msItems(c),anim&&!stick);
  if(added)icons();
  window.MWChat?.hydrate(log);
- if(stick||near){log.scrollTop=log.scrollHeight;c.newBelow=0}
+ if(log.clientHeight&&(stick||near)){log.scrollTop=log.scrollHeight;c.newBelow=0}
+ if(c.kind==="room")msRememberRoomScroll(c,log);
  msDown(c)}
+function msRememberRoomScroll(c:MwConv,log:Element){
+ if(log.clientHeight)c.roomScroll={top:log.scrollTop,atEnd:log.scrollHeight-log.scrollTop-log.clientHeight<32};
+}
+window.addEventListener("mw:room-chat-visible",()=>{
+ const c=MS.room,log=c?.root?.querySelector(".mlog");if(!c||!log?.clientHeight)return;
+ // A room chat initially rendered under another tab had zero height. Start
+ // at the latest message once; subsequent visits restore the reader's place.
+ log.scrollTop=!c.roomScroll||c.roomScroll.atEnd?log.scrollHeight:c.roomScroll.top;
+ msRememberRoomScroll(c,log);msDown(c);
+ const inp=c.root?.querySelector<HTMLTextAreaElement>(".minp");if(inp)msGrow(inp);
+});
 function msDown(c:MwConv){
  const b=c.root?.querySelector<HTMLElement>(".mdown"),log=c.root?.querySelector(".mlog");if(!b||!log)return;
  const up=log.scrollHeight-log.scrollTop-log.clientHeight>320;
@@ -975,12 +989,31 @@ async function msGoto(c:MwConv,id:string|number):Promise<void|MwToastHandle|null
  n.classList.remove("flash");void n.offsetWidth;n.classList.add("flash")}
 
 /* ── composer & actions ── */
-function msGrow(inp:HTMLTextAreaElement){inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,148)+"px"}
+function msGrow(inp:HTMLTextAreaElement){
+ const conv=inp.closest<HTMLElement>(".mconv"),bar=inp.closest<HTMLElement>(".mbar"),comp=inp.closest<HTMLElement>(".mcomp");
+ let cap=148;
+ // Fit to the actual conversation, not viewport height. Reserve a small
+ // readable log even with a long wrapping draft, warning banner or reply.
+ if(conv&&bar&&comp&&conv.clientHeight>0){
+  const header=conv.querySelector<HTMLElement>(".mhead")?.offsetHeight||0,banner=conv.querySelector<HTMLElement>(".mbanner")?.offsetHeight||0;
+  const chrome=Math.max(0,comp.offsetHeight-bar.offsetHeight);
+  cap=Math.max(44,Math.min(148,Math.floor(conv.clientHeight-header-banner-chrome-64)));
+ }
+ inp.style.height="auto";inp.style.height=Math.max(44,Math.min(inp.scrollHeight,cap))+"px";
+}
+function msGrowCurrent(){
+ for(const c of [MS.conv,MS.room]){
+  const inp=c?.root?.querySelector<HTMLTextAreaElement>(".minp");
+  if(inp?.isConnected&&inp.getClientRects().length)msGrow(inp);
+ }
+}
+window.addEventListener("resize",msGrowCurrent,{passive:true});
+window.visualViewport?.addEventListener("resize",msGrowCurrent,{passive:true});
 function msCtx(c:MwConv,mode:string|null,row?:MsRow){
  const box=c.root?.querySelector<HTMLElement>(".mctx");if(!box)return;
  c.reply=null;c.edit=null;
  const inp=c.root!.querySelector<HTMLTextAreaElement>(".minp")!;
- if(!mode){box.hidden=true;msSendState(c);return}
+ if(!mode){box.hidden=true;msGrow(inp);msSendState(c);return}
  const p=c.pay.get(row!.id)||msLegacy(row!);
  if(mode==="reply"){
   c.reply={id:row!.id as number};
@@ -993,7 +1026,7 @@ function msCtx(c:MwConv,mode:string|null,row?:MsRow){
   inp.value=p.text||"";msGrow(inp)}
  box.querySelector(".mctx-t span")!.textContent=msPreview(p).slice(0,160);
  box.style.setProperty("--hue",msHue(row!.sender) as unknown as string);
- box.hidden=false;
+ box.hidden=false;msGrow(inp);
  inp.focus();
  msSendState(c)}
 function msSendState(c:MwConv){
@@ -1208,7 +1241,7 @@ function msWire(c:MwConv){
   if(act==="invite")return msInvite(c);
   if(act==="mute"&&window.MWChat){
    const on=MWChat!.toggleMute(c.peer),b=el.closest<HTMLElement>("[data-mact]")!;
-   b.title=t(on?"cs.unmute":"cs.mute");b.querySelector(".material-symbols-rounded")!.textContent=on?"notifications_off":"notifications";return}
+   b.title=t(on?"cs.unmute":"cs.mute");b.setAttribute("aria-label",b.title);b.querySelector(".material-symbols-rounded")!.textContent=on?"notifications_off":"notifications";return}
   const mc=el.closest<HTMLElement>("[data-mc]")?.dataset.mc;
   if(mc==="x"){if(c.edit){inp.value="";msGrow(inp)}return msCtx(c,null)}
   if(mc==="att")return file.click();
@@ -1242,6 +1275,8 @@ function msWire(c:MwConv){
   if((e.target as Element).closest("a,button,.mtext"))return;
   const r=msRowOf(c,e.target as Element);if(r&&!r._pending&&!r._failed)msCtx(c,"reply",r)});
  log.addEventListener("scroll",()=>{
+  if(!log.clientHeight)return;
+  if(c.kind==="room")msRememberRoomScroll(c,log);
   msMenuClose();msDown(c);
   if(log.scrollTop<140&&c.more&&!c.loading)msLoadOlder(c,false)},{passive:true});
  inp.addEventListener("input",()=>{if(!c.edit&&inbox.valid(msMe(),generation))inbox.set(owner,key,inp.value);msGrow(inp);msSendState(c)});
