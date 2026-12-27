@@ -42,7 +42,7 @@ const STRINGS: Record<"ru" | "en", Record<string, string>> = {
   ru: {
     "sr.trend": "В тренде", "sr.reg.ru": "Россия", "sr.reg.us": "США", "sr.reg.world": "Весь мир",
     "sr.recent": "Вы искали", "sr.clear": "Очистить", "sr.rm": "Убрать из истории",
-    "sr.load": "Загружаем чарты…", "sr.err": "Чарты не загрузились", "sr.retry": "Обновить",
+    "sr.empty": "Чарты пока недоступны. Можно искать музыку в собственной медиатеке.", "sr.load": "Загружаем чарты…", "sr.err": "Чарты не загрузились", "sr.retry": "Обновить",
     "sr.all": "Показать все · {n}", "sr.less": "Свернуть", "sr.play": "Слушать",
     "sr.artists": "Артисты", "sr.playlists": "Плейлисты", "sr.albums": "Альбомы", "sr.tracks": "Треки",
     "sr.mine": "В вашей медиатеке", "sr.pl": "Ваш плейлист · {n}", "sr.art": "Медиатека · {n}",
@@ -54,7 +54,7 @@ const STRINGS: Record<"ru" | "en", Record<string, string>> = {
   en: {
     "sr.trend": "Trending", "sr.reg.ru": "Russia", "sr.reg.us": "USA", "sr.reg.world": "Worldwide",
     "sr.recent": "Recent searches", "sr.clear": "Clear", "sr.rm": "Remove from history",
-    "sr.load": "Loading the charts…", "sr.err": "The charts didn't load", "sr.retry": "Refresh",
+    "sr.empty": "Charts are unavailable right now. You can still search your library.", "sr.load": "Loading the charts…", "sr.err": "The charts didn't load", "sr.retry": "Refresh",
     "sr.all": "Show all · {n}", "sr.less": "Show less", "sr.play": "Play",
     "sr.artists": "Artists", "sr.playlists": "Playlists", "sr.albums": "Albums", "sr.tracks": "Tracks",
     "sr.mine": "In your library", "sr.pl": "Your playlist · {n}", "sr.art": "Library · {n}",
@@ -127,7 +127,7 @@ function trendBody(c: Trend, r: string): string {
   }
   const shelves = window.MWDISC?.shelvesHTML;
   const rest = sh.length && shelves ? shelves(sh) : "";
-  return top + rest;
+  return top + rest || stateHTML("info", t("sr.empty"));
 }
 
 /* Chart playlists are music videos and often come without a length: a blank

@@ -468,6 +468,7 @@ function paintHero(){
  paintFocusWave();
  const tr=S.current!,has=!!tr&&tr.mode!=="empty",live=has&&waveLive();
  const state=has?(live?"wave":"track"):"idle",cfg=ownWave.settings(),source=ownWave.modeAvailable()?"local":"";
+ const localAdd=$("hero-local-empty");if(localAdd)localAdd.hidden=has||TRACKS.some(x=>x?.s==="local"&&x.mode!=="empty");
  hero.dataset.state=state;hero.dataset.playing=String(!!S.playing);
  const h=$("hero-t"),p=$("hero-s"),k=$("wavehint"),nx=$("hero-next");
  const key=`${state}|${has?trackKey(tr):""}|${LANG}|${source}|${cfg.mode}`;

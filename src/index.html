@@ -99,11 +99,11 @@
 <!-- Splash: the mark, the name, and a hairline that only appears on a slow
      start. Same backdrop as the app, so leaving it is a dissolve, not a cut. -->
 <div class="splash" id="splash" role="status" aria-label="Meowave"><div class="splash-core" aria-hidden="true"><div class="splash-mark"><i class="splash-ring"></i></div><span class="splash-word">Meowave</span><div class="splash-bar"><i></i></div></div></div>
-<div class="ob" id="ob" data-step="0">
+<div class="ob" id="ob" data-step="0" role="dialog" aria-modal="true" aria-labelledby="ob-title-0">
   <div class="ob-shell pane">
     <div class="ob-top">
       <span class="ob-brand"><img src="./icons/app/classic.png" width="20" height="20" alt=""><span>Meowave</span></span>
-      <div class="ob-prog" id="obprog" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ob-prog" id="obprog" role="progressbar" aria-label="Setup progress" data-i18n-aria="ob.progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i></i><i></i><i></i><i></i><i></i></div>
       <span class="ob-count" id="obcount"></span>
     </div>
     <div class="obc" id="obc">
@@ -113,34 +113,34 @@
           <span class="ob-core"><img src="./icons/app/classic.png" alt=""></span>
         </div>
         <span class="ob-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-        <h1 data-i18n="ob.hi.t">Добро пожаловать в Meowave</h1>
-        <p class="lead" data-i18n="ob.hi.s">YouTube Music, Яндекс Музыка, SoundCloud, Spotify, Apple Music и ваши файлы — в одном плеере.</p>
+        <h1 id="ob-title-0" tabindex="-1" data-i18n="ob.hi.t">Добро пожаловать в Meowave</h1>
+        <p class="lead" data-i18n="ob.hi.s">Ваши аудиофайлы, медиатека и доступные источники поиска в одном плеере.</p>
         <div class="ob-lang" id="oblang" data-i18n-aria="set.lang" role="radiogroup" aria-label="Language"></div>
       </section>
       <section class="obstep" data-step="1">
-        <h1 data-i18n="ob.look.t">Внешний вид</h1>
+        <h1 id="ob-title-1" tabindex="-1" data-i18n="ob.look.t">Внешний вид</h1>
         <p class="lead" data-i18n="ob.look.s">Чёрно-белая основа и мягкий акцент. Всё меняется потом в настройках.</p>
-        <div class="ob-themes" id="obtheme" role="radiogroup"></div>
+        <div class="ob-themes" id="obtheme" role="radiogroup" data-i18n-aria="ob.theme.t" aria-label="Theme"></div>
         <div class="ob-acc">
           <div class="ob-acc-h"><b data-i18n="set.accent">Акцентный цвет</b><small data-i18n="set.accent.s">По умолчанию без цвета</small></div>
           <div class="swatches palette-strip" id="obaccent"></div>
         </div>
       </section>
       <section class="obstep" data-step="2">
-        <h1 data-i18n="ob.svc.t">Откуда слушать</h1>
-        <p class="lead" data-i18n="ob.svc.s">Включите площадки для поиска. Большинству вход не нужен — войдите, чтобы перенести свою библиотеку.</p>
+        <h1 id="ob-title-2" tabindex="-1" data-i18n="ob.svc.t">Откуда слушать</h1>
+        <p class="lead" data-i18n="ob.svc.s">Локальные файлы доступны без входа. Здесь можно включить доступные источники поиска.</p>
         <div class="ob-svcs" id="obsvc"></div>
-        <p class="ob-note"><span class="material-symbols-rounded" aria-hidden="true">lock</span><span data-i18n="ob.svc.note">Токены и сессии хранятся в системном keychain, не в файлах.</span></p>
+        <p class="ob-note"><span class="material-symbols-rounded" aria-hidden="true">lock</span><span data-i18n="ob.svc.note">Переключатель не подключает аккаунт и не включает радио. Подключение аккаунта не гарантирует воспроизведение.</span></p>
       </section>
       <section class="obstep" data-step="3">
-        <h1 data-i18n="ob.acc.t">Аккаунт Meowave</h1>
+        <h1 id="ob-title-3" tabindex="-1" data-i18n="ob.acc.t">Аккаунт Meowave</h1>
         <p class="lead" data-i18n="ob.acc.s">Друзья, чаты, комнаты и синхронизация между устройствами. Можно и позже — в профиле.</p>
         <div id="obauth"></div>
       </section>
       <section class="obstep" data-step="4">
         <div class="ob-done" aria-hidden="true"><svg viewBox="0 0 80 80" width="84" height="84"><circle class="ob-done-c" cx="40" cy="40" r="36"/><path class="ob-done-p" d="M25 41.5l10 10 20.5-22"/></svg></div>
-        <h1 data-i18n="ob.done.t">Готово</h1>
-        <p class="lead" data-i18n="ob.done.s">Поиск — сверху, волна — на главной. Настройки, сервисы и аккаунты — в любой момент слева.</p>
+        <h1 id="ob-title-4" tabindex="-1" data-i18n="ob.done.t">Готово</h1>
+        <p class="lead" data-i18n="ob.done.s">Поиск — сверху, волна — на главной. Сервисы и аккаунты можно изменить в настройках в любой момент.</p>
         <div class="ob-sum" id="obsum"></div>
       </section>
     </div>
@@ -159,7 +159,7 @@
 <div class="dropzone" id="dropzone" hidden><div class="dz-card"><span class="material-symbols-rounded">place_item</span><b data-i18n="drop.t">Отпустите, чтобы включить</b><small data-i18n="drop.s">Ссылка на трек, альбом или плейлист: YouTube Music, Spotify, Яндекс Музыка, SoundCloud, Deezer</small></div></div>
 
 <!-- app -->
-<div class="app" id="app" aria-hidden="true">
+<div class="app" id="app" aria-hidden="true" inert>
 
   <nav class="rail pane" id="rail" data-stage="main">
     <span class="mark" title="Meowave"><img src="./icons/icon.png" width="28" height="28" alt="Meowave" class="rail-logo"></span>
@@ -242,6 +242,7 @@
             <button class="m3b m3b-tonal wv-tune" id="wv-tune" aria-expanded="false" aria-haspopup="dialog" aria-controls="wvs" data-i18n-title="wv.sheet" title="Регулировка волны"><span class="material-symbols-rounded" style="font-size:20px">tune</span><span data-i18n="wv.tune">Регулировка</span></button>
             <button class="m3i m3i-tonal" id="hero-skip" data-i18n-aria="np.next" hidden data-i18n-title="np.next" title="Следующий" aria-label="next"><span class="material-symbols-rounded" style="font-size:22px">skip_next</span></button>
           </div>
+          <button type="button" class="btn hero-local-empty" id="hero-local-empty" hidden><span class="material-symbols-rounded" aria-hidden="true">add</span><span data-i18n="loc.add">Добавить файлы</span></button>
             </div>
           </div>
           <section class="focus-collections" id="focus-collections" aria-labelledby="focus-collections-title">

@@ -37,10 +37,11 @@ function bootFinish(){
     a soft push, not the old shockwave. With onboarding still ahead, its card
     takes the stage instead and adds .ready itself when done. */
  sp?.classList.add("done");
- if(obDone)document.getElementById("app")?.classList.add("ready");
+ if(obDone){const app=document.getElementById("app");if(app){app.inert=false;app.classList.add("ready")}}
  if(!BOOT.reduce)shock(.5);else F.mode=S.playing?"flow":"cloud";
  if(sp){sp.hidden=true;setTimeout(()=>{sp.style.display="none"},BOOT.reduce?80:900)}
  document.documentElement.classList.remove("booting");
+ if(!obDone)obFocusHeading();
 }
 /* i18n */
 const I18N={
@@ -64,11 +65,11 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "set.lite":"Экономный режим","set.lite.s":"Для слабых ПК: меньше частиц, без блюра и дымки",
 "th.dark":"Тёмная","th.light":"Светлая","th.sys":"Системная","off":"Выкл","s.slow":"Медленно","s.mid":"Средне","s.fast":"Быстро","s.light":"Лёгкий","s.strong":"Сильно",
 "d.low":"Меньше","d.mid":"Средне","d.high":"Много",
-"ob.hi.t":"Добро пожаловать в Meowave","ob.hi.s":"Ваши аудиофайлы, медиатека и доступные источники поиска в одном плеере.","ob.look.t":"Внешний вид","ob.look.s":"Чёрно-белая основа и мягкий акцент. Всё меняется потом в настройках.","ob.svc.t":"Откуда слушать","ob.svc.s":"Выберите источники поиска. Переключатель не подключает аккаунт и не включает радио.","ob.svc.note":"Ваши файлы доступны без входа. Подключение аккаунта не гарантирует воспроизведение.","ob.svc.meta":"Поиск метаданных · без аккаунта","ob.svc.sp":"Импорт медиатеки · нужен вход","ob.svc.unavailable":"Аккаунт не подключён","ob.svc.pick":"Источник поиска: {s}","ob.svc.free":"Без входа","ob.svc.need":"Нужен вход","ob.svc.ok":"Подключено","ob.svc.lib":"Войти, чтобы перенести лайки и плейлисты","ob.acc.t":"Аккаунт Meowave","ob.acc.s":"Друзья, чаты, комнаты и синхронизация между устройствами. Можно и позже — в профиле.","ob.acc.as":"Вы вошли как {u}","ob.acc.as.s":"Избранное и история будут синхронизироваться","ob.acc.na":"Облачный аккаунт в этой сборке не настроен — всё остальное работает без него.","ob.step":"Шаг {n} из {m}","ob.start":"Начать","ob.skip":"Позже","ob.sum.svc":"Источников поиска: {n}","ob.sum.none":"Поиск по сервисам выключен","ob.sum.guest":"Без аккаунта","au.p1":"Синхронизация","au.p1.s":"Избранное и плейлисты на всех устройствах. История остаётся здесь.","au.p2":"Друзья и чаты","au.p2.s":"Кто что слушает, личные и групповые чаты","au.p3":"Комнаты","au.p3.s":"Слушайте вместе — одна очередь на всех","au.p4":"Профиль и значки","au.p4.s":"Часы прослушивания, рейтинг и достижения","au.in.t":"Вход в Meowave","au.in.s":"С возвращением — войдите, чтобы продолжить","au.up.t":"Новый аккаунт","au.up.s":"Пара полей — и профиль готов","au.tab.up":"Регистрация","au.user":"Имя пользователя","au.email":"Почта","au.pass":"Пароль","au.show":"Показать пароль","au.hide":"Скрыть пароль","au.forgot":"Забыли пароль?","au.magic":"Войти по ссылке","au.go.up":"Создать аккаунт","au.guest":"Без аккаунта","au.reset.sent":"Письмо для сброса пароля отправлено","au.confirm":"Почти готово — подтвердите почту по ссылке из письма","au.back":"С возвращением!","au.e.cred":"Неверная почта или пароль","au.e.exists":"Такой аккаунт уже есть — войдите","au.e.confirm":"Почта не подтверждена — откройте письмо","au.e.short":"Пароль — минимум 6 символов","au.e.rate":"Слишком часто — попробуйте через минуту","au.e.net":"Нет связи с сервером — проверьте интернет","au.e.email":"Проверьте адрес почты","ob.lang.t":"Язык интерфейса","ob.lang.s":"Меняется в любой момент в настройках.","ob.step2":"Шаг 2 из 3",
+"ob.hi.t":"Добро пожаловать в Meowave","ob.hi.s":"Ваши аудиофайлы, медиатека и доступные источники поиска в одном плеере.","ob.look.t":"Внешний вид","ob.look.s":"Чёрно-белая основа и мягкий акцент. Всё меняется потом в настройках.","ob.svc.t":"Откуда слушать","ob.svc.s":"Локальные файлы доступны без входа. Здесь можно включить доступные источники поиска.","ob.svc.note":"Переключатель не подключает аккаунт и не включает радио. Вход не гарантирует воспроизведение.","ob.svc.meta":"Поиск метаданных · без аккаунта","ob.svc.sp":"Импорт медиатеки · нужен вход","ob.svc.unavailable":"Аккаунт не подключён","ob.svc.pick":"Источник поиска: {s}","ob.svc.free":"Без входа","ob.svc.need":"Нужен вход","ob.svc.ok":"Подключено","ob.svc.lib":"Войти, чтобы перенести лайки и плейлисты","ob.acc.t":"Аккаунт Meowave","ob.acc.s":"Друзья, чаты, комнаты и синхронизация между устройствами. Можно и позже — в профиле.","ob.acc.as":"Вы вошли как {u}","ob.acc.as.s":"Избранное и плейлисты будут синхронизироваться","ob.acc.na":"Облачный аккаунт недоступен. Локальной медиатекой можно пользоваться без входа.","ob.step":"Шаг {n} из {m}","ob.start":"Начать","ob.skip":"Позже","ob.progress":"Настройка приложения","ob.local.next":"Продолжить с файлами","ob.guest.next":"Продолжить без аккаунта","ob.sum.svc":"Источников поиска: {n}","ob.sum.none":"Поиск по сервисам выключен","ob.sum.guest":"Без аккаунта","au.p1":"Синхронизация","au.p1.s":"Избранное и плейлисты на всех устройствах. История остаётся здесь.","au.p2":"Друзья и чаты","au.p2.s":"Кто что слушает, личные и групповые чаты","au.p3":"Комнаты","au.p3.s":"Слушайте вместе — одна очередь на всех","au.p4":"Профиль и значки","au.p4.s":"Часы прослушивания, рейтинг и достижения","au.in.t":"Вход в Meowave","au.in.s":"С возвращением — войдите, чтобы продолжить","au.up.t":"Новый аккаунт","au.up.s":"Пара полей — и профиль готов","au.tab.up":"Регистрация","au.user":"Имя пользователя","au.email":"Почта","au.pass":"Пароль","au.show":"Показать пароль","au.hide":"Скрыть пароль","au.forgot":"Забыли пароль?","au.magic":"Войти по ссылке","au.go.up":"Создать аккаунт","au.guest":"Без аккаунта","au.reset.sent":"Письмо для сброса пароля отправлено","au.confirm":"Почти готово — подтвердите почту по ссылке из письма","au.back":"С возвращением!","au.e.cred":"Неверная почта или пароль","au.e.exists":"Такой аккаунт уже есть — войдите","au.e.confirm":"Почта не подтверждена — откройте письмо","au.e.short":"Пароль — минимум 6 символов","au.e.rate":"Слишком часто — попробуйте через минуту","au.e.net":"Нет связи с сервером — проверьте интернет","au.e.email":"Проверьте адрес почты","ob.lang.t":"Язык интерфейса","ob.lang.s":"Меняется в любой момент в настройках.","ob.step2":"Шаг 2 из 3",
 "ob.theme.t":"Тема","ob.theme.s":"Чёрно-белая основа. Цветной акцент опционален.",
-"ob.done.t":"Всё готово","ob.done.s":"Поиск — сверху, волна — на главной. Настройки, сервисы и аккаунты — слева, в любой момент.",
+"ob.done.t":"Всё готово","ob.done.s":"Поиск — сверху, волна — на главной. Сервисы и аккаунты можно изменить в настройках в любой момент.",
 "ob.next":"Далее","ob.back":"Назад","ob.go":"Открыть",
-"s.idle.t":"Одна строка, четыре сервиса","s.idle.s":"Запросы уходят параллельно, у каждого результата виден источник.",
+"s.idle.t":"Найдите музыку","s.idle.s":"Поиск по медиатеке и доступным источникам. У каждого результата виден источник.",
 "s.none.t":"Ничего не нашлось","s.none.s":"Попробуйте имя артиста или часть названия.","s.ing":"опрашиваем","s.found":"найдено",
 "fav.none.t":"Избранное пусто","fav.none.s":"Отмечайте треки сердцем, метаданные останутся локально.",
 "rec.none.t":"Здесь пока пусто","rec.none.s":"Всё, что вы слушали, появится тут автоматически.",
@@ -109,7 +110,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "wave.ready":"В избранном {n} треков — волна подберёт похожее и запустится сразу.",
 "wave.need.toast":"Отметьте сердцем ещё {n} трека — по ним волна и подбирает музыку",
 "wave.empty":"Не удалось собрать подборку, попробуйте позже",
-"loc.svc":"Мои файлы","loc.svc.src":"с диска","np.none":"Нет трека","np.none.s":"Подключите сервис и выполните поиск","np.playing":"Слушает","np.paused":"Пауза",
+"loc.svc":"Мои файлы","loc.svc.src":"с диска","np.none":"Нет трека","np.none.s":"Добавьте файлы или найдите музыку","np.playing":"Слушает","np.paused":"Пауза",
 "lib.loc":"Мои файлы","lib.art":"Артисты",
 "loc.addfolder":"Добавить папку","loc.clear":"Очистить","loc.clear.ask":"Убрать все локальные треки из библиотеки? Файлы на диске не удаляются.","loc.cleared":"Локальные треки убраны","loc.removed":"Трек убран из библиотеки","loc.none.t":"Пока пусто","loc.none.s":"Добавьте файлы или папку — они читаются прямо с диска.",
 "art.none.t":"Артистов пока нет","art.none.s":"Послушайте что-нибудь или добавьте треки в избранное.","art.follow":"Отслеживать","art.unfollow":"Не отслеживать",
@@ -195,11 +196,11 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "set.lite":"Lite mode","set.lite.s":"For weak PCs: fewer particles, no blur or haze",
 "th.dark":"Dark","th.light":"Light","th.sys":"System","off":"Off","s.slow":"Slow","s.mid":"Medium","s.fast":"Fast","s.light":"Light","s.strong":"Strong",
 "d.low":"Fewer","d.mid":"Medium","d.high":"Many",
-"ob.hi.t":"Welcome to Meowave","ob.hi.s":"Your local audio, library, and available search sources in one player.","ob.look.t":"Look","ob.look.s":"A black-and-white base with a soft accent. Everything can be changed later in settings.","ob.svc.t":"Where to listen","ob.svc.s":"Choose search sources. A switch does not link an account or enable radio.","ob.svc.note":"Local files need no sign-in. Linking an account does not guarantee playback.","ob.svc.meta":"Metadata search · no linked account","ob.svc.sp":"Library import · sign-in required","ob.svc.unavailable":"Account not linked","ob.svc.pick":"Search source: {s}","ob.svc.free":"No account needed","ob.svc.need":"Needs sign-in","ob.svc.ok":"Connected","ob.svc.lib":"Sign in to bring likes and playlists over","ob.acc.t":"Meowave account","ob.acc.s":"Friends, chats, rooms and sync across devices. You can also do it later in the profile.","ob.acc.as":"Signed in as {u}","ob.acc.as.s":"Favourites and history will sync","ob.acc.na":"The cloud account is not configured in this build — everything else works without it.","ob.step":"Step {n} of {m}","ob.start":"Get started","ob.skip":"Later","ob.sum.svc":"Search sources: {n}","ob.sum.none":"Service search is off","ob.sum.guest":"No account","au.p1":"Sync","au.p1.s":"Favourites and playlists across devices. History stays on this device.","au.p2":"Friends and chats","au.p2.s":"Who listens to what, direct and group chats","au.p3":"Rooms","au.p3.s":"Listen together — one queue for everyone","au.p4":"Profile and badges","au.p4.s":"Hours listened, rankings and achievements","au.in.t":"Sign in to Meowave","au.in.s":"Welcome back — sign in to continue","au.up.t":"New account","au.up.s":"A couple of fields and your profile is ready","au.tab.up":"Register","au.user":"Username","au.email":"Email","au.pass":"Password","au.show":"Show password","au.hide":"Hide password","au.forgot":"Forgot password?","au.magic":"Email me a link","au.go.up":"Create account","au.guest":"No account","au.reset.sent":"A password reset email is on its way","au.confirm":"Almost there — confirm your email with the link we sent","au.back":"Welcome back!","au.e.cred":"Wrong email or password","au.e.exists":"That account already exists — sign in","au.e.confirm":"Email not confirmed — open the message we sent","au.e.short":"The password needs at least 6 characters","au.e.rate":"Too many attempts — try again in a minute","au.e.net":"Cannot reach the server — check the connection","au.e.email":"Check the email address","ob.lang.t":"Interface language","ob.lang.s":"Changeable any time in settings.","ob.step2":"Step 2 of 3",
+"ob.hi.t":"Welcome to Meowave","ob.hi.s":"Your local audio, library, and available search sources in one player.","ob.look.t":"Look","ob.look.s":"A black-and-white base with a soft accent. Everything can be changed later in settings.","ob.svc.t":"Where to listen","ob.svc.s":"You can use local files without signing in. Enable available search sources here if you like.","ob.svc.note":"A switch does not link an account or enable radio. Signing in does not guarantee playback.","ob.svc.meta":"Metadata search · no linked account","ob.svc.sp":"Library import · sign-in required","ob.svc.unavailable":"Account not linked","ob.svc.pick":"Search source: {s}","ob.svc.free":"No account needed","ob.svc.need":"Needs sign-in","ob.svc.ok":"Connected","ob.svc.lib":"Sign in to bring likes and playlists over","ob.acc.t":"Meowave account","ob.acc.s":"Friends, chats, rooms and sync across devices. You can also do it later in the profile.","ob.acc.as":"Signed in as {u}","ob.acc.as.s":"Favourites and playlists will sync","ob.acc.na":"The cloud account is unavailable. You can use your local library without signing in.","ob.step":"Step {n} of {m}","ob.start":"Get started","ob.skip":"Later","ob.progress":"Setup progress","ob.local.next":"Continue with files","ob.guest.next":"Continue without an account","ob.sum.svc":"Search sources: {n}","ob.sum.none":"Service search is off","ob.sum.guest":"No account","au.p1":"Sync","au.p1.s":"Favourites and playlists across devices. History stays on this device.","au.p2":"Friends and chats","au.p2.s":"Who listens to what, direct and group chats","au.p3":"Rooms","au.p3.s":"Listen together — one queue for everyone","au.p4":"Profile and badges","au.p4.s":"Hours listened, rankings and achievements","au.in.t":"Sign in to Meowave","au.in.s":"Welcome back — sign in to continue","au.up.t":"New account","au.up.s":"A couple of fields and your profile is ready","au.tab.up":"Register","au.user":"Username","au.email":"Email","au.pass":"Password","au.show":"Show password","au.hide":"Hide password","au.forgot":"Forgot password?","au.magic":"Email me a link","au.go.up":"Create account","au.guest":"No account","au.reset.sent":"A password reset email is on its way","au.confirm":"Almost there — confirm your email with the link we sent","au.back":"Welcome back!","au.e.cred":"Wrong email or password","au.e.exists":"That account already exists — sign in","au.e.confirm":"Email not confirmed — open the message we sent","au.e.short":"The password needs at least 6 characters","au.e.rate":"Too many attempts — try again in a minute","au.e.net":"Cannot reach the server — check the connection","au.e.email":"Check the email address","ob.lang.t":"Interface language","ob.lang.s":"Changeable any time in settings.","ob.step2":"Step 2 of 3",
 "ob.theme.t":"Theme","ob.theme.s":"Black and white base. Color accent optional.",
-"ob.done.t":"All set","ob.done.s":"Search is at the top, the wave on the home screen. Settings, services and accounts are on the left, any time.",
+"ob.done.t":"All set","ob.done.s":"Search is at the top and the wave is on the home screen. Change services and accounts in settings at any time.",
 "ob.next":"Next","ob.back":"Back","ob.go":"Open",
-"s.idle.t":"One field, four services","s.idle.s":"Queries fire in parallel, every result shows its source.",
+"s.idle.t":"Find music","s.idle.s":"Search your library and available sources. Every result shows its source.",
 "s.none.t":"Nothing found","s.none.s":"Try an artist name or part of a title.","s.ing":"querying","s.found":"found",
 "fav.none.t":"No favorites yet","fav.none.s":"Heart any track, metadata stays local.",
 "rec.none.t":"Nothing here yet","rec.none.s":"Everything you play shows up here automatically.",
@@ -240,7 +241,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "wave.ready":"{n} favorites — the wave will find similar music and start right away.",
 "wave.need.toast":"Heart {n} more track(s) — the wave builds its picks from them",
 "wave.empty":"Could not build a selection, try again later",
-"loc.svc":"My Files","loc.svc.src":"from disk","np.none":"No track","np.none.s":"Connect a service and search for music","np.playing":"Listening","np.paused":"Paused",
+"loc.svc":"My Files","loc.svc.src":"from disk","np.none":"No track","np.none.s":"Add files or search for music","np.playing":"Listening","np.paused":"Paused",
 "lib.loc":"My Files","lib.art":"Artists",
 "loc.addfolder":"Add folder","loc.clear":"Clear","loc.clear.ask":"Remove all local tracks from the library? Files on disk are kept.","loc.cleared":"Local tracks removed","loc.removed":"Track removed from the library","loc.none.t":"Nothing here yet","loc.none.s":"Add files or a folder — they are read straight off the disk.",
 "art.none.t":"No artists yet","art.none.s":"Play something or add tracks to favorites.","art.follow":"Follow","art.unfollow":"Unfollow",
@@ -5751,6 +5752,7 @@ srvDdBackdrop?.addEventListener("click",()=>toggleSrvDropdown(false));
 document.getElementById("libtabs").addEventListener("click",e=>{
  const b=e.target.closest("[data-tab]");if(!b)return;selectLibraryTab(b.dataset.tab,true)});
 document.getElementById("pulse-add-files").onclick=()=>{showLibTab("loc");pickLocal()};
+document.getElementById("hero-local-empty")?.addEventListener("click",()=>document.getElementById("pulse-add-files")?.click());
 document.getElementById("pulse-shuffle-files").onclick=()=>{
  const local=TRACKS.filter(x=>x.s==="local"&&x.mode!=="empty"&&!isDisliked(x));
  if(!local.length)return;
@@ -7302,7 +7304,7 @@ document.getElementById("sp-rad").oninput=e=>{S.sp.rad=e.target.value/100;docume
 document.getElementById("sp-elev").oninput=e=>{S.sp.elev=e.target.value/100;document.getElementById("sp-elev-v").textContent=e.target.value;save()};
 
 addEventListener("keydown",e=>{
-  if(e.defaultPrevented)return;
+  if(e.defaultPrevented||!BOOT.done||(!obDone&&obOpen()))return;
   const target=e.target instanceof Element?e.target:null;
   if(target?.closest("input,textarea,select,[contenteditable=true]")||target?.isContentEditable)return;
   /* An open dialog owns Escape: the modal's own handler closes it, and the
@@ -7358,17 +7360,29 @@ const OB_SVCS=["ytm","ym","sc","sp","dz","am"];
    run, the consts above are not there yet (a `var` is, as undefined). */
 var OB_READY=true;
 function obOpen(){if(!OB_READY)return false;const o=document.getElementById("ob");return !!o&&!o.hidden}
+function obFocusHeading(){
+ if(obDone||!BOOT.done||!obOpen())return;
+ document.getElementById("ob-title-"+OB.step)?.focus({preventScroll:true});
+}
+function obReplace(box,html){
+ // A language/theme/provider repaint must not dump keyboard focus into BODY.
+ const a=document.activeElement,keys=["data-v","data-obsw","data-obin"];
+ const attr=box.contains(a)?keys.find(k=>a?.hasAttribute(k)):null;
+ const value=attr?a.getAttribute(attr):null;
+ box.innerHTML=html;
+ if(attr){const next=[...box.querySelectorAll("["+attr+"]")].find(e=>e.getAttribute(attr)===value);next?.focus({preventScroll:true})}
+}
 function obLang(){
  const box=document.getElementById("oblang");if(!box)return;
- box.innerHTML=[["ru","Русский",t("ui.languageRu")],["en","English",t("ui.languageEn")]].map(([v,n,d],i)=>
-  `<button class="ob-pick" role="radio" aria-checked="${LANG===v}" data-v="${v}" style="--i:${i+4}"><b lang="${v}">${n}</b><small>${d}</small>${msym("check_circle",20)}</button>`).join("")}
+ obReplace(box,[["ru","Русский",t("ui.languageRu")],["en","English",t("ui.languageEn")]].map(([v,n,d],i)=>
+  `<button class="ob-pick" role="radio" aria-checked="${LANG===v}" tabindex="${LANG===v?0:-1}" data-v="${v}" style="--i:${i+4}"><b lang="${v}">${n}</b><small>${d}</small>${msym("check_circle",20)}</button>`).join(""))}
 function obThemes(){
  const box=document.getElementById("obtheme");if(!box)return;
- box.innerHTML=[["dark",t("th.dark")],["light",t("th.light")],["system",t("th.sys")]]
-  .map(([v,n],i)=>`<button class="ob-th" role="radio" aria-checked="${S.theme===v}" data-v="${v}" style="--i:${i+2}"><span class="ob-th-pv is-${v}" aria-hidden="true"><i></i><i></i><i></i></span><span class="ob-th-l"><b>${esc(n)}</b>${msym("check_circle",18)}</span></button>`).join("")}
+ obReplace(box,[["dark",t("th.dark")],["light",t("th.light")],["system",t("th.sys")]]
+  .map(([v,n],i)=>`<button class="ob-th" role="radio" aria-checked="${S.theme===v}" tabindex="${S.theme===v?0:-1}" data-v="${v}" style="--i:${i+2}"><span class="ob-th-pv is-${v}" aria-hidden="true"><i></i><i></i><i></i></span><span class="ob-th-l"><b>${esc(n)}</b>${msym("check_circle",18)}</span></button>`).join(""))}
 function obServices(){
  const box=document.getElementById("obsvc");if(!box||!obOpen())return;
- box.innerHTML=OB_SVCS.map((id,i)=>{
+ obReplace(box,OB_SVCS.map((id,i)=>{
   const s=svc(id);if(!SERVICES.some(x=>x.id===id))return "";
   const on=!!(s.conn&&s.on);
   // conn/free are search capability and preference flags, not account evidence.
@@ -7385,7 +7399,7 @@ function obServices(){
    <span class="ob-svc-meta"><b>${esc(s.name)}</b><small>${esc(sub)}</small></span>
    <span class="ob-svc-act">${canIn?`<button class="ob-in" data-obin="${id}"${busy?' aria-busy="true"':""} title="${esc(t("ob.svc.lib"))}">${busy?msym("progress_activity",14):""}<span>${esc(t("acc.in"))}</span></button>`
     :signed?`<span class="ob-ok" title="${esc(t("connected"))}">${msym("check_circle",18)}</span>`:""}
-    ${s.conn?`<button class="sw${on?" on":""}" data-obsw="${id}" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(t("ob.svc.pick").replace("{s}",s.name))}"></button>`:""}</span></div>`}).join("")}
+    ${s.conn?`<button class="sw${on?" on":""}" data-obsw="${id}" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(t("ob.svc.pick").replace("{s}",s.name))}"></button>`:""}</span></div>`}).join(""));if(OB.step===2)obNav()}
 function obAuth(){
  const box=document.getElementById("obauth");if(!box||!obOpen())return;
  if(sbUser){
@@ -7405,11 +7419,13 @@ function obSummary(){
 function obNav(){
  const n=OB.step;
  document.querySelectorAll("#obprog i").forEach((d,i)=>d.dataset.done=String(i<=n));
- document.getElementById("obprog")?.setAttribute("aria-valuenow",String(n+1));
- const c=document.getElementById("obcount");if(c)c.textContent=t("ob.step").replace("{n}",n+1).replace("{m}",OB.n);
+ const progress=t("ob.step").replace("{n}",n+1).replace("{m}",OB.n);
+ const prog=document.getElementById("obprog");if(prog){prog.setAttribute("aria-valuenow",String(n+1));prog.setAttribute("aria-valuetext",progress)}
+ const c=document.getElementById("obcount");if(c)c.textContent=progress;
  const back=document.getElementById("obback");if(back)back.style.visibility=n?"visible":"hidden";
- const skip=document.getElementById("obskip");if(skip)skip.hidden=!(n===2||(n===3&&!sbUser&&!!sb));
- const l=document.getElementById("obnext-l");if(l)l.textContent=n===0?t("ob.start"):n===OB.n-1?t("ob.go"):t("ob.next")}
+ const skip=document.getElementById("obskip");if(skip)skip.hidden=true;
+ const l=document.getElementById("obnext-l"),hasSource=SERVICES.some(s=>s.conn&&s.on&&!s.local);
+ if(l)l.textContent=t(n===0?"ob.start":n===OB.n-1?"ob.go":n===3&&!sbUser?"ob.guest.next":n===2&&!hasSource?"ob.local.next":"ob.next")}
 function obRefresh(){obLang();obThemes();if(obOpen()){obServices();obSummary();obNav()}}
 function obGo(n){
  n=Math.max(0,Math.min(OB.n-1,n));
@@ -7419,7 +7435,8 @@ function obGo(n){
  const h0=box?.offsetHeight||0;
  if(n===1)obThemes();if(n===2)obServices();if(n===3)obAuth();if(n===4)obSummary();
  steps.forEach(st=>{const i=+st.dataset.step;st.dataset.on=String(i===n);st.dataset.pos=i<n?"before":i>n?"after":"now";st.inert=i!==n});
- if(ob)ob.dataset.step=String(n);
+ if(ob){ob.dataset.step=String(n);ob.setAttribute("aria-labelledby","ob-title-"+n)}
+ if(from!==n)obFocusHeading();
  /* The card follows the step's height: pinned at the old one, then eased. */
  const h1=steps[n]?.offsetHeight||0;
  if(box&&!BOOT.reduce&&h0&&h1&&Math.abs(h1-h0)>2&&from!==n){
@@ -7434,12 +7451,21 @@ document.getElementById("oblang").addEventListener("click",e=>{
  const b=e.target.closest("[data-v]");if(!b)return;
  LANG=b.dataset.v;applyI18n();
  document.querySelectorAll("#lang button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===LANG));
- obRefresh();burst(.5)});
+ burst(.5)});
 document.getElementById("obtheme").addEventListener("click",e=>{
  const b=e.target.closest("[data-v]");if(!b)return;
- [...b.parentElement.children].forEach(x=>x.setAttribute("aria-checked",x===b));
+ [...b.parentElement.children].forEach(x=>{x.setAttribute("aria-checked",x===b);x.tabIndex=x===b?0:-1});
  setTheme(b.dataset.v);
  document.querySelectorAll("#theme button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===S.theme))});
+for(const id of ["oblang","obtheme"]){
+ document.getElementById(id)?.addEventListener("keydown",e=>{
+  const radios=[...e.currentTarget.querySelectorAll('[role="radio"]')],i=radios.indexOf(e.target.closest('[role="radio"]'));
+  if(i<0)return;
+  const to=e.key==="ArrowRight"||e.key==="ArrowDown"?(i+1)%radios.length:e.key==="ArrowLeft"||e.key==="ArrowUp"?(i+radios.length-1)%radios.length:e.key==="Home"?0:e.key==="End"?radios.length-1:null;
+  if(to===null)return;e.preventDefault();e.stopPropagation();radios[to].click();
+  e.currentTarget.querySelector('[aria-checked="true"]')?.focus({preventScroll:true});
+ });
+}
 document.getElementById("obsvc")?.addEventListener("click",e=>{
  const sw=e.target.closest("[data-obsw]");
  if(sw){toggleService(sw.dataset.obsw);obServices();return}
@@ -7451,6 +7477,16 @@ document.getElementById("obskip").onclick=()=>obGo(OB.step+1);
 document.getElementById("ob").addEventListener("keydown",e=>{
  if(e.key!=="Enter"||e.target.closest?.("input,textarea,button,select,.authx"))return;
  e.preventDefault();obNext()});
+// Keep Tab inside setup rather than in the invisible background interface.
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Tab"||obDone||!obOpen()||!BOOT.done)return;
+ if(document.getElementById("modal")?.dataset.open==="true")return;
+ const ob=document.getElementById("ob"),items=[...ob.querySelectorAll('button,a[href],input,textarea,select,[tabindex]')].filter(n=>n.tabIndex>=0&&!n.disabled&&!n.closest('[inert],[hidden]')&&n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden");
+ const a=document.activeElement,first=items[0],last=items.at(-1);if(!first)return;
+ if(!ob.contains(a)||(e.shiftKey&&(a===first||a===document.getElementById("ob-title-"+OB.step)))||(!e.shiftKey&&a===last)){
+  e.preventDefault();(e.shiftKey?last:first).focus({preventScroll:true});
+ }
+},true);
 function finish(){
  if(obDone)return; // A second activation must not replay setup or its effects.
  obDone=true;
@@ -7465,8 +7501,11 @@ function finish(){
  }else{
   burst(2.2);ob.classList.add("out");setTimeout(clearSetup,560);
  }
+ ob.inert=true;app.inert=false;
  app.setAttribute("aria-hidden","false");app.classList.add("ready");
- save();pushPrefs?.()}
+ const h=document.querySelector("#hero h1");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
+ ob.setAttribute("aria-hidden","true");
+ saveNow();pushPrefs?.()}
 
 /* tauri bridge */
 const TAURI=window.__TAURI__?.core;
@@ -8115,7 +8154,10 @@ async function initSupabase(){
       look like data loss. */
    if(wasSignedIn&&!sess?.user)await flushFavorites();
    sbUser=sess?.user||null;sbProfile=null;sbStats=null;delArmed=false;window.mwMessengerAccountChanged?.();window.dispatchEvent(new Event("mw:focus-account"));
-   if(previousUid!==sbUser?.id){OWNED=new Set();supportSetTheme(OWNED);document.getElementById("mw-support")?.remove()}
+   if(previousUid!==sbUser?.id){
+    OWNED=new Set();supportSetTheme(OWNED);document.getElementById("mw-support")?.remove();
+    favOwner(sbUser?.id||null);plLoading=null;
+   }
    if(previousUid!==sbUser?.id&&RMX){
     rmStop(); // clear room timers, private cards and cached profiles on account change
     if(S.view==="rooms")renderRooms();
@@ -8768,7 +8810,7 @@ const uploadBanner=f=>uploadImage(f,"banner");
    machine expects to end up with both sets, and a "server wins" rule would
    silently delete everything they hearted while signed out. Deletions are
    therefore explicit — they travel as removals, not as an absence. */
-const FAVQ={adds:new Map(),removes:new Map(),timer:0,retries:0,busy:null,owner:null,pulling:null};
+const FAVQ={adds:new Map(),removes:new Map(),timer:0,retries:0,busy:null,owner:null,client:null,generation:0,pulling:null};
 const favKey=tr=>tr.s+"\u0000"+tr.id;
 
 function favRow(tr){
@@ -8778,10 +8820,15 @@ function favRow(tr){
 }
 
 /* Queue a change instead of firing a request per heart click. */
-function favOwner(uid){
- if(FAVQ.owner===uid)return;
- if(FAVQ.owner){FAVQ.adds.clear();FAVQ.removes.clear();FAVQ.retries=0}
- FAVQ.owner=uid;
+function favOwner(uid,client=sb){
+ if(FAVQ.owner===uid&&FAVQ.client===client)return;
+ const changed=FAVQ.owner!==uid;
+ // A response for one account/bridge generation cannot block or clear a
+ // later account's jobs. The old RPC may finish, but no longer owns this queue.
+ clearTimeout(FAVQ.timer);FAVQ.timer=0;FAVQ.generation++;FAVQ.busy=null;FAVQ.pulling=null;FAVQ.retries=0;
+ if(changed&&FAVQ.owner){FAVQ.adds.clear();FAVQ.removes.clear()}
+ FAVQ.owner=uid;FAVQ.client=client;
+ if(!changed)return; // same account, recreated bridge: retain its pending changes
  try{
   if(uid){
    const saved=JSON.parse(localStorage.getItem("mw.fav.removes."+uid)||"[]");
@@ -8794,6 +8841,7 @@ function favOwner(uid){
   }
  }catch(_){}
 }
+function favCurrent(client,uid,generation){return sb===client&&sbUser?.id===uid&&FAVQ.owner===uid&&FAVQ.client===client&&FAVQ.generation===generation}
 function persistFavRemoves(){
  if(!FAVQ.owner)return;
  try{
@@ -8810,48 +8858,60 @@ function queueFav(tr,on){
  else{FAVQ.adds.delete(k);FAVQ.removes.set(k,[tr.s,String(tr.id)])}
  persistFavRemoves();
  if(!sb||!sbUser)return;
+ const client=sb,uid=sbUser.id,generation=FAVQ.generation;
  clearTimeout(FAVQ.timer);
- FAVQ.timer=setTimeout(()=>flushFavorites(),1200)}
+ FAVQ.timer=setTimeout(()=>{if(favCurrent(client,uid,generation))flushFavorites()},1200)}
 
 async function flushFavorites(){
  if(!sb||!sbUser)return;
- if(FAVQ.busy)return FAVQ.busy;
  const client=sb,uid=sbUser.id;
- favOwner(uid);
+ favOwner(uid,client);
+ const generation=FAVQ.generation,current=()=>favCurrent(client,uid,generation);
+ if(FAVQ.busy)return FAVQ.busy;
  if(!FAVQ.adds.size&&!FAVQ.removes.size)return;
- let failed=false;
- FAVQ.busy=(async()=>{
+ const work=(async()=>{
   try{
-   while(sb===client&&sbUser?.id===uid&&(FAVQ.adds.size||FAVQ.removes.size)){
+   while(current()&&(FAVQ.adds.size||FAVQ.removes.size)){
     const adds=[...FAVQ.adds].slice(0,500),removes=[...FAVQ.removes].slice(0,500);
     const {error}=await client.rpc("sync_favorites",{adds:adds.map(([,row])=>row),removes:removes.map(([,row])=>row)});
     if(error)throw error;
-    if(sb!==client||sbUser?.id!==uid)return;
+    if(!current())return false;
     for(const [key,row] of adds)if(FAVQ.adds.get(key)===row)FAVQ.adds.delete(key);
     for(const [key,row] of removes)if(FAVQ.removes.get(key)===row)FAVQ.removes.delete(key);
     persistFavRemoves();
    }
-   FAVQ.retries=0;
+   if(!current())return false;
+   FAVQ.retries=0;return true;
   }catch(e){
-   failed=true;console.warn("sync_favorites:",e.message||e);
-   if(sb!==client||sbUser?.id!==uid)return;
-   FAVQ.retries+=1;
-   clearTimeout(FAVQ.timer);
-   FAVQ.timer=setTimeout(flushFavorites,Math.min(30000,1000*2**FAVQ.retries))
+   console.warn("sync_favorites:",e.message||e);
+   if(current()){
+    FAVQ.retries+=1;
+    clearTimeout(FAVQ.timer);
+    FAVQ.timer=setTimeout(()=>{if(current())flushFavorites()},Math.min(30000,1000*2**FAVQ.retries));
+   }
+   return false;
   }
  })();
- try{await FAVQ.busy;return !failed}finally{FAVQ.busy=null}
+ FAVQ.busy=work;
+ try{return await work}finally{if(FAVQ.busy===work)FAVQ.busy=null}
 }
 
 /* Pull the account's favorites and merge them into the local set. */
 async function pullFavorites(){
  if(!sb||!sbUser)return false;
- if(FAVQ.pulling)return false;
  const client=sb,uid=sbUser.id;
- favOwner(uid);
+ favOwner(uid,client);
+ const generation=FAVQ.generation,current=()=>favCurrent(client,uid,generation);
+ if(FAVQ.pulling)return false;
  const changed=new Set([...FAVQ.adds.keys(),...FAVQ.removes.keys()]);
  FAVQ.pulling=changed;
  try{
+  // A remembered explicit removal wins even if a previous request already
+  // removed the server row or the local library cache is stale after restart.
+  let corrected=false;
+  for(const tr of TRACKS)if(tr.fav&&FAVQ.removes.has(favKey(tr))){tr.fav=false;corrected=true}
+  if(corrected){saveNow();if(S.view==="library")renderLib();renderWaveHint()}
+
   const data=[];
   for(let offset=0;;offset+=500){
    const {data:page,error}=await client.from("favorites")
@@ -8859,21 +8919,22 @@ async function pullFavorites(){
     .eq("user_id",uid).order("added_at",{ascending:true})
     .order("source",{ascending:true}).order("source_track_id",{ascending:true}).range(offset,offset+499);
    if(error)throw error;
-   if(sb!==client||sbUser?.id!==uid)return false;
+   if(!current())return false;
    data.push(...(page||[]));
    if((page?.length||0)<500)break;
   }
-  let added=0;
+  let dirty=false;
   for(const r of data){
    const key=favKey({s:r.source,id:r.source_track_id});
    if(changed.has(key)){
     if(FAVQ.removes.has(key)){
-     const local=TRACKS.find(x=>favKey(x)===key);if(local)local.fav=false;
+     const local=TRACKS.find(x=>favKey(x)===key);if(local?.fav){local.fav=false;dirty=true}
     }
     continue;
    }
    const known=TRACKS.find(x=>String(x.id)===String(r.source_track_id)&&x.s===r.source);
    if(known){
+    const was=[known.fav,known.favAt,known.art,known.d];
     known.fav=true;
     /* The server knows when this was hearted; carry it over so the Favorites
        tab can show newest first. Without it the list fell back to library
@@ -8883,6 +8944,7 @@ async function pullFavorites(){
        known carry 0. */
     if(!known.art&&r.cover_url)known.art=r.cover_url;
     if((!known.d||known.d===0)&&r.duration)known.d=r.duration;
+    if(was[0]!==known.fav||was[1]!==known.favAt||was[2]!==known.art||was[3]!==known.d)dirty=true;
     continue}
    TRACKS.push({id:r.source_track_id,s:r.source,t:r.title,a:r.artist||"\u2014",
     al:r.album||"",d:r.duration||0,art:r.cover_url||null,
@@ -8891,13 +8953,15 @@ async function pullFavorites(){
     mode:"local",
     ...(r.local_path?{path:r.local_path}:{}),fav:true,
     favAt:Date.parse(r.added_at)||Date.now()});
-   added++}
+   dirty=true}
 
   /* Anything hearted offline is not on the server yet: push it now. */
   const remote=new Set((data||[]).map(r=>r.source+"\u0000"+r.source_track_id));
   TRACKS.filter(x=>x.fav&&!remote.has(favKey(x))&&!changed.has(favKey(x))).forEach(x=>{
    FAVQ.adds.set(favKey(x),favRow(x))});
 
+  const repaint=dirty||FAVQ.adds.size||FAVQ.removes.size;
+  if(repaint)save();
   /* Local files whose path is missing on this machine stay visible but can't
      play; mark them so the UI can grey them out instead of failing on click. */
   if(TAURI){
@@ -8905,9 +8969,10 @@ async function pullFavorites(){
    if(paths.length){
     try{await inv("local_rehydrate",{paths})}catch(e){console.warn("rehydrate:",e)}}}
 
-  if(added||FAVQ.adds.size||FAVQ.removes.size){save();if(S.view==="library")renderLib();renderWaveHint()}
-  await flushFavorites();return true;
- }catch(e){console.warn("pull favorites:",e.message||e);return false}finally{FAVQ.pulling=null}}
+  if(!current())return false;
+  if(repaint){if(S.view==="library")renderLib();renderWaveHint()}
+  await flushFavorites();return current();
+ }catch(e){console.warn("pull favorites:",e.message||e);return false}finally{if(FAVQ.pulling===changed)FAVQ.pulling=null}}
 
 
 /* User playlists, context menu and downloads.
@@ -8927,6 +8992,10 @@ const plTrackSave=({id,s,t,a,al,d,art,mode,path,mediaRef})=>({id,s,t,a,al,d,art,
 function plSerialize(p){return {id:p.id,name:p.name,cover:p.cover||null,src:p.src||null,
  cloudDraft:p.cloudDraft||null,cloudOwner:p.cloudOwner||null,import_key:p.import_key||null,tracks:(p.tracks||[]).map(plTrackSave)}}
 const plWorking=new WeakMap();
+let plLoading=null;
+function plNoteChange(...ids){
+ if(plLoading&&plLoading.client===sb&&plLoading.uid===sbUser?.id)for(const id of ids)if(id!=null)plLoading.changed.add(String(id));
+}
 const playlistError=e=>toast((LANG==="ru"?"Не синхронизировано с аккаунтом: ":"Not synced to your account: ")+String(e?.message||e),6000);
 function plCheckpoint(){
  saveNow();
@@ -8942,11 +9011,28 @@ function mergePlaylistTracks(first,second){
  return out;
 }
 function plUseServerId(p,pid,uid){
- if(plOpen===p.id)plOpen=pid;
- if(S.eqByPl?.[p.id]){S.eqByPl[pid]=S.eqByPl[p.id];delete S.eqByPl[p.id]}
+ const old=p.id,oldCtx="pl:"+old,newCtx="pl:"+pid;
+ plNoteChange(old,pid);
+ if(plOpen===old)plOpen=pid;
+ if(S.eqByPl?.[old]){S.eqByPl[pid]=S.eqByPl[old];delete S.eqByPl[old]}
  p.id=pid;p.cloudOwner=uid;p.cloudDraft=null;
+ // A tile, row action or player context may already be using the local id.
+ // Remap before refreshing the visible library (including a keyboard focus
+ // anchor), otherwise an adopted playlist cannot be opened until navigation.
+ const focused=document.activeElement?.dataset?.plid===String(old);
+ if(typeof PLAYCTX!=="undefined"&&PLAYCTX.key===oldCtx)PLAYCTX={...PLAYCTX,key:newCtx};
+ if(typeof PLCTX!=="undefined"&&PLCTX.pid===old)PLCTX.pid=pid;
+ for(const el of document.querySelectorAll?.("[data-plid],[data-rmpl],[data-pid],[data-listctx]")||[]){
+  for(const key of ["plid","rmpl","pid"])if(el.dataset[key]===String(old))el.dataset[key]=String(pid);
+  if(el.dataset.listctx===oldCtx)el.dataset.listctx=newCtx;
+ }
+ if(S.view==="library"&&S.tab==="pl"){
+  renderLib();
+  if(focused)Array.from(document.querySelectorAll?.("[data-plid]")||[]).find(el=>el.dataset.plid===String(pid))?.focus?.({preventScroll:true});
+ }
 }
 function plRun(p,step){
+ plNoteChange(p.id);
  const tail=plWorking.get(p)||Promise.resolve();
  const next=tail.catch(()=>{}).then(step);
  plWorking.set(p,next);
@@ -9006,11 +9092,15 @@ async function plReadTracks(client,pid){
  }
  return tracks.map(plRow)
 }
-let plLoading=null;
 async function loadPlaylists(){
  if(!sb||!sbUser)return PLAYLISTS;
  const client=sb,uid=sbUser.id;
  if(plLoading?.uid===uid&&plLoading.client===client)return plLoading.work;
+ // Track mutations already running and any that begin before this snapshot
+ // commits. The current playlist object must survive a stale server read.
+ const load={uid,client,changed:new Set(PLAYLISTS.filter(p=>plWorking.has(p)).map(p=>String(p.id))),work:null};
+ plLoading=load;
+ const current=()=>plLoading===load&&sb===client&&sbUser?.id===uid;
  const work=(async()=>{
   try{
    const cached=new Map(PLAYLISTS.map(p=>[p.id,p]));
@@ -9019,19 +9109,19 @@ async function loadPlaylists(){
    let {data,error}=await read(columns+",import_key");
    if(error&&["42703","PGRST204"].includes(error.code))({data,error}=await read(columns));
    if(error)throw error;
-   if(sb!==client||sbUser?.id!==uid)return PLAYLISTS;
+   if(!current())return PLAYLISTS;
    const server=[];
    for(const p of data||[]){
     const embedded=p.playlist_tracks||[];
     // Avoid accepting a capped embedded list as the complete playlist.
     const tracks=embedded.length>=500?await plReadTracks(client,p.id):embedded.slice().sort((a,b)=>a.position-b.position).map(plRow);
-    if(sb!==client||sbUser?.id!==uid)return PLAYLISTS;
+    if(!current())return PLAYLISTS;
     server.push({...p,cloudOwner:uid,src:p.import_key||cached.get(p.id)?.src||null,cover:p.cover_url||S.plCovers?.[p.id]||null,tracks});
    }
    const byId=new Map(server.map(p=>[p.id,p]));
    for(const p of PLAYLISTS.slice()){
     if(!isLocalPl(p))continue;
-    if(p.cloudDraft)byId.delete(p.cloudDraft);
+    if(p.cloudDraft&&(!p.cloudOwner||p.cloudOwner===uid))byId.delete(p.cloudDraft);
     try{
      if(await plAdopt(p)){
       const old=byId.get(p.id);
@@ -9039,7 +9129,16 @@ async function loadPlaylists(){
       byId.set(p.id,p);
      }
     }catch(e){console.warn("push local playlist:",e.message||e)}
-    if(sb!==client||sbUser?.id!==uid)return PLAYLISTS;
+    if(!current())return PLAYLISTS;
+   }
+   if(!current())return PLAYLISTS;
+   // A concurrent edit/adoption keeps its current object and ordering. An
+   // explicitly deleted playlist stays deleted even if the old read contained
+   // its row. Never preserve a different account's cloud row in this snapshot.
+   const live=new Map(PLAYLISTS.filter(p=>!isLocalPl(p)&&(!p.cloudOwner||p.cloudOwner===uid)).map(p=>[String(p.id),p]));
+   for(const id of load.changed){
+    const p=live.get(id);
+    if(p)byId.set(id,p);else byId.delete(id);
    }
    // Drafts that have not been adopted remain on this device. A draft with
    // another account's pending id is not written into the current account.
@@ -9048,8 +9147,8 @@ async function loadPlaylists(){
   }catch(e){console.warn("playlists:",e.message||e)}
   return PLAYLISTS;
  })();
- plLoading={uid,client,work};
- try{return await work}finally{if(plLoading?.work===work)plLoading=null}
+ load.work=work;
+ try{return await work}finally{if(plLoading===load)plLoading=null}
 }
 
 

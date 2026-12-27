@@ -6639,3 +6639,33 @@ html[data-support-theme=rose][data-theme=light] #app>footer.bar,
 html[data-support-theme=rose][data-theme=light] #fpc .fpx-sleeve{background:linear-gradient(115deg,#f6eaeb,#fff6f3 62%,#f2e7ec);border-top:1px solid #ba959e}
 html[data-support-theme=rose] #app>footer.bar :is(.play,.seek input[type=range]),
 html[data-support-theme=rose] #fpc .fpx-play{accent-color:#c78d9b}
+
+/* Startup: the first five steps remain compact and readable on 320px. The
+   actual labels must fit; users do not need to discover a horizontal scroll. */
+#ob .ob-themes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ob :is(.ob-th,.ob-th-l,.ob-svc,.ob-svc-meta,.ob-navr){min-width:0}
+#ob .ob-th-l b,#ob .ob-svc-meta :is(b,small){min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.28}
+#ob .ob-svc-meta :is(b,small){overflow:visible;text-overflow:clip}
+#ob .ob-svc-act .sw{min-width:44px;min-height:28px;position:relative}
+#ob .ob-svc-act .sw::before{content:"";position:absolute;inset:-8px 0}
+#ob .obnav :is(button),#ob .ob-in{min-height:44px}
+#ob #obnext{white-space:normal;line-height:1.2;max-width:100%;min-width:0}
+#ob #obback{flex:none}
+#ob .obstep h1:focus{outline:none}
+#ob :is(button,a,input):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media(max-width:420px){
+ #ob .ob-themes{gap:6px}
+ #ob .ob-th{padding:7px}
+ #ob .ob-th-l{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:4px;padding:0;min-width:0}
+ #ob .ob-th-l .material-symbols-rounded{margin-left:0}
+ #ob .ob-th-l b{font-size:.76rem}
+ #ob .ob-svc{gap:7px;padding:10px 8px}
+ #ob .ob-lang{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ob .ob-pick{min-width:0;padding:12px 10px 12px 8px}
+ #ob .ob-pick b{padding-right:17px}
+ #ob .ob-pick>.material-symbols-rounded{font-size:16px!important;right:6px;top:10px}
+ #ob .ob-navr{justify-content:flex-end;flex:1 1 auto}
+}
+#hero-local-empty{display:none}
+html[data-mobile] #hero-local-empty:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:9px auto 0;min-height:44px;max-width:100%;white-space:normal;width:100%;border-radius:24px}
+#hero-local-empty:focus-visible{outline:2px solid currentColor;outline-offset:-2px}

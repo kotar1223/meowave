@@ -166,3 +166,94 @@ test('v19 reimport appends through the atomic RPC and preserves manual tracks',a
  assert.deepEqual(arr(request[0][1].tracks).map(t=>t.source_track_id),['new']);
  assert.deepEqual(arr(run('PLAYLISTS[0].tracks.map(t=>t.id)')),['manual','new']);
 });
+
+const waitReply=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+const favRecord=id=>({source:'ytm',source_track_id:id,title:'Synthetic '+id,added_at:'2026-01-01T00:00:00Z'});
+function favoriteClient(page,rpc=()=>({})){
+ return {from(){let uid;const q={select(){return q},eq(k,v){if(k==='user_id')uid=v;return q},order(){return q},range(a,b){return Promise.resolve(page(uid,a,b))}};return q},rpc(name,args){return Promise.resolve(rpc(name,args))}};
+}
+test('new account favorite pull proceeds while an older account read is pending',async()=>{
+ const {ctx,run}=setup(),old=waitReply();
+ ctx.sbUser={id:'A'};ctx.sb=favoriteClient(uid=>uid==='A'?old.promise:{data:[favRecord('B-favorite')]});
+ const first=run('pullFavorites()');ctx.sbUser={id:'B'};
+ try{
+  assert.equal(await run('pullFavorites()'),true);
+  assert.ok(ctx.TRACKS.some(t=>t.id==='B-favorite'&&t.fav));
+ }finally{old.resolve({data:[favRecord('A-favorite')]});await first}
+ assert.equal(ctx.TRACKS.some(t=>t.id==='A-favorite'),false);
+});
+test('new account favorite flush is not held behind delayed old-account write',async()=>{
+ const {ctx,run}=setup(),old=waitReply(),writes=[];
+ ctx.sbUser={id:'A'};ctx.sb=favoriteClient(()=>({data:[]}),(name,args)=>{writes.push({uid:ctx.sbUser.id,args});return writes.length===1?old.promise:{}});
+ run(`queueFav({s:'ytm',id:'A-track'},true)`);const first=run('flushFavorites()');
+ ctx.sbUser={id:'B'};run(`queueFav({s:'sc',id:'B-track'},false)`);const second=run('flushFavorites()');
+ try{await Promise.resolve();assert.equal(writes.length,2);assert.equal(writes[1].uid,'B');assert.equal(writes[1].args.removes[0][1],'B-track')}
+ finally{old.resolve({});await first;await second}
+ assert.equal(run('FAVQ.removes.size'),0);
+});
+test('persisted removal corrects local stale heart even when server row is already absent',async()=>{
+ const {ctx,run}=setup(),writes=[];
+ ctx.sbUser={id:'u'};ctx.TRACKS=[{id:'old',s:'ytm',t:'Synthetic',fav:true}];
+ ctx.localStorage.setItem('mw.fav.removes.u',JSON.stringify([['ytm','old']]));
+ ctx.sb=favoriteClient(()=>({data:[]}),(name,args)=>{writes.push(args);return {}});
+ assert.equal(await run('pullFavorites()'),true);assert.equal(ctx.TRACKS[0].fav,false);
+ await run('pullFavorites()');assert.equal(writes.some(p=>p.adds.some(x=>x.source_track_id==='old')),false);
+});
+test('remote heart on already-known track is saved and repainted',async()=>{
+ const {ctx,run}=setup();let saves=0,renders=0;
+ ctx.sbUser={id:'u'};ctx.TRACKS=[{id:'known',s:'ytm',t:'Synthetic',fav:false}];
+ ctx.save=()=>saves++;ctx.renderLib=()=>renders++;
+ ctx.sb=favoriteClient(()=>({data:[favRecord('known')]}));
+ await run('pullFavorites()');assert.equal(ctx.TRACKS[0].fav,true);assert.ok(saves>0&&renders>0);
+});
+const plTrack=(id)=>({s:'sc',id,t:'Synthetic '+id,mode:'local'});
+const plRecord=(id)=>({source:'sc',source_track_id:id,title:'Synthetic '+id,position:0});
+const serverPl=(id,tracks=['old'])=>({id,name:'Synthetic list',playlist_tracks:tracks.map(plRecord)});
+function playlistClient(read,rpc=()=>({})){
+ return {from(table){let action='read',uid;const q={select(){return q},eq(k,v){if(k==='owner_id')uid=v;return q},delete(){action='delete';return q},order(){return q},then(yes,no){return Promise.resolve(action==='delete'?{data:[{id:'p'}]}:read(uid,table)).then(yes,no)}};return q},rpc(name,args){return Promise.resolve(rpc(name,args))}};
+}
+test('old playlist snapshot cannot overwrite a completed same-account track addition',async()=>{
+ const {ctx,run}=setup(),old=waitReply();ctx.sbUser={id:'u'};ctx.sb=playlistClient(()=>old.promise);
+ run(`PLAYLISTS=[{id:'p',cloudOwner:'u',name:'List',tracks:[{s:'sc',id:'old'}]}]`);
+ const pulling=run('loadPlaylists()');await run(`addToPlaylist('p',{s:'sc',id:'new',mode:'local'})`);
+ old.resolve({data:[serverPl('p')]});await pulling;
+ assert.deepEqual(arr(run("PLAYLISTS[0].tracks.map(x=>x.id)")),['old','new']);
+});
+test('old playlist snapshot cannot resurrect a just-deleted playlist',async()=>{
+ const {ctx,run}=setup(),old=waitReply();ctx.sbUser={id:'u'};ctx.sb=playlistClient(()=>old.promise);
+ run(`PLAYLISTS=[{id:'p',cloudOwner:'u',name:'List',tracks:[{s:'sc',id:'old'}]}]`);
+ const pulling=run('loadPlaylists()');await run(`deletePlaylist('p')`);
+ old.resolve({data:[serverPl('p')]});await pulling;
+ assert.equal(run("PLAYLISTS.some(p=>p.id==='p')"),false);
+});
+test('a playlist created/adopted while older empty snapshot waits is retained',async()=>{
+ const {ctx,run}=setup(),old=waitReply();ctx.sbUser={id:'u'};ctx.sb=playlistClient(()=>old.promise,(name)=>name==='save_local_playlist'?{data:'fresh-server-id'}:{});
+ const pulling=run('loadPlaylists()');assert.equal(await run(`newPlaylist('My list')`),'fresh-server-id');
+ old.resolve({data:[]});await pulling;assert.equal(run("PLAYLISTS.some(p=>p.id==='fresh-server-id')"),true);
+});
+test('playlist mutation already in flight survives a concurrent snapshot',async()=>{
+ const {ctx,run}=setup(),write=waitReply();ctx.sbUser={id:'u'};ctx.sb=playlistClient(()=>({data:[serverPl('p')]}),()=>write.promise);
+ run(`PLAYLISTS=[{id:'p',cloudOwner:'u',name:'List',tracks:[{s:'sc',id:'old'}]}]`);
+ const adding=run(`addToPlaylist('p',{s:'sc',id:'new',mode:'local'})`);await run('loadPlaylists()');
+ write.resolve({});await adding;assert.deepEqual(arr(run("PLAYLISTS[0].tracks.map(x=>x.id)")),['old','new']);
+});
+test('old account playlist read stays obsolete after account round trip',async()=>{
+ const {ctx,run}=setup(),old=waitReply();let aReads=0;ctx.sbUser={id:'A'};
+ ctx.sb=playlistClient(uid=>uid==='A'?(++aReads===1?old.promise:{data:[serverPl('A-current')]}):{data:[serverPl('B-current')]});
+ const first=run('loadPlaylists()');ctx.sbUser={id:'B'};await run('loadPlaylists()');
+ ctx.sbUser={id:'A'};await run('loadPlaylists()');old.resolve({data:[serverPl('A-obsolete')]});await first;
+ assert.deepEqual(arr(run('PLAYLISTS.map(p=>p.id)')),['A-current']);
+});
+
+
+test('adoption immediately remaps visible tile, row context and keyboard focus to server id',async()=>{
+ const {ctx,run}=setup();ctx.sbUser={id:'u'};ctx.sb=playlistClient(()=>({data:[]}),(name)=>name==='save_local_playlist'?{data:'server-tile'}:{});
+ ctx.S.tab='pl';ctx.PLAYCTX={key:'pl:loc-fixture'};ctx.PLCTX={pid:'loc-fixture'};
+ const tile={dataset:{plid:'loc-fixture'},focus(){this.focused=true}},action={dataset:{rmpl:'loc-fixture',listctx:'pl:loc-fixture'}};
+ ctx.document={activeElement:tile,querySelectorAll:s=>s==='[data-plid]'?[tile]:[tile,action]};
+ let renders=0;ctx.renderLib=()=>{renders++;assert.equal(tile.dataset.plid,'server-tile')};
+ run(`PLAYLISTS=[{id:'loc-fixture',name:'List',tracks:[]}]`);
+ assert.equal(await run('plAdopt(PLAYLISTS[0])'),true);
+ assert.equal(tile.dataset.plid,'server-tile');assert.equal(action.dataset.rmpl,'server-tile');assert.equal(action.dataset.listctx,'pl:server-tile');
+ assert.equal(ctx.PLAYCTX.key,'pl:server-tile');assert.equal(ctx.PLCTX.pid,'server-tile');assert.ok(tile.focused&&renders>0);
+});
