@@ -133,6 +133,10 @@ The desktop build fetches FFmpeg for supported targets. For development on Windo
 
 Cloud and social features are optional and have separate backend requirements. Developers can consult the [Supabase setup notes](supabase/README.md); a local-only listener does not need to deploy a database.
 
+## Voluntary support
+
+Meowave's core player and stable releases are free. Telegram Stars support, when available, is a voluntary one-time contribution. The deployed v20 bot uses a linked Meowave profile for cumulative supporter rewards; this development branch's v22 code adds an optional contribution **without a Meowave profile or rewards**, disabled by default and not deployed. A development branch does not enable payments. See [support and refund guidance](docs/SUPPORTERS.md).
+
 ## Accounts and music services
 
 Meowave does not provide a music catalogue of its own. Catalog metadata, library import and audio playback are distinct capabilities.
