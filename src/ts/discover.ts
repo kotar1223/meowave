@@ -78,6 +78,7 @@ interface DcColData { title: string; tracks: MwTrack[]; shelves: MwShelf[] }
 interface DcArtistCard { kind?: string; s?: string; id?: string | number; t?: string; sub?: string; art?: string | null }
 /** artist_profile (artist.rs): Spotify's public artist card, or Deezer's when Spotify has none. */
 interface DcArtistData {
+  id?: string | number;
   name?: string;
   header?: string;
   avatar?: string;
@@ -100,7 +101,7 @@ interface DcArtistData {
 /** What a card knew about the artist before the page loaded. */
 interface DcHint { s?: string; id?: string | number; art?: string | null }
 interface DcColPage { type: "col"; c: MwCard; data: DcColData | null; err: string | null; key: string }
-interface DcArtistPage { type: "artist"; name: string; hint: DcHint; data: DcArtistData | null; err: string | null; key: string }
+interface DcArtistPage { type: "artist"; name: string; hint: DcHint; data: DcArtistData | null; err: string | null; key: string; top: MwTrack[]; request: number }
 /** A page of #v-discover; Back goes down the stack. */
 type PersonalMix=ReturnType<OwnWaveRuntime["collections"]>[number];
 interface DcPersonalPage { type:"personal"; id:CollectionId; mix:PersonalMix; key:string }
@@ -781,7 +782,8 @@ function cardHTML(c:MwCard,sk:string|null,grid=false){
  const go=c.kind==="track"?"play_arrow":c.kind==="artist"?"person":"arrow_forward";
  return `<button class="hs-card${c.kind==="artist"?" is-artist":""}" data-card="${k}" data-kind="${esc(c.kind)}" title="${esc(c.t)}">`
   +`<span class="hs-art"${cc?` style="--cc:${cc}"`:""}>${ICON(KIND_IC[c.kind!]||"library_music",28)}${img(art)}<i class="hs-go">${ICON(go,20)}</i></span>`
-  +`<b>${esc(c.t)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:`<small>${esc(kindName(c.kind))}</small>`}</button>`}
+  +`<b>${esc(c.t)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:`<small>${esc(kindName(c.kind))}</small>`}
+  ${c.kind==="artist"?`<small class="artist-card-source">${esc(svc(c.s).name||c.s||"")}${c.s!=="sp"?" · "+esc(waveWord("Поиск по имени","Name lookup")):""}</small>`:""}</button>`}
 function pillHTML(c:MwCard,sk:string){
  const k=regCard(c,sk),cc=safeColor(c.color);
  return `<button class="hs-pill" data-card="${k}"${cc?` style="--cc:${cc}"`:""}>${esc(c.t)}</button>`}
@@ -833,7 +835,10 @@ function hsInit(){
  /* Broken artwork falls back to the original collection icon. */
  for(const id of ["hs-body","dcbody","focus-collections-grid"])$(id)?.addEventListener("error",e=>{
   if(!(e.target instanceof HTMLImageElement))return;
-  const mosaic=e.target.closest<HTMLElement>(".focus-collection-mosaic");e.target.remove();
+  const mosaic=e.target.closest<HTMLElement>(".focus-collection-mosaic");
+  const hero=e.target.closest<HTMLElement>(".dc-artist .dc-hero");
+  if(hero&&e.target.closest(".dc-hero-img"))hero.classList.remove("has-header");
+  e.target.remove();
   if(mosaic){const cover=mosaic.parentElement,n=mosaic.childElementCount;if(cover)cover.dataset.artCount=String(n);if(!n)mosaic.remove()}
  },true)
 }
@@ -847,14 +852,20 @@ function dcGo(st:DcPage){
  if(typeof fp!=="undefined"&&fp.dataset.open==="true"&&typeof closeFP==="function")closeFP();
  go("discover");
  const v=$("v-discover");if(v)v.scrollTop=0;
- dcRender()}
+ dcRender();
+ if(st.type==="artist")$("dcbody")?.querySelector<HTMLElement>("[data-dcback]")?.focus({preventScroll:true});
+}
 function dcBack(){
  DC.stack.pop();
  if(!DC.stack.length){go(DC.from&&DC.from!=="discover"?DC.from:"home");return}
  dcRender();const v=$("v-discover");if(v)v.scrollTop=0}
 function dcRender(){
  const st=dcTop(),body=$("dcbody");if(!st||!body)return;
+ const active=document.activeElement,restore=st.type==="artist"&&body.dataset.artistPage===st.key&&active instanceof HTMLElement&&body.contains(active)
+  ?["data-dcback","data-dcplay","data-dcshuffle","data-dcfollow","data-dcbio","data-dcretry"].find(a=>active.hasAttribute(a)):undefined;
+ if(st.type==="artist")body.dataset.artistPage=st.key;else delete body.dataset.artistPage;
  body.innerHTML=st.type==="artist"?artistHTML(st):st.type==="personal"?personalHTML(st):colHTML(st);
+ if(restore&&document.activeElement===document.body)(body.querySelector<HTMLElement>("["+restore+"]")||body.querySelector<HTMLElement>("[data-dcback]"))?.focus({preventScroll:true});
  icons()}
 const backBtn=()=>`<button class="btn dc-back" data-dcback>${ICON("arrow_back",16)}<span>${esc(t("dv.back"))}</span></button>`;
 const loadingBox=()=>`<div class="hs-state is-load">${ICON("progress_activity",22)}<span>${esc(t("dv.load"))}</span></div>`;
@@ -946,29 +957,52 @@ function colHTML(st:DcColPage){
 function libArtist(name:string){
  const f=MWM.fold(name).trim();if(!f)return null;
  return artistList().find(a=>MWM.fold(a.name).trim()===f)||null}
+let artistPageSeq=0;
+function artistIdentityHint(h:DcHint):string|null{
+ return h.s==="sp"&&h.id!=null&&String(h.id).trim()?String(h.id):null;
+}
 async function openArtistPage(name:unknown,hint?:DcHint){
  const nm=String(name||"").trim();if(!nm)return;
  if(!TAURI)return legacyOpenArtist(nm);
- /* Only "A, B" and "A feat. B" are split: "Simon & Garfunkel" and "AC/DC"
-    are one artist each. */
- const primary=nm.split(/\s*,\s*|\s+(?:feat\.?|ft\.?|featuring)\s+/i)[0]!.trim()||nm;
- const st:DcArtistPage={type:"artist",name:primary,hint:hint||{},data:null,err:null,key:"x:ar:"+MWM.fold(primary).trim()};
+ // Use the entire displayed provider name, and a distinct playback context
+ // for every opened page. A late same-name result cannot replace another
+ // artist's visible tracks or the queue behind its Play button.
+ const h=hint||{};
+ const key="x:ar:"+String(h.s||"name")+":"+String(h.id||"")+":"+ ++artistPageSeq;
+ const st:DcArtistPage={type:"artist",name:nm,hint:h,data:null,err:null,key,top:[],request:0};
  dcGo(st);
- await artistLoad(st)}
+ await artistLoad(st)
+}
 async function artistLoad(st:DcArtistPage){
- st.err=null;
+ const request=++st.request,h=st.hint,spId=artistIdentityHint(h);
+ st.err=null;st.top=[];
  try{
-  const h=st.hint||{};
-  const d=await call<DcArtistData>("artist_profile",{name:st.name,spId:h.s==="sp"&&h.id?String(h.id):null});
-  if(!d||!d.name)throw new Error(t("hs.empty"));
+  // The installed provider command accepts only an exact Spotify ID. A
+  // non-Spotify card explicitly tells the user its profile is a name lookup.
+  const d=await call<DcArtistData>("artist_profile",{name:st.name,spId});
+  if(request!==st.request)return;
+  if(!d||!d.name)throw new Error(waveWord("Сведения об артисте не найдены.","No artist information was found."));
+  // A native fallback may return a different provider by name. Do not
+  // present that as the exact Spotify card the user chose.
+  if(spId&&((d.source&&d.source!=="sp")||(d.id!=null&&String(d.id)!==spId)))
+   throw new Error(waveWord("Выбранный артист не подтверждён источником. Попробуйте ещё раз или найдите артиста по имени.","The selected provider could not confirm this artist. Retry or search by name."));
   st.data=d;
-  const top=(d.top||[]).filter(x=>x&&x.id).map(x=>({...x,a:x.a||d.name}));
-  if(top.length)xlistSet(st.key,d.name,top);
- }catch(e){st.err=errText(e)}
- if(dcTop()===st)dcRender()}
+  st.top=Array.isArray(d.top)?d.top.filter(x=>x&&x.id&&x.s).map(x=>({...x,a:x.a||d.name})): [];
+ }catch(e){if(request!==st.request)return;st.data=null;st.top=[];st.err=errText(e)}
+ // Cache the result on its page. Only the visible page renders/registers
+ // tracks in the playback bridge; a background result never mutates its list.
+ if(dcTop()===st&&S.view==="discover")dcRender();
+}
+function artistLocalAlternative(st:DcArtistPage){
+ const lib=libArtist(st.data?.name||st.name)||libArtist(st.name);
+ if(!lib)return "";
+ const label=waveWord("То же имя в вашей медиатеке","Same name in your library");
+ return sec(label,`<div class="artist-local-alternative"><button type="button" class="btn" data-artpage="${esc(lib.name)}" data-artist-origin="library">${ICON("folder_open",18)} ${esc(lib.name)} · ${lib.list.length} ${esc(t("tracks"))}</button></div>`);
+}
 function artistHTML(st:DcArtistPage){
  const d:DcArtistData=st.data||{},h:DcHint=st.hint||{};
- const name=d.name||st.name;
+ const name=d.name||st.name,exact=!!artistIdentityHint(h);
+ const source=d.source==="dz"?"Deezer":d.source==="sp"?"Spotify":"";
  const cover=d.header||d.avatar||h.art||"";
  const ava=d.avatar||h.art||"";
  const color=safeColor(d.color);
@@ -982,36 +1016,46 @@ function artistHTML(st:DcArtistPage){
    <div class="dc-hero-fade" aria-hidden="true"></div>
    ${backBtn()}
    <div class="dc-hero-in">
-    ${ava?`<span class="dc-ava">${img(ava)}</span>`:""}
+    <span class="dc-ava">${ICON("person",40)}${img(ava)}</span>
     <div class="dc-hero-txt">
      ${d.verified?`<span class="dc-verified">${ICON("verified",17)}<span>${esc(t("dv.verified"))}</span></span>`:""}
      <h1>${esc(name)}</h1>
+     ${!exact?`<small class="artist-lookup-note">${esc(waveWord("Сведения по имени","Profile by name"))}${source?" · "+esc(source):""}</small>`:""}
      ${stats?`<span class="dc-stats">${esc(stats)}</span>`:""}
     </div></div></header>`;
- if(!st.data&&!st.err)return html+loadingBox()+`</div>`;
- const top=listFor(st.key)||[];
+ if(!st.data){
+  return html+(st.err?errBox(st.err)+artistLocalAlternative(st):loadingBox())+`</div>`;
+ }
+ const top=st.top;
+ // Register the exact displayed data, including an empty result. All actions
+ // and rows now use the same unique page context; XLists can evict older pages.
+ const registered=listFor(st.key)||[];
+ if(registered.length!==top.length||registered.some((tr,i)=>!sameTrack(tr,top[i])))xlistSet(st.key,name,top);
  html+=`<div class="dc-actions dc-bar">`
   +(top.length?`<button class="primary" data-dcplay>${ICON("play_arrow",18)}<span>${esc(t("dv.play"))}</span></button>`
    +`<button class="btn" data-dcshuffle>${ICON("shuffle",17)}<span>${esc(t("dv.shuffle"))}</span></button>`:"")
-  +`<button class="btn" data-dcradio>${ICON("radio",17)}<span>${esc(t("dv.radio"))}</span></button>`
-  +`<button class="btn${fav?" on":""}" data-dcfollow aria-pressed="${fav}">${ICON("favorite",17)}<span>${esc(t(fav?"dv.following":"dv.follow"))}</span></button>`
+  +(top.length?`<button class="btn" data-dcradio>${ICON("radio",17)}<span>${esc(t("dv.radio"))}</span></button>`:"")
+  +`<button class="btn${fav?" on":""}" data-dcfollow aria-pressed="${fav}" title="${esc(waveWord("Сохраняется имя артиста, а не идентификатор сервиса","Saved by artist name, not provider ID"))}">${ICON("favorite",17)}<span>${esc(fav?waveWord("Имя сохранено","Name saved"):waveWord("Сохранить имя","Save name"))}</span></button>`
   +`</div>`;
  if(top.length)html+=sec(t("dv.top"),`<div class="rows dc-rows dc-top" data-listctx="${esc(st.key)}">${top.slice(0,10).map(x=>row(x,x.plays?fill("dv.plays",{n:nfmt(x.plays as number)}):"")).join("")}</div>`);
- const rel=(arr:DcArtistCard[]|undefined,title:string)=>Array.isArray(arr)&&arr.length?sec(title,`<div class="hs-row">${arr.filter(c=>c&&c.id).map(c=>cardHTML({kind:c.kind||"album",s:c.s||d.source||"sp",id:String(c.id),t:c.t||"",sub:c.sub||"",art:c.art||null},null)).join("")}</div>`,true):"";
+ const rel=(arr:DcArtistCard[]|undefined,title:string)=>{
+  const valid=Array.isArray(arr)?arr.filter(c=>c&&c.id&&c.t):[];
+  return valid.length?sec(title,`<div class="hs-row">${valid.map(c=>cardHTML({kind:c.kind||"album",s:c.s||d.source||"sp",id:String(c.id),t:c.t||"",sub:c.sub||"",art:c.art||null},null)).join("")}</div>`,true):"";
+ };
  html+=rel(d.popular,t("dv.popular"))+rel(d.albums,t("dv.albums"))+rel(d.singles,t("dv.singles"));
- const related=(d.related||[]).filter(r=>r&&r.name);
+ const related=Array.isArray(d.related)?d.related.filter(r=>r&&r.id&&r.name):[];
  if(related.length)html+=sec(t("dv.related"),`<div class="hs-row">${related.map(r=>cardHTML({kind:"artist",s:d.source==="sp"?"sp":"dz",id:String(r.id||""),t:r.name,sub:"",art:r.art||null},null)).join("")}</div>`,true);
  const bio=String(d.bio||"").replace(/<[^>]+>/g,"").replace(/\s+\n/g,"\n").trim();
- const cities=(d.cities||[]).filter(c=>c&&c.city).slice(0,5);
- const gal=(d.gallery||[]).filter(Boolean).slice(0,10);
+ const cities=Array.isArray(d.cities)?d.cities.filter(c=>c&&c.city).slice(0,5):[];
+ const gal=Array.isArray(d.gallery)?d.gallery.filter(Boolean).slice(0,10):[];
  if(bio||cities.length||gal.length)html+=sec(t("dv.about"),`<div class="dc-about">`
-  +(bio?`<div class="dc-biobox"><p class="dc-bio" data-clamp="${bio.length>420?1:0}">${esc(bio)}</p>${bio.length>420?`<button class="btn ghost sm" data-dcbio>${esc(t("dv.more"))}</button>`:""}</div>`:"")
+  +(bio?`<div class="dc-biobox"><p class="dc-bio" id="dc-artist-bio" data-clamp="${bio.length>420?1:0}">${esc(bio)}</p>${bio.length>420?`<button class="btn ghost sm" data-dcbio aria-controls="dc-artist-bio" aria-expanded="false">${esc(t("dv.more"))}</button>`:""}</div>`:"")
   +(cities.length?`<div class="dc-cities"><b>${esc(t("dv.cities"))}</b>${cities.map(c=>`<span><em>${esc([c.city,c.country].filter(Boolean).join(", "))}</em><i>${nfmt(c.n)}</i></span>`).join("")}</div>`:"")
   +`</div>`+(gal.length?`<div class="dc-gallery">${gal.map(u=>`<span class="dc-gi">${img(u)}</span>`).join("")}</div>`:""));
- const lib=libArtist(name)||libArtist(st.name);
- if(lib)html+=sec(t("dv.lib"),`<div class="rows dc-rows" data-listctx="art:${esc(lib.name)}">${lib.list.slice(0,30).map(x=>row(x)).join("")}</div>`);
- if(st.err&&!st.data)html+=errBox(st.err);
- if(st.data)html+=`<small class="dc-src">${esc(fill("dv.src",{s:d.source==="dz"?"Deezer":"Spotify"}))}</small>`;
+ if(!top.length&&!bio&&!cities.length&&!gal.length&&!related.length&&![d.popular,d.albums,d.singles].some(arr=>Array.isArray(arr)&&arr.some(c=>c&&c.id&&c.t)))
+  html+=stateBox("inbox",waveWord("Пока нет треков или релизов","No tracks or releases yet"),waveWord("Источник не вернул музыку для этого артиста. Можно вернуться к поиску.","The source returned no music for this artist. You can return to search."));
+ html+=artistLocalAlternative(st);
+ if(source)html+=`<small class="dc-src">${esc(fill("dv.src",{s:source}))}</small>`;
  return html+`</div>`}
 function dcPlay(shuf:boolean){
  const st=dcTop();if(!st)return;
@@ -1047,7 +1091,7 @@ function dcFollow(btn:Element){
  else toggleFavArtist(name);
  const on=!was;
  btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",String(on));
- const s=btn.querySelector("span:last-child");if(s)s.textContent=t(on?"dv.following":"dv.follow");
+ const s=btn.querySelector("span:last-child");if(s)s.textContent=on?waveWord("Имя сохранено","Name saved"):waveWord("Сохранить имя","Save name");
  waveHint()}
 function dcRetry(){
  const st=dcTop();if(!st||st.type==="personal")return;
@@ -1059,16 +1103,13 @@ function dcRetry(){
 const legacyOpenArtist=window.openArtist;
 window.openArtist=function(name){
  if(!name)return;
+ // A selected artist from private local files must not be sent to a remote
+ // metadata service just to browse that artist's already available tracks.
+ const local=libArtist(String(name));
+ if(local?.list.some(tr=>tr.s==="local")){openLibraryArtist(local.name);return}
  if(!TAURI)return legacyOpenArtist(name);
- openArtistPage(name)};
-const legacyRenderArtist=window.renderArtist;
-window.renderArtist=function(name){
- legacyRenderArtist(name);
- if(!TAURI)return;
- const h=document.querySelector("#libbody .plhead");
- if(h&&!h.querySelector("[data-artpage]")){
-  const b=document.createElement("button");b.className="btn";b.dataset.artpage=name;
-  b.innerHTML=ICON("person",16)+" "+esc(t("dv.about"));h.appendChild(b)}};
+ openArtistPage(name);
+};
 
 /* ═══════════════════ links: drag & drop, paste ═══════════════════ */
 const LINK_RE=/^(https?:\/\/[^\s]+|spotify:[a-z]+:[A-Za-z0-9]+)$/i;
@@ -1202,8 +1243,8 @@ document.addEventListener("click",e=>{
  if(tg.closest("[data-dcradio]")){const st=dcTop();if(st&&st.type==="artist")artistRadio(st);return}
  const fol=tg.closest("[data-dcfollow]");if(fol){dcFollow(fol);return}
  const bio=tg.closest("[data-dcbio]");
- if(bio){const p=bio.parentElement?.querySelector<HTMLElement>(".dc-bio");if(p){const open=p.dataset.clamp==="1";p.dataset.clamp=open?"0":"1";bio.textContent=open?"–":t("dv.more")}return}
- const ap=tg.closest<HTMLElement>("[data-artpage]");if(ap){openArtistPage(ap.dataset.artpage);return}
+ if(bio){const p=bio.parentElement?.querySelector<HTMLElement>(".dc-bio");if(p){const open=p.dataset.clamp==="1";p.dataset.clamp=open?"0":"1";bio.setAttribute("aria-expanded",String(open));bio.textContent=open?waveWord("Свернуть","Show less"):t("dv.more")}return}
+ const ap=tg.closest<HTMLElement>("[data-artpage]");if(ap?.dataset.artpage){if(ap.dataset.artistOrigin==="library"){if(!openLibraryArtist(ap.dataset.artpage))toast(waveWord("Артиста больше нет в медиатеке.","This artist is no longer in your library."))}else openArtistPage(ap.dataset.artpage);return}
  if(tg.closest("#wv-tune")){tuneSet(!TUNE.open);return}
  if(tg.closest("#hero-skip")){next(true);return}});
 document.addEventListener("keydown",e=>{

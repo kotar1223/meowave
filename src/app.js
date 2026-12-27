@@ -312,7 +312,7 @@ const t=k=>I18N[LANG][k]??I18N.ru[k]??k;
    window and the listening-comfort features. */
 Object.assign(I18N.ru,{
 "fpx.close":"Свернуть","sleep.t":"Таймер сна","sleep.left":"Осталось","sleep.off":"Выключен","sleep.offb":"Выкл","sleep.trackb":"Трек",
-"fps.g.bg":"Фон","fps.speed":"Скорость движения","fps.bright":"Яркость фона","fps.g.text":"Текст и шрифт",
+"fps.wall.choose":"Выбрать обои","fps.wall.remove":"Убрать обои","fps.g.bg":"Фон","fps.speed":"Скорость движения","fps.bright":"Яркость фона","fps.g.text":"Текст и шрифт",
 "fps.font":"Шрифт плеера","fps.font_sub":"Название, артист и текст песни","fps.lysize":"Размер текста песни",
 "fps.align":"Выравнивание текста","fps.align.l":"Слева","fps.align.c":"По центру",
 "fps.lyblur":"Размывать дальние строки","fps.lyblur_sub":"Фокус остаётся на текущей строке",
@@ -329,7 +329,7 @@ Object.assign(I18N.ru,{
 "set.search":"Поиск настроек","fp.set.font":"Шрифт полноэкранного плеера"});
 Object.assign(I18N.en,{
 "fpx.close":"Collapse","sleep.t":"Sleep timer","sleep.left":"Left","sleep.off":"Off","sleep.offb":"Off","sleep.trackb":"Track",
-"fps.g.bg":"Background","fps.speed":"Motion speed","fps.bright":"Background brightness","fps.g.text":"Text & font",
+"fps.wall.choose":"Choose wallpaper","fps.wall.remove":"Remove wallpaper","fps.g.bg":"Background","fps.speed":"Motion speed","fps.bright":"Background brightness","fps.g.text":"Text & font",
 "fps.font":"Player font","fps.font_sub":"Title, artist and lyrics","fps.lysize":"Lyrics size",
 "fps.align":"Lyrics alignment","fps.align.l":"Left","fps.align.c":"Centre",
 "fps.lyblur":"Blur distant lines","fps.lyblur_sub":"Keeps the focus on the current line",
@@ -2219,10 +2219,11 @@ function renderSrvDropdown(){
  if(ddCount) ddCount.textContent = activeCount;
  document.getElementById("srv-dd-btn")?.setAttribute("aria-label",t("srv.btn")+": "+activeCount+(LANG==="ru"?" активных":" active"));
  if(!ddList) return;
+ const focused=ddList.contains(document.activeElement)?document.activeElement?.dataset.svcSw:null;
  ddList.innerHTML = SERVICES.map(s=>{
   const isConn = !!s.conn;
   const isOn = !!(s.conn && s.on);
-  const statusText = s.free ? t("ready") : (isConn ? t("connected") : t("noauth"));
+  const statusText = isConn?(s.free||s.id==="sp"?t("ready"):t("connected")):(s.free?(LANG==="ru"?"Недоступен":"Unavailable"):t("noauth"));
   return `<div class="srv-dd-item ${isOn ? "on" : ""}" data-svc="${s.id}">
    <div class="srv-dd-meta">
     <span class="srv-dd-item-icon">${SVC_ICONS[s.id]||""}</span>
@@ -2231,9 +2232,13 @@ function renderSrvDropdown(){
      <small>${statusText}</small>
     </div>
    </div>
-   <button class="sw ${isOn ? "on" : ""}" data-svc-sw="${s.id}" aria-pressed="${isOn}" ${!isConn ? 'disabled' : ''}></button>
+   <button class="sw ${isOn ? "on" : ""}" type="button" data-svc-sw="${s.id}" aria-label="${esc(svc(s.id).name)}" aria-pressed="${isOn}" ${!isConn ? 'disabled' : ''}></button>
   </div>`;
  }).join("");
+ if(focused){
+  const sw=[...ddList.querySelectorAll("[data-svc-sw]")].find(b=>b.dataset.svcSw===focused&&!b.disabled);
+  (sw||document.getElementById("srv-dd-btn"))?.focus({preventScroll:true});
+ }
 }
 let tokOpen=null;
 /* Accounts: explicit capability descriptions distinguish official OAuth,
@@ -2242,7 +2247,13 @@ const ACC_ORDER=["ytm","sc","dz","ym","sp"];
 const ACC_RUST=["ytm","sc","dz"];
 const ACC_BRAND={ytm:"#ff2d55",sc:"#ff6a1a",dz:"#a238ff",ym:"#ffcc00",sp:"#1ed760"};
 const ACC={};
-const accSt=id=>ACC[id]||(ACC[id]={st:null,open:false,lists:null,busy:"",done:null});
+const accSt=id=>ACC[id]||(ACC[id]={st:null,open:false,lists:null,busy:"",done:null,epoch:0,statusReq:0,listReq:0});
+// Metadata/status replies may outlive the account, retry, or logout which
+// requested them. Keep one current view epoch, separate from native sign-in.
+function accInvalidate(a){
+ a.epoch++;a.statusReq++;a.listReq++;
+ a.open=false;a.lists=null;a.done=null;a.busy="";
+}
 let SP={me:null,lists:null};
 let SP_CLIENT_ID="";
 const SPLogin={timer:0, request:null, starting:false, watching:false};
@@ -2318,10 +2329,10 @@ function accCard(id,googleGuideOpen=false){
  const logo=(SVC_ICONS[id]||"").replace('width="14" height="14"','width="20" height="20"');
  const ava=official&&a.st?.avatar?`<img class="acc-ava" src="${esc(a.st.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:"";
  const I=(n,spin)=>`<span class="material-symbols-rounded${spin?" acc-spin":""}" style="font-size:16px" aria-hidden="true">${n}</span>`;
- const wait=a.busy==="login";
+ const wait=a.busy==="login",leaving=a.busy==="logout";
  const act=on
-  ?`<button class="btn sm acc-alt" data-accout="${id}">${esc(t("acc.out"))}</button>
-   <button class="btn sm acc-go${a.open?" on":""}" data-accimp="${id}" aria-expanded="${a.open}">${I(a.open?"expand_less":"library_add")}<span>${esc(t("acc.import"))}</span></button>`
+  ?`<button class="btn sm acc-alt" data-accout="${id}"${leaving?' disabled aria-busy="true"':""}>${esc(t("acc.out"))}</button>
+   <button class="btn sm acc-go${a.open?" on":""}" data-accimp="${id}" aria-expanded="${a.open}"${leaving?" disabled":""}>${I(a.open?"expand_less":"library_add")}<span>${esc(t("acc.import"))}</span></button>`
   :`${id==="sp"?`<button class="btn sm acc-alt" data-sp-cid-toggle="true">Client ID</button>`:""}
    <button class="btn sm acc-go" data-accin="${id}"${wait?' aria-busy="true" disabled':""}>${wait?I("progress_activity",true):""}<span>${esc(id==="sp"?t("acc.in"):accountWords("Открыть сайт","Open website"))}</span></button>`;
  const extra=on&&a.open?accLibHTML(id):(!on&&id==="sp"&&tokOpen==="sp"?spGuide():"");
@@ -2342,28 +2353,36 @@ function renderAccounts(){
  icons()}
 async function accLists(id,force){
  const a=accSt(id);
- if(a.lists&&!a.lists.error&&!force)return;
+ if(!accOn(id)||a.busy==="logout"||(a.lists&&!a.lists.error&&!force))return;
+ const epoch=a.epoch,req=++a.listReq;
+ const current=()=>a.epoch===epoch&&a.listReq===req;
  a.lists=null;a.done=null;renderAccounts();
- try{a.lists={items:((await ACC_IO[id].lists())||[]).filter(x=>x&&x.name)}}
- catch(e){a.lists={error:accErr(e)}}
- renderAccounts()}
+ try{
+  const items=((await ACC_IO[id].lists())||[]).filter(x=>x&&x.name);
+  if(current())a.lists={items};
+ }catch(e){if(current())a.lists={error:accErr(e)}}
+ if(current())renderAccounts()}
 async function accImport(id,i){
- const a=accSt(id),l=a.lists?.items?.[i];if(!l||a.busy)return;
- a.busy="row"+i;renderAccounts();
+ const a=accSt(id),list=a.lists,l=list?.items?.[i];if(!l||a.busy||!accOn(id))return;
+ const epoch=a.epoch,busy="row"+i;
+ const current=()=>a.epoch===epoch&&a.lists===list&&a.busy===busy;
+ a.busy=busy;renderAccounts();
  try{
   const rows=await ACC_IO[id].tracks(l);
+  if(!current())return; // do not import a response from a disconnected account
   /* A playlist remembers where it came from: bringing it over again fills
      the same one instead of adding a twin. */
   await importRows(rows||[],id==="sp"?null:id,l.name,!!l.liked,l.liked?null:`${id}:${l.id}`);
-  (a.done||(a.done={}))[i]=true;
- }catch(e){toast(accErr(e),5200)}
- a.busy="";renderAccounts()}
+  if(current())(a.done||(a.done={}))[i]=true;
+ }catch(e){if(current())toast(accErr(e),5200)}
+ finally{if(a.epoch===epoch&&a.busy===busy){a.busy="";renderAccounts()}}}
 async function accImportAll(id){
- const a=accSt(id),items=a.lists?.items||[];if(!items.length||a.busy)return;
+ const a=accSt(id),list=a.lists,items=list?.items||[],epoch=a.epoch;if(!items.length||a.busy||!accOn(id))return;
+ const current=()=>a.epoch===epoch&&a.lists===list&&accOn(id);
  const n=items.filter(x=>!x.liked).length;
  const ok=await askConfirm(t("acc.all.t").replace("{s}",svc(id).name),t("acc.all.ok"),false,{icon:"download",sub:t("acc.all.s").replace("{n}",n)});
- if(!ok)return;
- for(let i=0;i<items.length;i++)await accImport(id,i)}
+ if(!ok||!current())return;
+ for(let i=0;i<items.length&&current();i++)await accImport(id,i)}
 async function spClientId(){
  let cid=SP_CLIENT_ID||(await inv("spotify_get_client_id").catch(()=>""))||"";
  if(cid)return cid;
@@ -2372,31 +2391,37 @@ async function spClientId(){
  await inv("spotify_set_client_id",{clientId:v.trim()});
  SP_CLIENT_ID=v.trim();return SP_CLIENT_ID}
 function spCheckLogin(){
- if(!TAURI||SPLogin.starting||document.hidden)return;
+ const a=accSt("sp");
+ if(!TAURI||SPLogin.starting||document.hidden||a.busy==="logout")return;
  if(SPLogin.request)return SPLogin.request;
  clearTimeout(SPLogin.timer);
+ let epoch=a.epoch;
+ const current=()=>a.epoch===epoch&&a.busy!=="logout";
  SPLogin.request=inv("spotify_login_status").then(async result=>{
-  const a=accSt("sp");
+  if(!current())return;
   if(result?.status==="pending"){
    SPLogin.watching=true;
    if(a.busy!=="login"){a.busy="login";renderAccounts()}
    return
   }
-  const watched=SPLogin.watching;SPLogin.watching=false;a.busy="";
+  const watched=SPLogin.watching;SPLogin.watching=false;
+  if(a.busy==="login")a.busy="";
   if(result?.status==="connected"&&result.account){
    const changed=SP.me?.id!==result.account.id;
+   if(changed){accInvalidate(a);epoch=a.epoch;SP.lists=null}
    SP.me=result.account;
    if(changed||watched){
     a.lists=null;a.done=null;await initServices();
+    if(!current())return;
     if(watched)toast(accountWords("Spotify подключён","Spotify connected"),2800,{icon:"check_circle"});
    }
   }else if(watched){
    toast(result?.message||accountWords("Вход не завершён. Откройте настройки Spotify и попробуйте ещё раз.","Sign-in did not finish. Open Spotify settings and try again."),6500);
   }
-  if(watched){renderAccounts();renderSrv();icons()}
+  if(watched&&current()){renderAccounts();renderSrv();icons()}
  }).catch(e=>{
   // A reloading Android webview can briefly lose the bridge; poll again.
-  if(SPLogin.watching)console.debug("Spotify login status:",accErr(e));
+  if(current()&&SPLogin.watching)console.debug("Spotify login status:",accErr(e));
  }).finally(()=>{
   SPLogin.request=null;
   if(SPLogin.watching&&!document.hidden)SPLogin.timer=setTimeout(spCheckLogin,700)
@@ -2429,24 +2454,49 @@ async function accLogin(id){
   toast(accountWords("Сайт открыт. Аккаунт не подключён к Meowave.","Website opened. No account was connected."),5500,{icon:"open_in_browser"});
  }catch(e){toast(accErr(e),5200)}}
 async function accLogout(id){
+ const a=accSt(id),before=a.epoch;if(a.busy==="logout")return false;
  const ok=await askConfirm(t("acc.out.t").replace("{s}",svc(id).name),t("acc.out"),true,{icon:"logout",sub:t("acc.out.s")});
- if(!ok)return;
- const a=accSt(id);a.open=false;a.lists=null;a.done=null;
+ if(!ok||a.epoch!==before||a.busy==="logout")return false;
+ const epoch=++a.epoch;a.statusReq++;a.listReq++;a.busy="logout";renderAccounts();
+ // Keep the last confirmed state visible until native logout succeeds.
+ // Pending reads are invalidated immediately, even if logout later fails.
+ let success=false;
  try{
   if(ACC_RUST.includes(id)){await inv("acc_logout",{service:id});a.st={service:id,connected:false}}
-  else if(id==="sp"){await inv("spotify_logout");SP={me:null,lists:null};await initServices()}
-  else{await deleteToken(id);const s=svc(id);s.conn=false;s.on=false}
- }catch(e){toast(accErr(e),5200);renderAccounts();return}
- window.hsForget?.(id);
- renderAccounts();renderSrv();icons()}
+  else if(id==="sp"){
+   await inv("spotify_logout");SP={me:null,lists:null};SPLogin.watching=false;clearTimeout(SPLogin.timer);
+   await initServices();
+  }else{await deleteToken(id);const s=svc(id);s.conn=false;s.on=false}
+  a.open=false;a.lists=null;a.done=null;success=true;window.hsForget?.(id);
+  return true;
+ }catch(e){toast(accErr(e),5200);return false}
+ finally{
+  if(a.epoch===epoch){a.busy="";renderAccounts();renderSrv();icons();
+   if(!success&&id==="sp"&&SPLogin.watching)spCheckLogin();
+   if(!success&&a.open&&!a.lists&&accOn(id))accLists(id,true);
+  }
+ }}
 async function accRefresh(id){
  if(!TAURI||!ACC_RUST.includes(id))return;
- try{accSt(id).st=await inv("acc_status",{service:id})}catch(_){}
- renderAccounts()}
+ const a=accSt(id);if(a.busy==="logout")return;
+ const epoch=a.epoch,req=++a.statusReq;
+ try{
+  const state=await inv("acc_status",{service:id});
+  if(a.epoch!==epoch||a.statusReq!==req||!state||typeof state.connected!=="boolean")return;
+  if(!!a.st?.connected!==state.connected||(state.user&&a.st?.user&&state.user!==a.st.user))accInvalidate(a);
+  a.st=state;renderAccounts();
+ }catch(_){/* A temporary IPC failure is not a confirmed account change. */}
+}
 function accRefreshAll(){
  spCheckLogin();
  ACC_RUST.forEach(accRefresh);
- if(TAURI&&svc("sp").conn&&!SP.me)inv("spotify_me").then(m=>{if(m){SP.me=m;renderAccounts()}}).catch(()=>{})}
+ const a=accSt("sp");
+ if(TAURI&&navigator.onLine!==false&&svc("sp").conn&&!SP.me&&!SPLogin.watching&&a.busy!=="logout"){
+  const epoch=a.epoch,req=++a.statusReq;
+  inv("spotify_me").then(m=>{
+   if(m&&a.epoch===epoch&&a.statusReq===req&&a.busy!=="logout"&&!SP.me){SP.me=m;renderAccounts()}
+  }).catch(()=>{});
+ }}
 document.addEventListener("click",e=>{
  const b=e.target.closest?.("[data-accin],[data-accout],[data-accimp],[data-accrow],[data-accall],[data-accretry],#acc-link-imp");
  if(!b)return;
@@ -2786,17 +2836,27 @@ function rowsHTML(list,ctx,fn=x=>row(x),attrs=""){
    its artist, so a separate table would only be one more thing to keep in
    sync. Favourite artists are stored, since that is a user decision. */
 function artistList(){
- const by=new Map();
- TRACKS.filter(x=>x.mode!=="empty").forEach(x=>{
+ const by=new Map(),seen=new Set();
+ // TRACKS also contains transient search results and cached provider cards.
+ // Only the user's actual files, saved tracks, playlists, downloads and
+ // listening history belong in the library artist cards.
+ const localKeys=new Set(TRACKS.filter(x=>x.s==="local").map(trackKey));
+ const library=[...TRACKS.filter(x=>x.s==="local"||x.fav),...PLAYLISTS.flatMap(p=>p.tracks||[]),
+  ...HISTORY.map(h=>h.tr).filter(x=>x&&(x.s!=="local"||localKeys.has(trackKey(x)))),...(TAURI?offTracks():[]),S.current];
+ library.filter(x=>x&&x.mode!=="empty"&&x.id).forEach(x=>{
+  const id=trackKey(x);if(seen.has(id))return;seen.add(id);
   /* a collaboration belongs to each of its artists, not to a third artist
      called "A, B" (round 9: "two artists, only one opens") */
   for(const k of splitArtists(x.a)){if(!k||k==="—")continue;
    if(!by.has(k))by.set(k,[]);
    by.get(k).push(x)}});
- return [...by.entries()].map(([name,list])=>({
-  name,list,
-  art:list.find(x=>x.art)?.art||null,
-  fav:FAV_ARTISTS.includes(name)}))
+ // Following an artist is itself a saved library item, even before a track
+ // is saved. An unfollowed artist with zero tracks disappears naturally.
+ for(const name of FAV_ARTISTS)if(name&&!by.has(name))by.set(name,[]);
+ return [...by.entries()].map(([name,list])=>{
+  let art=null;for(const x of list){art=window.mwPresentationArt?.(x)||x.art||null;if(art)break}
+  return {name,list,art,fav:FAV_ARTISTS.includes(name)}
+ })
   .sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||b.list.length-a.list.length)}
 
 let FAV_ARTISTS=[];
@@ -2804,7 +2864,7 @@ function toggleFavArtist(name){
  FAV_ARTISTS=FAV_ARTISTS.includes(name)
   ?FAV_ARTISTS.filter(x=>x!==name)
   :[...FAV_ARTISTS,name];
- save();renderLib();
+ save();if(S.view==="library")renderLib();
  if(sb&&sbUser)syncFavArtists()}
 async function syncFavArtists(){
  /* Through the RPC, not a direct upsert: it caps the array server-side, and the
@@ -2813,24 +2873,68 @@ async function syncFavArtists(){
  catch(e){console.warn("fav artists:",e.message||e)}}
 
 /* Artist page: everything by them in the library, plus a follow toggle. */
-let artOpen=null;
+let artOpen=null,artOrigin=null;
+const artistWord=(ru,en)=>LANG==="ru"?ru:en;
+function artistCount(n){
+ const ru=n%100>=11&&n%100<=14?"треков":n%10===1?"трек":n%10>=2&&n%10<=4?"трека":"треков";
+ return n+" "+artistWord(ru,n===1?"track":"tracks");
+}
+document.addEventListener("error",e=>{
+ if(e.target instanceof HTMLImageElement&&e.target.closest(".artist-card-art,.artist-local-art"))e.target.remove();
+},true);
+function artistLibraryArt(a,cls){
+ // This is a representative album cover from local/saved music, NOT a
+ // claimed artist portrait. Neutral placeholder stays beneath it on error.
+ const url=cssUrlRaw(a.art);
+ return `<span class="${cls}">${msym("person",32)}${url?`<img src="${esc(url)}" alt="" loading="lazy" decoding="async" draggable="false">`:""}</span>`;
+}
+function libraryArtistBack(name){
+ const origin=artOrigin;artOrigin=null;artOpen=null;
+ if(origin?.view==="search"){
+  const q=document.getElementById("q");if(q)q.value=origin.query||"";go("search");q?.focus();return;
+ }
+ if(origin?.view&&origin.view!=="library"){go(origin.view);return}
+ go("library",origin?.tab||"art");
+ const match=[...document.querySelectorAll("#libbody [data-artist]")].find(el=>el.dataset.artist===name);
+ (match||document.querySelector("#libtabs [aria-selected=true]"))?.focus({preventScroll:true});
+}
 function renderArtist(name){
- const b=document.getElementById("libbody");
- const a=artistList().find(x=>x.name===name);
+ const b=document.getElementById("libbody"),a=artistList().find(x=>x.name===name);
  if(!a){artOpen=null;return renderLib()}
- b.innerHTML=`<div class="plhead">
-   <button class="btn" id="artback"><span class="material-symbols-rounded" style="font-size:16px">arrow_back</span> ${t("lib.art")}</button>
-   <b>${esc(a.name)}</b><span>${a.list.length} ${t("tracks")}</span>
-   <button class="btn ${a.fav?"on":""}" id="artfav"><span class="material-symbols-rounded" style="font-size:16px">favorite</span> ${a.fav?t("art.unfollow"):t("art.follow")}</button>
-   <button class="btn" id="artplay"><span class="material-symbols-rounded" style="font-size:16px">play_arrow</span> ${t("pl.playall")}</button></div>
-   `+rowsHTML(a.list,"art:"+a.name);
- document.getElementById("artback").onclick=()=>{artOpen=null;renderLib()};
- document.getElementById("artfav").onclick=()=>{toggleFavArtist(a.name);renderArtist(a.name)};
- document.getElementById("artplay").onclick=()=>{
-  /* buildQueue fills the rest from the artist context; assigning `queue` by hand
-     here is what used to make the panel and the playback order disagree. */
-  setTrack(a.list[0],true,true,"art:"+a.name)};
- icons()}
+ const active=document.activeElement,restore=b.querySelector(".artist-local-page[data-artist-name]")?.dataset.artistName===name&&b.contains(active)&&["artback","artfav","artplay","artabout"].includes(active.id)?active.id:null;
+ const heading=artistWord("В вашей медиатеке","In your library");
+ b.innerHTML=`<section class="artist-local-page" data-artist-name="${esc(a.name)}" aria-labelledby="arttitle">
+    <button class="btn artist-local-back" id="artback">${msym("arrow_back",18)} ${artistWord("Назад","Back")}</button>
+    <div class="artist-local-header">
+      ${artistLibraryArt(a,"artist-local-art")}
+      <div class="artist-local-copy"><p class="artist-kicker">${heading}</p><h1 id="arttitle" tabindex="-1">${esc(a.name)}</h1><p class="artist-count">${esc(artistCount(a.list.length))}</p></div>
+    </div>
+    <div class="artist-local-actions">
+      ${a.list.length?`<button class="btn primary" id="artplay">${msym("play_arrow",18)} ${t("pl.playall")}</button>`:""}
+      <button class="btn${a.fav?" on":""}" id="artfav" aria-pressed="${a.fav}">${msym("favorite",18)} ${a.fav?t("art.unfollow"):t("art.follow")}</button>
+      ${TAURI?`<button class="btn" id="artabout" data-artpage="${esc(a.name)}" title="${esc(artistWord("Запросить сведения об артисте в интернете","Look up artist information online"))}">${msym("public",18)} ${artistWord("Об артисте онлайн","Online artist info")}</button>`:""}
+    </div>
+    ${a.list.length?`<h2 class="artist-track-title">${artistWord("Ваши треки","Your tracks")}</h2>`+rowsHTML(a.list,"art:"+a.name):
+      `<p class="ph artist-empty">${artistWord("В медиатеке пока нет треков этого артиста.","There are no tracks by this artist in your library yet.")}</p>`}
+  </section>`;
+ document.getElementById("artback").onclick=()=>libraryArtistBack(a.name);
+ document.getElementById("artfav").onclick=e=>{
+  const focused=document.activeElement===e.currentTarget;toggleFavArtist(a.name);
+  if(focused) (document.getElementById("artfav")||document.querySelector("#libtabs [aria-selected=true]"))?.focus({preventScroll:true});
+ };
+ document.getElementById("artplay")?.addEventListener("click",()=>setTrack(a.list[0],true,true,"art:"+a.name));
+ if(restore&&document.activeElement===document.body)document.getElementById(restore)?.focus({preventScroll:true});
+ icons()
+}
+function openLibraryArtist(name){
+ const a=artistList().find(x=>x.name===name)||artistList().find(x=>x.name.toLowerCase()===String(name).toLowerCase());
+ if(!a)return false;
+ if(!(S.view==="library"&&S.tab==="art"&&artOpen))artOrigin={view:S.view,tab:S.tab,query:document.getElementById("q")?.value||""};
+ artOpen=a.name;go("library","art");
+ document.getElementById("v-library")?.scrollTo(0,0);
+ document.getElementById("arttitle")?.focus({preventScroll:true});
+ return true;
+}
 
 /* "A, B & C feat. D" -> ["A", ", ", "B", " & ", "C", " feat. ", "D"]: names
    at even positions, the original separators between them. Round 9 ("two
@@ -2857,15 +2961,11 @@ function artistLinksHTML(a,cls){
    the library yet gets a search for their name instead of an empty page. */
 function openArtist(name){
  if(!name)return;
- const first=String(name).split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b)\s*/i)[0].trim()||name;
- const list=artistList();
- const hit=list.find(x=>x.name===name)||list.find(x=>x.name.toLowerCase()===first.toLowerCase());
- if(!hit){
-  const q=document.getElementById("q");if(q)q.value=first;
-  go("search");return}
- go("library","art");artOpen=hit.name;
- document.querySelectorAll("#libtabs [data-tab]").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab==="art"));
- renderArtist(hit.name)}
+ if(openLibraryArtist(String(name)))return;
+ const q=document.getElementById("q");if(q)q.value=String(name);
+ go("search");
+ q?.focus();
+}
 /* Removing imported files. They are only referenced by path, so this forgets
    them — it never deletes anything from disk. */
 function detachLocal(items){
@@ -3059,10 +3159,10 @@ function renderLibContent(){
  else if(S.tab==="art"){
   const arts=artistList();
   b.innerHTML=arts.length
-   ?`<div class="plgrid">`+arts.map(a=>`
-     <button class="plc" data-artist="${esc(a.name)}">
-      <span class="sq" ${coverStyle(a.art,"54%","22%")}></span>
-      <b>${esc(a.name)}</b><span>${a.list.length} ${t("tracks")}${a.fav?` · <span class="material-symbols-rounded" style="font-size:13px">favorite</span>`:""}</span></button>`).join("")+`</div>`
+   ?`<div class="artist-library-grid">`+arts.map(a=>`
+     <button type="button" class="artist-library-card" data-artist="${esc(a.name)}" aria-label="${esc(a.name+" — "+artistCount(a.list.length)+(a.fav?", "+artistWord("Подписка","Following"):""))}">
+      ${artistLibraryArt(a,"artist-card-art")}
+      <span class="artist-card-copy"><b>${esc(a.name)}</b><small>${esc(artistCount(a.list.length))}${a.fav?' · '+msym("favorite",14):""}</small></span></button>`).join("")+`</div>`
    :empty("user",t("art.none.t"),t("art.none.s"))}
  else if(S.tab==="rec"&&window.MWRecentOverview){
   window.MWRecentOverview.render(b,HISTORY,LANG,
@@ -3115,8 +3215,8 @@ async function search(v,silent){
 
  /* A pasted link is an import and ignores the scope; otherwise a picked
     service narrows both the tracks and the artist/album/playlist cards. */
- const scope=linkQ?"":searchScope();
- const act=SERVICES.filter(s=>s.conn&&s.on&&!s.local&&(!scope||s.id===scope));
+ const scope=linkQ?"":searchScope(),online=navigator.onLine!==false;
+ const act=online?SERVICES.filter(s=>s.conn&&s.on&&!s.local&&(!scope||s.id===scope)):[];
  cnt.innerHTML=act.length?`<span class="search-spinner"></span>${t("s.ing")}: ${esc(act.map(s=>svc(s.id).name).join(", "))}`:(scope==="local"?"":t("s.nosvc"));
  box.classList.add("searching");
 
@@ -3127,7 +3227,8 @@ async function search(v,silent){
 
   /* Check for direct public URL imports pasted into the search box */
   let remote=[];
-  if(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/i.test(q)){
+  if(!online){/* Local files are usable without waiting for any provider. */}
+  else if(/spotify\.com\/(track|album|playlist)\/([a-zA-Z0-9]+)/i.test(q)){
    cnt.innerHTML=`<span class="search-spinner"></span>Spotify: ${t("ly.load")||"..."}`;
    remote=await inv("spotify_public_playlist_tracks",{urlOrId:raw}).catch(()=>[]);
   }else if(/music\.youtube\.com|youtube\.com\/playlist/i.test(q)){
@@ -3734,7 +3835,7 @@ function fpxShell(fpc){
     </div>
     <button class="fpx-ib" id="fpx-aux-toggle" type="button" aria-controls="fpx-aux-tools" aria-expanded="false" data-i18n-title="ui.playerTools" title="${esc(t("ui.playerTools"))}" data-i18n-aria="ui.playerTools" aria-label="${esc(t("ui.playerTools"))}">${playerIcon("more",20)}</button>
     <button class="fpx-ib" id="fp-eq-btn" data-i18n-title="ui.eq" title="${esc(t("ui.eq"))}" data-i18n-aria="ui.eq" aria-label="${esc(t("ui.eq"))}">${fpxI("equalizer",19)}</button>
-    <button class="fpx-ib" id="fp-settings-btn" data-i18n-title="fp.set.t" title="${esc(t("fp.set.t"))}" data-i18n-aria="fp.set.t" aria-label="${esc(t("fp.set.t"))}">${fpxI("tune",19)}</button>
+    <button class="fpx-ib" id="fp-settings-btn" type="button" aria-controls="fp-settings-popover" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="fp.set.t" title="${esc(t("fp.set.t"))}" data-i18n-aria="fp.set.t" aria-label="${esc(t("fp.set.t"))}">${fpxI("tune",19)}</button>
    </div>
   </div>
   <div class="fpx-body">
@@ -5609,6 +5710,7 @@ function toggleService(sid){
  if(!target)return;
  if(!target.conn)return go("settings");
  target.on=!target.on;
+ if(!target.local)S.svcOn={...(S.svcOn||{}),[sid]:target.on};
  if(!target.on){
   WAVE=WAVE.filter(x=>x.s!==sid);
   queue=queue.filter(x=>x.s!==sid);
@@ -5691,7 +5793,7 @@ function setovInit(){
    target.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:RM?"instant":"smooth"});return;
   }
   if(e.target.closest("#settings-fp-jump")){
-   closeSettings(true);openFP();fpSettings(true);document.getElementById("fpset-close")?.focus({preventScroll:true});
+   closeSettings(true);openFP();fpSettings(true);
   }
  });
  const q=document.getElementById("setov-q");
@@ -5870,7 +5972,7 @@ document.body.addEventListener("click",e=>{
   return}
  const pl=e.target.closest("[data-pl]");if(pl){openPl(+pl.dataset.pl);return}
  const realPl=e.target.closest("[data-plid]");if(realPl){plOpen=realPl.dataset.plid;renderLib();return}
- const art=e.target.closest("[data-artist]");if(art){artOpen=art.dataset.artist;renderArtist(artOpen);return}
+ const art=e.target.closest("#libbody [data-artist]");if(art){openLibraryArtist(art.dataset.artist);return}
  const rm=e.target.closest("[data-rmlocal]");if(rm){e.stopPropagation();removeLocal(rm.dataset.rmlocal);return}
  const rmp=e.target.closest("[data-rmpl]");if(rmp){
   e.stopPropagation();
@@ -6398,7 +6500,7 @@ function fpWake(){
  if(!S.playing||S.x.idle===false||fpSettingsOpen())return;
  fpIdleTimer=setTimeout(()=>{
   if(fp.dataset.open!=="true"||!S.playing||S.x.idle===false||fpSettingsOpen())return;
-  if(document.querySelector("#sleep-pop,#src-pop")||c.querySelector(".fpx-panel:hover,.fpx-top:hover,.fpx-divider:focus-visible,.fpx-side:hover")){fpWake();return}
+  if(document.querySelector("#sleep-pop,#src-pop")||c.querySelector(".fpx-panel:hover,.fpx-top:hover,.fpx-side:hover,:focus-visible")){fpWake();return}
   c.dataset.active="false"},3500)}
 /* Beat pulse: the cover breathes with the low end. A fast and a slow average
    of the bass; only the part of the fast one above the slow one (an onset)
@@ -6445,7 +6547,7 @@ function fpSegPaint(id,attr,val){
  document.querySelectorAll(`#${id} .seg-btn`).forEach(b=>{const on=b.dataset[attr]===val;
   b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on))})}
 function fpRangePaint(id,val,txt){
- const r=document.getElementById(id);if(r){r.value=val;paintRange(r)}
+ const r=document.getElementById(id);if(r){r.value=val;r.setAttribute("aria-valuetext",txt);paintRange(r)}
  const v=document.getElementById(id.replace(/-range$/,"-val"));if(v)v.textContent=txt}
 function fpSwPaint(id,on){
  const b=document.getElementById(id);if(!b)return;
@@ -6453,8 +6555,8 @@ function fpSwPaint(id,on){
 function fpWallUI(){
  const W=window.MWFX?.wall;if(!W)return;const st=W.settings;
  const d=document.getElementById("fp-wall-dim"),b=document.getElementById("fp-wall-blur");
- if(d){d.value=st.wallDim;paintRange(d);document.getElementById("fp-wall-dim-val").textContent=st.wallDim+"%"}
- if(b){b.value=st.wallBlur;paintRange(b);document.getElementById("fp-wall-blur-val").textContent=st.wallBlur+"px"}}
+ if(d){d.value=st.wallDim;d.setAttribute("aria-valuetext",st.wallDim+"%");paintRange(d);document.getElementById("fp-wall-dim-val").textContent=st.wallDim+"%"}
+ if(b){b.value=st.wallBlur;b.setAttribute("aria-valuetext",st.wallBlur+"px");paintRange(b);document.getElementById("fp-wall-blur-val").textContent=st.wallBlur+"px"}}
 function syncFPSettingsUI(){
  const X=S.x;
  fpSegPaint("fp-bg-mode-group","bg",S.fpBgMode||"dynamic");
@@ -6468,7 +6570,6 @@ function syncFPSettingsUI(){
  const mobile=document.documentElement.hasAttribute("data-mobile");
  const actual=Math.round(Math.max(24,Math.min(88,Number(S.ly.size)||44))*(mobile ? .273 : .32)+8);
  fpRangePaint("fp-lysize-range",S.ly.size,`${actual}px`);
- document.getElementById("fp-lysize-range")?.setAttribute("aria-valuetext",`${actual}px`);
  fpSwPaint("fp-divider-line-sw",X.dividerLine!==false);
  fpSwPaint("fp-lyblur-sw",X.lyBlur!==false);
  fpSwPaint("fp-drift-sw",X.shrink!==false);
@@ -6480,23 +6581,45 @@ function syncFPSettingsUI(){
 let saveT=0;
 function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,350)}
 /* The settings sheet slides in from the right edge of the player. */
-let fpSetTimer=0;
+let fpSetTimer=0,fpSetFocusEpoch=0;
 function fpSettingsOpen(){const p=document.getElementById("fp-settings-popover");return !!p&&!p.hidden&&p.dataset.open==="true"}
+function fpSettingsFocus(p){
+ const epoch=++fpSetFocusEpoch;
+ const attempt=()=>{
+  if(epoch!==fpSetFocusEpoch||!fpSettingsOpen()||p.contains(document.activeElement)||
+   document.querySelector("dialog[open],#modal[data-open=true]"))return;
+  document.getElementById("fpset-close")?.focus({preventScroll:true})
+ };
+ // The appearance shortcut can open both the player and its settings in the
+ // same frame. A transitioning native WebView may not accept focus yet.
+ attempt();requestAnimationFrame(attempt);[60,180,360,540].forEach(ms=>setTimeout(attempt,ms));
+}
 function fpSettings(open,instant){
  const p=document.getElementById("fp-settings-popover");if(!p)return;
+ const wasOpen=fpSettingsOpen();
  clearTimeout(fpSetTimer);
- const btn=document.getElementById("fp-settings-btn");
+ const btn=document.getElementById("fp-settings-btn"),stage=document.getElementById("fpc");
  if(btn){btn.setAttribute("aria-expanded",String(!!open));btn.setAttribute("aria-pressed",String(!!open))}
  if(open){
-  syncFPSettingsUI();p.hidden=false;void p.offsetWidth;p.dataset.open="true";
-  document.getElementById("fpc")?.setAttribute("data-active","true");clearTimeout(fpIdleTimer);
-  requestAnimationFrame(()=>{p.querySelectorAll('input[type=range]').forEach(paintRange);paintAllSegs?.()});
+  syncFPSettingsUI();p.hidden=false;p.inert=false;void p.offsetWidth;p.dataset.open="true";
+  if(stage){stage.dataset.active="true";stage.inert=true}
+  clearTimeout(fpIdleTimer);
+  if(!wasOpen)fpSettingsFocus(p);
+  requestAnimationFrame(()=>{if(fpSettingsOpen()){p.querySelectorAll('input[type=range]').forEach(paintRange);paintAllSegs?.()}});
   return}
  if(p.hidden)return;
- p.dataset.open="false";
+ // The player can close independently while its native font menu is open.
+ // Dismiss only the choice owned by this sheet, not another settings dialog.
+ const choice=document.getElementById("choice-sheet");
+ if(choice?.open&&p.querySelector('[data-choice-trigger="fp-font-select"][aria-expanded="true"]'))choice.close();
+ ++fpSetFocusEpoch;p.dataset.open="false";p.inert=true;
+ if(stage)stage.inert=false;
  if(instant||RM)p.hidden=true;
  else fpSetTimer=setTimeout(()=>{if(p.dataset.open!=="true")p.hidden=true},340);
- fpWake()}
+ fpWake();
+ // The full player can also close the sheet as part of its own dismissal.
+ // In that case preserve the caller's existing return focus outside the player.
+ if(wasOpen&&!instant&&fp.dataset.open==="true")btn?.focus({preventScroll:true})}
 function initFPSettings(){
  const on=(id,ev,fn)=>document.getElementById(id)?.addEventListener(ev,fn);
  const after=(rerender)=>{applyFPSettings();syncFPSettingsUI();saveSoon();if(rerender&&fp.dataset.open==="true")renderFP()};
@@ -6504,6 +6627,21 @@ function initFPSettings(){
  const rangew=(id,fn)=>on(id,"input",e=>{fn(+e.target.value);after()});
  const sww=(id,fn)=>on(id,"click",()=>{fn();after()});
  on("fpset-close","click",()=>fpSettings(false));
+ // A dialog keyboard path must not enter the player behind it. The nested
+ // native font choice owns its own keyboard events outside this subtree.
+ document.addEventListener("keydown",e=>{
+  if(!fpSettingsOpen()||e.defaultPrevented||document.querySelector("dialog[open],#modal[data-open=true],#cropper[data-open=true],#lyric-edit-modal[data-open=true]"))return;
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();fpSettings(false);return}
+  if(e.key!=="Tab")return;
+  // Include document-level recovery if a desktop titlebar click blurred the
+  // dialog without closing it; a subsequent Tab must still return here.
+  const nodes=modalControls(document.getElementById("fp-settings-popover")).filter(n=>getComputedStyle(n).visibility==="visible");
+  const first=nodes[0],last=nodes.at(-1),at=nodes.indexOf(document.activeElement);
+  if(!first)return;
+  if(at<0||(e.shiftKey&&at===0)||(!e.shiftKey&&at===nodes.length-1)){
+   e.preventDefault();(e.shiftKey?last:first).focus();
+  }
+ });
  segw("fp-bg-mode-group","bg",v=>{S.fpBgMode=v;
   const W=window.MWFX?.wall;
   if(v==="wallpaper"&&W&&!W.has())W.pick().then(ok=>{if(ok){applyFPSettings();syncFPSettingsUI()}})});
@@ -6522,7 +6660,12 @@ function initFPSettings(){
  const W=window.MWFX?.wall;
  if(W){
   on("fp-wall-pick","click",async()=>{if(await W.pick()){S.fpBgMode="wallpaper";after()}});
-  on("fp-wall-clear","click",async()=>{await W.clear();if(S.fpBgMode==="wallpaper")S.fpBgMode="dynamic";after()});
+  on("fp-wall-clear","click",async e=>{
+   const from=e.currentTarget,restore=document.activeElement===from;
+   await W.clear();if(S.fpBgMode==="wallpaper")S.fpBgMode="dynamic";after();
+   if(restore&&fpSettingsOpen()&&(document.activeElement===from||document.activeElement===document.body||document.activeElement===document.documentElement))
+    document.querySelector('#fp-bg-mode-group [data-bg="dynamic"]')?.focus({preventScroll:true});
+  });
   on("fp-wall-dim","input",e=>{W.settings.wallDim=+e.target.value;W.save();fpWallUI();W.render()});
   on("fp-wall-blur","input",e=>{W.settings.wallBlur=+e.target.value;W.save();fpWallUI();W.render()});
   fpWallUI();W.load()}
@@ -6787,11 +6930,11 @@ function closeFP(){
  if(to&&fp.dataset.open==="true")window.MWFX?.cover.flyTo(to);
  clearTimeout(fpCloseTimer);fpCloseTimer=setTimeout(()=>window.MWFX?.cover.reset(),420);
  fp.dataset.open="false";document.getElementById("np-open")?.setAttribute("aria-expanded","false");
+ fpSettings(false,true);
  ++npFocusEpoch;const restore=npReturnFocus;npReturnFocus=null;if(restore?.isConnected&&restore.getClientRects().length)restore.focus({preventScroll:true});
  window.MWFX?.wall.render();
  clipRefresh();
  clearTimeout(fpIdleTimer);
- fpSettings(false,true);
  document.querySelectorAll("#sleep-pop,#src-pop").forEach(p=>p.remove());
  fpBeatReset();
  /* The blurred sleeve behind the ambient mode is a large layer; drop it while
@@ -6881,6 +7024,7 @@ if(fp&&fpcEl&&!document.documentElement.hasAttribute("data-mobile")){
 }
 fp.addEventListener("pointermove",fpWake);
 fp.addEventListener("pointerdown",fpWake);
+fp.addEventListener("focusin",fpWake);
 fp.addEventListener("click",e=>{
  if(e.target.closest("#fp-settings-btn")){fpSettings(!fpSettingsOpen());return}
  if(e.target.closest("#fp-settings-popover"))return;
@@ -7008,8 +7152,7 @@ function saveNow(){
  clearTimeout(saveTimer);saveTimer=0;
  const fullData={
   lang:LANG,theme:S.theme,accent:S.accent,glow:S.glow,blur:S.blur,dens:S.dens,dens2:1,pspeed:S.pspeed,
-  svcOn:SERVICES.some(s=>!s.local&&s.on!==s.conn)
-   ?Object.fromEntries(SERVICES.filter(s=>!s.local).map(s=>[s.id,s.on])):null,
+  svcOn:S.svcOn?{...S.svcOn}:null,
   discord:{...S.discord,cid:S.discord.cid||""},fpMode:S.fpMode,ly:S.ly,fpBgMode:S.fpBgMode,fpGlow:S.fpGlow,fpBlur:S.fpBlur,lyKaraoke:S.lyKaraoke,fpWobble:S.fpWobble,fpZoom:S.fpZoom||"normal",fpDrift:S.fpDrift!==false,x:S.x,profileTrack:S.profileTrack||null,
   avatar:S.avatar||null,banner:S.banner||null,username:S.username||null,
   lite:S.lite,litePrev,quality:S.quality,vol:S.vol,eq:S.eq,preset:S.preset,custom:S.custom,
@@ -7126,7 +7269,7 @@ function restore(){try{
  if(d.avatar)S.avatar=d.avatar;
  if(d.banner)S.banner=d.banner;
  if(d.username)S.username=d.username;
- /* Service switches must land before initServices() runs (it reads SVC_ON); */
+ /* Service switches must land before initServices() runs (it reads S.svcOn). */
  if(d.svcOn&&typeof d.svcOn==="object")S.svcOn=d.svcOn;
  if(d.discord&&typeof d.discord==="object"){
   S.discord.on=!!d.discord.on;
@@ -7768,7 +7911,7 @@ function humanStreamError(why){
    the shared counter and returned [], so the wave was built from favorites
    only. */
 async function searchRemote(query,only){
- if(!TAURI||!query.trim())return [];
+ if(!TAURI||navigator.onLine===false||!query.trim())return [];
  /* local is excluded: those files live on disk and the frontend filters them.
     `only` is the search box's scope; the wave always asks every service. */
  const services=SERVICES.filter(s=>s.on&&!s.local&&(!only||only.includes(s.id))).map(s=>s.id);
@@ -7887,12 +8030,15 @@ async function refreshCacheSize(){
 
 async function saveToken(id,tok){if(TAURI)return inv("set_service_token",{service:id,token:tok});localStorage.setItem("mw.tok."+id,tok)}
 async function deleteToken(id){if(TAURI)return inv("delete_service_token",{service:id});localStorage.removeItem("mw.tok."+id)}
+let serviceInitSeq=0;
 async function initServices(){
+ const req=++serviceInitSeq;
  try{
   let ids=TAURI?await inv("list_connected_services")
    :SERVICES.map(s=>s.id).filter(id=>localStorage.getItem("mw.tok."+id));
+  if(!Array.isArray(ids))throw new Error("service list unavailable");
   let spMe=null;
-  if(TAURI){
+  if(TAURI&&navigator.onLine!==false){
    try{
     spMe=await inv("spotify_me").catch(()=>null);
     if(spMe&&!ids.includes("sp"))ids.push("sp");
@@ -7909,10 +8055,11 @@ async function initServices(){
      always available — but its sound comes from matching on the other
      services, so it is not switched on behind the user's back: off until
      they turn it on or sign in. */
+  if(req!==serviceInitSeq)return;
   SERVICES.forEach(s=>{
    if(s.local)return;
    s.conn=ids.includes(s.id);
-   const dflt=s.conn&&(s.id!=="sp"||!!spMe);
+   const dflt=s.conn&&(s.id!=="sp"||!!(spMe||SP.me));
    s.on=S.svcOn&&s.id in S.svcOn?!!S.svcOn[s.id]&&s.conn:dflt});
   renderSrv();renderAccounts();icons();
  }catch(e){console.warn("keychain unavailable:",e)}}
@@ -13521,23 +13668,32 @@ Promise.race([
    to a playable source. */
 
 async function renderSpotify(){
- const panel=document.getElementById("sppanel"),body=document.getElementById("spbody");
- if(!panel)return;
+ const panel=document.getElementById("sppanel"),body=document.getElementById("spbody"),a=accSt("sp"),epoch=a.epoch;
+ const current=()=>a.epoch===epoch&&a.busy!=="logout";
+ if(!panel||!body||!current())return;
  panel.hidden=false;
  if(TAURI&&!SP_CLIENT_ID){
   SP_CLIENT_ID=(await inv("spotify_get_client_id").catch(()=>""))||"";
  }
  const available=TAURI?await inv("spotify_available").catch(()=>false):false;
- if(!SP.me&&available)SP.me=await inv("spotify_me").catch(()=>null);
+ if(!current())return;
+ if(!SP.me&&available&&navigator.onLine!==false){
+  const me=await inv("spotify_me").catch(()=>null);
+  if(!current())return;
+  if(!SP.me&&me)SP.me=me;
+ }
  if(SP.me){
   body.innerHTML=`<p class="ph" style="margin:0 0 10px">${esc(SP.me.name||SP.me.id)} · ${SP.me.product||"free"} <button class="btn sm" id="sp-out" style="margin-left:8px">${t("sp.logout")}</button> <button class="btn sm" id="sp-modal-imp" style="margin-left:6px">${t("import.btn")||"Импорт по ссылке"}</button></p>
    <div id="splists"><p class="ph">${t("sp.loading")}</p></div>`;
   document.getElementById("sp-out").onclick=async()=>{
-   await inv("spotify_logout").catch(()=>{});SP={me:null,lists:null};renderSpotify();renderAccounts()};
+   if(await accLogout("sp"))renderSpotify()};
   document.getElementById("sp-modal-imp").onclick=openImportModal;
   if(!SP.lists){
-   SP.lists=await inv("spotify_playlists").catch(e=>{toast(String(e.message||e));return null})}
-  const list=document.getElementById("splists");
+   const id=SP.me.id,lists=await inv("spotify_playlists").catch(e=>{if(current())toast(String(e.message||e));return null});
+   if(!current()||SP.me?.id!==id)return;
+   SP.lists=lists;
+  }
+  const list=document.getElementById("splists");if(!list||!current())return;
   if(!SP.lists){list.innerHTML=`<p class="ph">${t("sp.nolists")}</p>`;return}
   list.innerHTML=(SP.lists||[]).map(p=>
    `<div class="chatrow asrow" style="grid-template-columns:auto 1fr auto">

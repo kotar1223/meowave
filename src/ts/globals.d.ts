@@ -370,6 +370,7 @@ declare function go(view: string, libraryTab?: string): void;
 declare function showLibTab(tab: string): void;
 declare function search(query: string, silent?: boolean): Promise<unknown>;
 declare function artistList(): MwArtist[];
+declare function openLibraryArtist(name: string): boolean;
 declare let sb: MwSupabase | null;
 declare let sbUser: MwUser | null;
 declare let sbProfile: MwProfile | null;

@@ -4499,6 +4499,10 @@ html[data-wall] body{background:#000}
 .fpset .seg-btn{border-radius:10px;padding:7px 6px;font-size:.76rem;color:rgb(255 255 255/.62);transition:background-color .2s var(--e),color .2s var(--e)}
 .fpset .seg-btn:hover{color:#fff}
 .fpset .seg-btn.active{background:#fff;color:#111;box-shadow:none}
+/* The player sheet stays dark even with a light/custom app theme. Keep its
+   keyboard indicator legible across both selected and unselected controls. */
+.fpset :is(button,input[type=range],select):focus-visible{outline:2px solid #fff;outline-offset:2px}
+.fpset .seg-btn:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
 .fpset .fpset-select{width:100%;max-width:none;padding:9px 10px;border-radius:12px;background:rgb(0 0 0/.22);border:1px solid rgb(255 255 255/.1)}
 .fpset-card>.fpset-row:has(>.fpset-select){flex-direction:column;align-items:stretch;gap:9px}
 .fpset .fpwall-file{background:rgb(0 0 0/.2)}

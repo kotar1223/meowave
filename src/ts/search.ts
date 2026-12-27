@@ -45,8 +45,9 @@ const STRINGS: Record<"ru" | "en", Record<string, string>> = {
     "sr.load": "Загружаем чарты…", "sr.err": "Чарты не загрузились", "sr.retry": "Обновить",
     "sr.all": "Показать все · {n}", "sr.less": "Свернуть", "sr.play": "Слушать",
     "sr.artists": "Артисты", "sr.playlists": "Плейлисты", "sr.albums": "Альбомы", "sr.tracks": "Треки",
-    "sr.mine": "В вашей медиатеке", "sr.pl": "Ваш плейлист · {n}", "sr.art": "В медиатеке · {n}",
+    "sr.mine": "В вашей медиатеке", "sr.pl": "Ваш плейлист · {n}", "sr.art": "Медиатека · {n}",
     "sr.off": "Чарты загружаются в приложении — в браузерной версии их нет",
+    "sr.netoff": "Нет сети — поиск по локальным файлам",
     "sr.f.all": "Всё", "sr.f.tracks": "Треки", "sr.f.artists": "Артисты", "sr.f.playlists": "Плейлисты", "sr.f.albums": "Альбомы",
     "sr.alltr": "Все треки · {n}",
   },
@@ -56,8 +57,9 @@ const STRINGS: Record<"ru" | "en", Record<string, string>> = {
     "sr.load": "Loading the charts…", "sr.err": "The charts didn't load", "sr.retry": "Refresh",
     "sr.all": "Show all · {n}", "sr.less": "Show less", "sr.play": "Play",
     "sr.artists": "Artists", "sr.playlists": "Playlists", "sr.albums": "Albums", "sr.tracks": "Tracks",
-    "sr.mine": "In your library", "sr.pl": "Your playlist · {n}", "sr.art": "In your library · {n}",
+    "sr.mine": "In your library", "sr.pl": "Your playlist · {n}", "sr.art": "Library · {n}",
     "sr.off": "Charts load in the app — the browser version has none",
+    "sr.netoff": "Offline — search your local files",
     "sr.f.all": "All", "sr.f.tracks": "Tracks", "sr.f.artists": "Artists", "sr.f.playlists": "Playlists", "sr.f.albums": "Albums",
     "sr.alltr": "All tracks · {n}",
   },
@@ -92,6 +94,7 @@ function cachedTrend(r: string): Trend | null {
   return c && c.lang === LANG ? c : null;
 }
 function fetchTrend(r: string): Promise<Trend> {
+  if (navigator.onLine === false) return Promise.resolve(cachedTrend(r) || { at: Date.now(), lang: LANG, shelves: [] });
   const running = inflight.get(r);
   if (running) return running;
   const p = Promise.resolve(inv<MwShelf[]>("search_trending", { region: r, lang: LANG }))
@@ -141,8 +144,8 @@ function idle(box: HTMLElement | null): void {
   delete box.dataset.s2f;
   const r = region();
   const recent = recentHTML();
-  if (!TAURI) {
-    box.innerHTML = recent + empty("search", t("s.idle.t"), t("s.idle.s")) + `<p class="s2-note">${esc(t("sr.off"))}</p>`;
+  if (!TAURI || navigator.onLine === false) {
+    box.innerHTML = recent + empty("search", t("s.idle.t"), t("s.idle.s")) + `<p class="s2-note">${esc(t(navigator.onLine === false ? "sr.netoff" : "sr.off"))}</p>`;
     icons();
     return;
   }
@@ -214,11 +217,12 @@ function recentHTML(): string {
 /* ─────────── artists, playlists, albums for a query ─────────── */
 const CARDS = new Map<string, Promise<MwShelf[]>>();
 function cardsFor(q: string): Promise<MwShelf[]> {
+  if (navigator.onLine === false) return Promise.resolve([]);
   const sc = window.searchScope?.() || "";
-  const k = LANG + "|" + sc + "|" + q;
+  const services = SERVICES.filter((s) => s.on && !s.local && (!sc || s.id === sc)).map((s) => s.id);
+  const k = LANG + "|" + sc + "|" + services.join(",") + "|" + q;
   const known = CARDS.get(k);
   if (known) return known;
-  const services = SERVICES.filter((s) => s.on && !s.local && (!sc || s.id === sc)).map((s) => s.id);
   const p: Promise<MwShelf[]> = TAURI && services.length && q.length >= 2
     ? Promise.resolve(inv<MwShelf[]>("search_cards", { query: q, services, lang: LANG }))
       .then((x) => (Array.isArray(x) ? x : []))
@@ -238,20 +242,19 @@ function cardsFor(q: string): Promise<MwShelf[]> {
 }
 const fold = (s: unknown): string =>
   String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ё/g, "е");
-/* Your own playlists and the artists of your library that match. An artist
-   the services already returned is not shown twice. */
-function mineFor(q: string, remote: MwShelf[] | null): { pls: string[]; arts: string[] } {
+/* Local artist cards are independent of provider identity. A same-name
+   remote result must not replace the user's private/offline library card. */
+function mineFor(q: string): { pls: string[]; arts: string[] } {
   const f = fold(q);
   if (f.length < 2) return { pls: [], arts: [] };
-  const taken = new Set((remote || []).flatMap((s) => s.cards || []).filter((c) => c.kind === "artist").map((c) => fold(c.t)));
   const pls = (PLAYLISTS || []).filter((p) => fold(p.name).includes(f)).slice(0, 8);
-  const arts = (typeof artistList === "function" ? artistList() : []).filter((a) => fold(a.name).includes(f) && !taken.has(fold(a.name))).slice(0, 8);
+  const arts = (typeof artistList === "function" ? artistList() : []).filter((a) => fold(a.name).includes(f)).slice(0, 8);
   return {
     pls: pls.map((p) => {
       const art = p.cover || (p.tracks || []).find((x) => x.art)?.art || "";
       return `<button class="hs-card" data-s2pl="${esc(p.id)}" title="${esc(p.name)}"><span class="hs-art">${IC("queue_music", 28)}${imgOf(art)}<i class="hs-go">${IC("arrow_forward", 20)}</i></span><b>${esc(p.name)}</b><small>${esc(tf("sr.pl", { n: (p.tracks || []).length }))}</small></button>`;
     }),
-    arts: arts.map((a) => `<button class="hs-card is-artist" data-artpage="${esc(a.name)}" title="${esc(a.name)}"><span class="hs-art">${IC("person", 28)}${imgOf(a.art)}</span><b>${esc(a.name)}</b><small>${esc(tf("sr.art", { n: a.list.length }))}</small></button>`),
+    arts: arts.map((a) => `<button class="hs-card is-artist" data-artpage="${esc(a.name)}" data-artist-origin="library" title="${esc(a.name)}"><span class="hs-art">${IC("person", 28)}${imgOf(a.art)}</span><b>${esc(a.name)}</b><small>${esc(tf("sr.art", { n: a.list.length }))}</small></button>`),
   };
 }
 /* One kind as a shelf: the services' cards through the home sheet's renderer
@@ -280,7 +283,7 @@ function paintMore(box: HTMLElement, q: string, remote: MwShelf[] | null): void 
   (remote || []).forEach((s) => {
     if (s && isKind(s.title) && Array.isArray(s.cards) && s.cards.length) by[s.title] = s;
   });
-  const mine = mineFor(q, remote);
+  const mine = mineFor(q);
   const html: Record<Kind, string> = {
     artists: shelfFor("artists", by.artists, mine.arts),
     playlists: shelfFor("playlists", by.playlists, mine.pls),
@@ -420,6 +423,11 @@ export function initSearch(): void {
   Object.assign(I18N.en, STRINGS.en);
   document.addEventListener("click", onClick);
   document.addEventListener("click", onPick, true);
+  // The home shelf's artwork error listener does not cover search results.
+  // Leave the authored icon underneath when a provider image fails.
+  document.getElementById("sres")?.addEventListener("error",e=>{
+    if(e.target instanceof HTMLImageElement&&e.target.closest(".hs-art"))e.target.remove();
+  },true);
   window.MWSearch = { idle, start, settle, more, remember, trending: fetchTrend };
   /* The idle screen was painted by app.js before this ran. */
   if (!(qBox()?.value || "").trim() && S.view === "search") idle(document.getElementById("sres"));

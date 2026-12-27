@@ -55,7 +55,12 @@ function ChoiceDialog({value,box,done}:{value:OpenChoice;box:HTMLDialogElement;d
     const controller=new AbortController();
     const onClose=()=>{
       button.setAttribute("aria-expanded","false");
-      if(button.isConnected&&!button.disabled)button.focus({preventScroll:true});
+      // The owner may have closed, or the listener may have already moved
+      // focus after native close. Do not steal it or target hidden content.
+      const current=document.activeElement;
+      if((!current||current===document.body||current===document.documentElement||box.contains(current))&&
+         button.isConnected&&!button.disabled&&!button.closest("[hidden],[inert]")&&
+         button.getClientRects().length&&getComputedStyle(button).visibility==="visible")button.focus({preventScroll:true});
       done();
     };
     box.addEventListener("close",onClose,{signal:controller.signal});

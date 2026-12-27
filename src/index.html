@@ -948,18 +948,18 @@
   <div class="fp-volumetric" id="fpvolumetric" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="fp-vignette" aria-hidden="true"></div>
   <div class="fpc" id="fpc"></div>
-  <aside class="fp-settings-popover fpset" id="fp-settings-popover" hidden data-open="false" role="dialog" aria-labelledby="fpset-title">
+  <aside class="fp-settings-popover fpset" id="fp-settings-popover" hidden inert data-open="false" role="dialog" aria-modal="true" aria-labelledby="fpset-title">
     <div class="fpset-head">
       <div class="fpset-title" id="fpset-title" data-i18n="fp.set.t">Настройки плеера</div>
-      <button class="fpx-ib" id="fpset-close" data-i18n-aria="close" aria-label="close"><span class="material-symbols-rounded">close</span></button>
+      <button type="button" class="fpx-ib" id="fpset-close" data-i18n-aria="close" aria-label="close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
     </div>
     <div class="fpset-body">
       <section class="fpset-group">
         <h4 data-i18n="fps.g.bg">Фон</h4>
         <div class="fpset-card">
           <div class="fpset-row fpset-col">
-            <div class="fpset-label"><b data-i18n="fp.set.bg">Фон плеера</b></div>
-            <div class="seg-group" id="fp-bg-mode-group">
+            <div class="fpset-label"><b id="fp-bg-mode-group-label" data-i18n="fp.set.bg">Фон плеера</b></div>
+            <div class="seg-group" id="fp-bg-mode-group" role="group" aria-labelledby="fp-bg-mode-group-label">
               <button class="seg-btn active" data-bg="dynamic" data-i18n="fp.bg.dynamic">Альбом</button>
               <button class="seg-btn" data-bg="ambient" data-i18n="fp.bg.ambient">Эмбиент</button>
               <button class="seg-btn" data-bg="wallpaper" data-i18n="fp.bg.wall">Обои</button>
@@ -973,28 +973,28 @@
           </div>
           <div class="fpset-row fpset-col fpset-wall" id="fp-wall-box">
             <div class="fpwall-file">
-              <span class="material-symbols-rounded">wallpaper</span>
+              <span class="material-symbols-rounded" aria-hidden="true">wallpaper</span>
               <span class="fpwall-name" id="fp-wall-name">Не выбраны</span>
-              <button class="fpx-chip" id="fp-wall-pick" data-i18n="fp.wall.pick">Выбрать</button>
-              <button class="fpx-chip ghost" id="fp-wall-clear" data-i18n="fp.wall.clear">Убрать</button>
+              <button class="fpx-chip" id="fp-wall-pick" type="button" data-i18n-aria="fps.wall.choose" aria-label="Выбрать обои" data-i18n="fp.wall.pick">Выбрать</button>
+              <button class="fpx-chip ghost" id="fp-wall-clear" type="button" data-i18n-aria="fps.wall.remove" aria-label="Убрать обои" data-i18n="fp.wall.clear">Убрать</button>
             </div>
             <small class="fpset-hint" data-i18n="fp.wall.t">Картинка, GIF или видео — только в полноэкранном плеере</small>
-            <div class="fpset-label"><b data-i18n="fp.wall.dim">Затемнение</b><span class="fpset-val" id="fp-wall-dim-val">35%</span></div>
-            <input type="range" id="fp-wall-dim" min="0" max="85" value="35">
-            <div class="fpset-label"><b data-i18n="fp.wall.blur">Размытие обоев</b><span class="fpset-val" id="fp-wall-blur-val">0px</span></div>
-            <input type="range" id="fp-wall-blur" min="0" max="40" value="0">
+            <div class="fpset-label"><b id="fp-wall-dim-label" data-i18n="fp.wall.dim">Затемнение</b><span class="fpset-val" id="fp-wall-dim-val">35%</span></div>
+            <input type="range" id="fp-wall-dim" aria-labelledby="fp-wall-dim-label" min="0" max="85" value="35">
+            <div class="fpset-label"><b id="fp-wall-blur-label" data-i18n="fp.wall.blur">Размытие обоев</b><span class="fpset-val" id="fp-wall-blur-val">0px</span></div>
+            <input type="range" id="fp-wall-blur" aria-labelledby="fp-wall-blur-label" min="0" max="40" value="0">
           </div>
           <div class="fpset-row fpset-col fpset-only-dynamic">
-            <div class="fpset-label"><b data-i18n="fps.speed">Скорость движения</b><span class="fpset-val" id="fp-speed-val">100%</span></div>
-            <input type="range" id="fp-speed-range" min="0" max="200" value="100">
+            <div class="fpset-label"><b id="fp-speed-range-label" data-i18n="fps.speed">Скорость движения</b><span class="fpset-val" id="fp-speed-val">100%</span></div>
+            <input type="range" id="fp-speed-range" aria-labelledby="fp-speed-range-label" min="0" max="200" value="100">
           </div>
           <div class="fpset-row fpset-col fpset-only-ambient">
-            <div class="fpset-label"><b data-i18n="fp.set.blur">Размытие фона</b><span class="fpset-val" id="fp-blur-val">75px</span></div>
-            <input type="range" id="fp-blur-range" min="20" max="120" value="75">
+            <div class="fpset-label"><b id="fp-blur-range-label" data-i18n="fp.set.blur">Размытие фона</b><span class="fpset-val" id="fp-blur-val">75px</span></div>
+            <input type="range" id="fp-blur-range" aria-labelledby="fp-blur-range-label" min="20" max="120" value="75">
           </div>
           <div class="fpset-row fpset-col">
-            <div class="fpset-label"><b data-i18n="fps.bright">Яркость фона</b><span class="fpset-val" id="fp-glow-val">100%</span></div>
-            <input type="range" id="fp-glow-range" min="0" max="150" value="100">
+            <div class="fpset-label"><b id="fp-glow-range-label" data-i18n="fps.bright">Яркость фона</b><span class="fpset-val" id="fp-glow-val">100%</span></div>
+            <input type="range" id="fp-glow-range" aria-labelledby="fp-glow-range-label" min="0" max="150" value="100">
           </div>
         </div>
       </section>
@@ -1003,7 +1003,7 @@
         <div class="fpset-card">
           <div class="fpset-row">
             <div class="fpset-label"><b id="choice-label-fp-font-select" data-i18n="fps.font">Шрифт плеера</b><small data-i18n="fps.font_sub">Название, артист и текст песни</small></div>
-            <select class="fpset-select" id="fp-font-select" data-choice="choice-label-fp-font-select" data-choice-font>
+            <select class="fpset-select" id="fp-font-select" aria-labelledby="choice-label-fp-font-select" data-choice="choice-label-fp-font-select" data-choice-font>
               <option value="" data-i18n="ui.fontDefault">Golos Text (по умолчанию)</option>
               <option value="Inter Tight">Inter Tight</option>
               <option value="Roboto">Roboto</option>
@@ -1029,24 +1029,24 @@
             <input type="range" id="fp-lysize-range" data-i18n-aria="fps.lysize" aria-label="Размер текста песни" min="24" max="88" value="44">
           </div>
           <div class="fpset-row fpset-col">
-            <div class="fpset-label"><b data-i18n="fp.set.fill">Подсветка строки</b></div>
-            <div class="seg-group" id="fp-fill-mode-group">
+            <div class="fpset-label"><b id="fp-fill-mode-group-label" data-i18n="fp.set.fill">Подсветка строки</b></div>
+            <div class="seg-group" id="fp-fill-mode-group" role="group" aria-labelledby="fp-fill-mode-group-label">
               <button class="seg-btn active" data-fill="karaoke" data-i18n="fp.fill.smooth">Плавная</button>
               <button class="seg-btn" data-fill="line" data-i18n="fp.fill.line">Построчно</button>
               <button class="seg-btn" data-fill="off" data-i18n="fp.fill.off">Без заливки</button>
             </div>
           </div>
           <div class="fpset-row fpset-col">
-            <div class="fpset-label"><b data-i18n="fps.align">Выравнивание текста</b></div>
-            <div class="seg-group" id="fp-align-group">
+            <div class="fpset-label"><b id="fp-align-group-label" data-i18n="fps.align">Выравнивание текста</b></div>
+            <div class="seg-group" id="fp-align-group" role="group" aria-labelledby="fp-align-group-label">
               <button class="seg-btn active" data-align="left" data-i18n="fps.align.l">Слева</button>
               <button class="seg-btn" data-align="center" data-i18n="fps.align.c">По центру</button>
               <button class="seg-btn" data-align="right" data-i18n="fps.align.r">Справа</button>
             </div>
           </div>
           <div class="fpset-row">
-            <div class="fpset-label"><b data-i18n="fps.lyblur">Размывать дальние строки</b><small data-i18n="fps.lyblur_sub">Фокус остаётся на текущей строке</small></div>
-            <button class="sw on" id="fp-lyblur-sw" aria-pressed="true"></button>
+            <div class="fpset-label"><b id="fp-lyblur-sw-label" data-i18n="fps.lyblur">Размывать дальние строки</b><small id="fp-lyblur-sw-hint" data-i18n="fps.lyblur_sub">Фокус остаётся на текущей строке</small></div>
+            <button class="sw on" id="fp-lyblur-sw" aria-labelledby="fp-lyblur-sw-label" aria-describedby="fp-lyblur-sw-hint" aria-pressed="true"></button>
           </div>
         </div>
       </section>
@@ -1054,28 +1054,28 @@
         <h4 data-i18n="fps.g.cover">Обложка и поведение</h4>
         <div class="fpset-card">
           <div class="fpset-row fpset-col">
-            <div class="fpset-label"><b data-i18n="fps.size">Размер обложки</b></div>
-            <div class="seg-group" id="fp-zoom-mode-group">
+            <div class="fpset-label"><b id="fp-zoom-mode-group-label" data-i18n="fps.size">Размер обложки</b></div>
+            <div class="seg-group" id="fp-zoom-mode-group" role="group" aria-labelledby="fp-zoom-mode-group-label">
               <button class="seg-btn active" data-zoom="normal" data-i18n="fp.zoom.normal">Обычный</button>
               <button class="seg-btn" data-zoom="large" data-i18n="fp.zoom.large">Крупный</button>
               <button class="seg-btn" data-zoom="full" data-i18n="fp.zoom.full">Максимум</button>
             </div>
           </div>
           <div class="fpset-row">
-            <div class="fpset-label"><b data-i18n="fps.shrink">Уменьшать на паузе</b><small data-i18n="fps.shrink_sub">Обложка мягко отступает, пока музыка стоит</small></div>
-            <button class="sw on" id="fp-drift-sw" aria-pressed="true"></button>
+            <div class="fpset-label"><b id="fp-drift-sw-label" data-i18n="fps.shrink">Уменьшать на паузе</b><small id="fp-drift-sw-hint" data-i18n="fps.shrink_sub">Обложка мягко отступает, пока музыка стоит</small></div>
+            <button class="sw on" id="fp-drift-sw" aria-labelledby="fp-drift-sw-label" aria-describedby="fp-drift-sw-hint" aria-pressed="true"></button>
           </div>
           <div class="fpset-row">
-            <div class="fpset-label"><b data-i18n="fps.beat">Пульс под бит</b><small data-i18n="fps.beat_sub">Обложка слегка дышит в такт басу</small></div>
-            <button class="sw" id="fp-wobble-sw" aria-pressed="false"></button>
+            <div class="fpset-label"><b id="fp-wobble-sw-label" data-i18n="fps.beat">Пульс под бит</b><small id="fp-wobble-sw-hint" data-i18n="fps.beat_sub">Обложка слегка дышит в такт басу</small></div>
+            <button class="sw" id="fp-wobble-sw" aria-labelledby="fp-wobble-sw-label" aria-describedby="fp-wobble-sw-hint" aria-pressed="false"></button>
           </div>
           <div class="fpset-row fpset-divider-setting">
-            <div class="fpset-label"><b data-i18n="fps.divider">Линия изменения размера</b><small data-i18n="fps.divider_sub">Показывать разделитель при наведении, фокусе или перетаскивании</small></div>
-            <button type="button" class="sw on" id="fp-divider-line-sw" data-i18n-aria="fps.divider" aria-label="Линия изменения размера" aria-pressed="true"></button>
+            <div class="fpset-label"><b id="fp-divider-line-sw-label" data-i18n="fps.divider">Линия изменения размера</b><small id="fp-divider-line-sw-hint" data-i18n="fps.divider_sub">Показывать разделитель при наведении, фокусе или перетаскивании</small></div>
+            <button type="button" class="sw on" id="fp-divider-line-sw" aria-labelledby="fp-divider-line-sw-label" aria-describedby="fp-divider-line-sw-hint" data-i18n-aria="fps.divider" aria-label="Линия изменения размера" aria-pressed="true"></button>
           </div>
           <div class="fpset-row">
-            <div class="fpset-label"><b data-i18n="fps.idle">Прятать управление</b><small data-i18n="fps.idle_sub">Через 3,5 секунды без движения мыши</small></div>
-            <button class="sw on" id="fp-idle-sw" aria-pressed="true"></button>
+            <div class="fpset-label"><b id="fp-idle-sw-label" data-i18n="fps.idle">Прятать управление</b><small id="fp-idle-sw-hint" data-i18n="fps.idle_sub">Через 3,5 секунды без движения мыши</small></div>
+            <button class="sw on" id="fp-idle-sw" aria-labelledby="fp-idle-sw-label" aria-describedby="fp-idle-sw-hint" aria-pressed="true"></button>
           </div>
         </div>
       </section>
