@@ -153,10 +153,10 @@ jobs:
           git diff --exit-code -- docs/assets/badges
 
       - name: Run chat, cloud sync and native-audio IPC regressions
-        run: node --test tests/chat-delivery.test.mjs tests/cloud-sync-regression.mjs tests/native-audio-ipc.mjs
+        run: node --test tests/chat-delivery.test.mjs tests/cloud-sync-regression.mjs tests/native-audio-ipc.mjs tests/offline-transport.mjs tests/recent-history.test.mjs
 
       - name: Test Telegram Stars bot (mocked API, no real payments)
-        run: node --test scripts/support-bot/bot.test.mjs
+        run: node --test scripts/support-bot/bot.test.mjs scripts/support-bot/cloudflare/worker.test.mjs supabase/functions/meowave-stars-bridge/bridge.test.mjs
 
       - name: Test Supabase schema and lifecycle on temporary PostgreSQL
         run: |

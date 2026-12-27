@@ -49,6 +49,12 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         assert p.locator('#hero .mw-pulse-drift path').first.evaluate("e=>getComputedStyle(e).fill==='none' && e.getBBox().width>300")
         assert p.locator('#hero .mw-pulse-art').get_attribute('data-energy')=='0.000'
         rect(p,'#start',w,h);rect(p,'#wv-tune',w,h)
+        # Empty personalized collections occupy the full grid on compact phone layouts.
+        if p.locator('.focus-personal-empty').count()>0:
+            b=p.locator('.focus-personal-empty').bounding_box();g=p.locator('#focus-collections-grid').bounding_box()
+            assert b and g and b['width']>=min(g['width'],300)-1,(b,g)
+        assert p.locator('#btrack').get_attribute('role')=='slider'
+        assert p.locator('#btrack').get_attribute('aria-disabled')=='true'
         image(p,f'{w}-idle')
         # Toggling layout preserves personalized collections. Seed a saved
         # reference; there is no remote request or falsely playable item.
@@ -58,6 +64,8 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         a=layout(p,expected);p.locator('#focus-collections-layout').click();b=layout(p,alternate)
         assert (b>a*1.30 if mobile else b<a),[a,b]
         assert p.locator('#focus-collections-grid [data-collection-tab]').count()==0
+        noart=p.locator('.focus-collection-art[data-art-count="0"]').first
+        assert 'assets/collection-sleeves/' in noart.evaluate("e=>getComputedStyle(e).backgroundImage")
         image(p,f'{w}-{alternate}')
         p.locator('[data-personal-collection=repeat]').click();p.wait_for_function("S.view==='discover'");assert p.locator('[data-personal-all]').count()==0
         p.locator('[data-nav=home]').click();layout(p,alternate)
@@ -84,7 +92,29 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
         p.locator('[data-nav=home]').click();p.locator('#wv-tune').click();p.locator('#wave-source-local').set_checked(True);p.locator('#wvs-go').click();p.wait_for_function("PLAYCTX.key==='wave'&&S.current?.s==='local'&&S.playing")
         current_style(p,'ribbon');p.wait_for_function("Number(document.querySelector('[data-palette-count]')?.dataset.paletteCount)>=3")
         image(p,f'{w}-actual-wave')
+        # Both meters are focusable only with duration available. Keyboard seek uses
+        # the same transport as the visible player, and updates both ARIA meters.
+        p.wait_for_function("document.getElementById('btrack').getAttribute('aria-disabled')==='false'")
+        p.locator('#btrack').focus();p.keyboard.press('Home')
+        p.wait_for_function("Math.abs(S.pos)<1")
+        duration=float(p.locator('#btrack').get_attribute('aria-valuemax'))
+        if duration>6:
+            p.keyboard.press('ArrowRight');p.wait_for_function("S.pos>=4")
+        # Pointer cancellation must not commit the preview position.
+        p.evaluate("""()=>{if(S.playing)toggle();seekSeconds(0)}""")
+        p.wait_for_function("!S.playing&&S.pos<1")
+        before=p.evaluate("S.pos")
+        p.locator('#btrack').dispatch_event('pointerdown',{'pointerId':1,'isPrimary':True,'button':0,'clientX':p.locator('#btrack').bounding_box()['x']+p.locator('#btrack').bounding_box()['width']*.75})
+        assert p.evaluate("seeking")
+        p.locator('#btrack').dispatch_event('pointercancel',{'pointerId':1,'isPrimary':True,'button':0})
+        assert p.evaluate("before=>Math.abs(S.pos-before)<.3&&!seeking",arg=before)
+        p.evaluate("toggle()")
         p.locator('#np-open' if mobile else '#expand').click();p.wait_for_selector('#fp[data-open=true]');image(p,f'{w}-player')
+        p.wait_for_function("document.getElementById('fptrack').getAttribute('aria-disabled')==='false'")
+        p.locator('#fptrack').focus();p.keyboard.press('Home')
+        p.wait_for_function("S.pos<1")
+        assert p.locator('#fptrack').get_attribute('aria-label')=='Позиция воспроизведения'
+
         if mobile:
             print('actual player before fade settled',p.evaluate("(()=>{let a=document.querySelector('#fp'),b=document.querySelector('#fpx-mobile-source'),c=document.querySelector('#fpx-mobile-kicker');return{opacity:getComputedStyle(a).opacity,vis:getComputedStyle(a).visibility,source:b.textContent,state:c.textContent,sourceInner:b.innerText,playing:S.playing,track:S.current?.s}})()"),flush=True)
             p.locator('#fpx-mobile-source').wait_for(state='visible',timeout=1800);p.locator('#fpx-mobile-kicker').wait_for(state='visible',timeout=1800)

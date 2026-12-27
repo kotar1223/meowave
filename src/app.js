@@ -91,7 +91,7 @@ ru:{"nav.home":"Волна","nav.search":"Поиск","nav.library":"Медиа"
 "bd.code.ok":"Значок открыт","bd.code.dup":"Этот значок у вас уже есть","bd.code.bad":"Код не найден",
 "bd.code.exp":"Срок кода истёк","bd.code.used":"Код исчерпан","bd.code.throttle":"Слишком много попыток — попробуйте через 15 минут",
 "unit.min":"мин","unit.hr":"ч",
-"np.addto":"В плейлист","np.dislike":"Больше не предлагать",
+"cz.jump":"Готовые стили","cz.jump.s":"Выбери стиль и настрой детали","cz.fp.jump":"Оформление плеера","cz.fp.jump.s":"Фон, шрифт, обложка, текст песни и движение","cz.open":"Открыть","np.seek":"Позиция воспроизведения","np.addto":"В плейлист","np.dislike":"Больше не предлагать",
 "dis.on":"Трек скрыт — больше не попадётся","dis.off":"Трек снова в подборках",
 "dis.t":"Скрытые треки","dis.s":"Не попадают в волну, очередь и автопереход.","dis.none":"Пока ничего не скрыто",
 "dis.clr":"Вернуть все","dis.cleared":"Скрытые треки возвращены",
@@ -222,7 +222,7 @@ en:{"nav.home":"Wave","nav.search":"Search","nav.library":"Media","nav.settings"
 "bd.code.ok":"Badge unlocked","bd.code.dup":"You already have this badge","bd.code.bad":"Code not found",
 "bd.code.exp":"Code expired","bd.code.used":"Code exhausted","bd.code.throttle":"Too many attempts — try again in 15 minutes",
 "unit.min":"min","unit.hr":"h",
-"np.addto":"Add to playlist","np.dislike":"Don't play this again",
+"cz.jump":"Ready-made styles","cz.jump.s":"Choose a style and customize the details","cz.fp.jump":"Player appearance","cz.fp.jump.s":"Background, font, artwork, lyrics and motion","cz.open":"Open","np.seek":"Playback position","np.addto":"Add to playlist","np.dislike":"Don't play this again",
 "dis.on":"Hidden — this will not come up again","dis.off":"Track is back in rotation",
 "dis.t":"Hidden tracks","dis.s":"Excluded from the wave, the queue and autoplay.","dis.none":"Nothing hidden yet",
 "dis.clr":"Restore all","dis.cleared":"Hidden tracks restored",
@@ -653,7 +653,32 @@ const fmtListen=s=>{s=Math.max(0,Math.floor(s||0));
    than a browser. They are also modal to the whole process and cannot be
    themed. These replacements return promises with the same shape, so callers
    only need an await. */
-let modalRes=null;
+let modalRes=null,modalReturn=null,modalSeq=0;
+function modalControls(el){
+ return [...el.querySelectorAll("button,input,select,textarea,a[href],[tabindex]")].filter(n=>
+  !n.disabled&&n.tabIndex>=0&&!n.closest("[hidden],[inert]")&&n.getClientRects().length);
+}
+function modalRemember(el){
+ const n=document.activeElement;if(!(n instanceof HTMLElement)||el.contains(n)||n===document.body)return;
+ let selector=null;
+ if(n.id)selector="#"+CSS.escape(n.id);
+ else{
+  const owner=n.closest("#quest-badges-grid,#bdgbox,#questbody,#profbody");
+  const attr=["data-quest-equip","data-badge-equip","data-badge"].find(a=>n.hasAttribute(a));
+  if(owner?.id&&attr)selector="#"+CSS.escape(owner.id)+" ["+attr+"="+CSS.escape(n.getAttribute(attr))+"]";
+ }
+ modalReturn={element:n,selector};
+}
+function modalRestore(el,seq){
+ // Promise continuations may immediately open the next linked dialog.
+ requestAnimationFrame(()=>{
+  if(modalRes||modalSeq!==seq)return;
+  const back=modalReturn;modalReturn=null;
+  if(!back||(!el.contains(document.activeElement)&&document.activeElement!==document.body))return;
+  const target=back.element.isConnected?back.element:back.selector?document.querySelector(back.selector):null;
+  if(target instanceof HTMLElement&&target.getClientRects().length)target.focus({preventScroll:true});
+ });
+}
 function closeModal(ok){
  const el=document.getElementById("modal");if(!el)return;
  el.dataset.open="false";
@@ -672,7 +697,8 @@ function closeModal(ok){
     and everything closed". showModal cancels the timer for the same reason. */
  clearTimeout(el._hide);
  el._hide=setTimeout(()=>{el.hidden=true},200);
- if(r)r(ok?(wantsInput?val:true):null)}
+ if(r)r(ok?(wantsInput?val:true):null);
+ modalRestore(el,++modalSeq)}
 
 /* Round 5 dialog: icon chip + headline + supporting text, an MD3 text field
    with a floating label, a counter and a clear button, and a text "Cancel"
@@ -690,7 +716,9 @@ function showModal({title,label="",sub="",value="",placeholder="",confirm,cancel
     and the first Promise never settled, hanging whatever awaited it. Now the
     previous dialog is dismissed (null) first, which is exactly what the
     askText/askConfirm contract already treats as "cancelled". */
+ if(!modalRes)modalRemember(el);
  if(modalRes){const prev=modalRes;modalRes=null;prev(null)}
+ const seq=++modalSeq;
  clearTimeout(el._hide);
  el.hidden=false;
  const $m=id=>document.getElementById(id);
@@ -725,7 +753,7 @@ function showModal({title,label="",sub="",value="",placeholder="",confirm,cancel
  modalSync();
  /* Without a field the box itself takes focus (Enter confirms below), so no
     focus ring sits on the button at its foot. */
- requestAnimationFrame(()=>{el.dataset.open="true";
+ requestAnimationFrame(()=>{if(seq!==modalSeq||!modalRes)return;el.dataset.open="true";
   if(input){inp.focus();try{inp.select()}catch(_){}}else el.querySelector(".modalbox")?.focus({preventScroll:true})});
  return new Promise(r=>{modalRes=r})}
 
@@ -738,6 +766,8 @@ function modalSync(){
  if(!inp||!ok)return;
  const n=inp.value.length,max=inp.maxLength>0?inp.maxLength:0;
  if(cnt)cnt.textContent=el.dataset.input==="true"&&max&&max<=200?`${n}/${max}`:"";
+ const clear=document.getElementById("modal-clear"),hasValue=el.dataset.input==="true"&&n>0;
+ if(clear){clear.tabIndex=hasValue?0:-1;clear.setAttribute("aria-hidden",String(!hasValue))}
  ok.disabled=el.dataset.required==="true"&&!inp.value.trim()}
 
 /* Drop-in replacements. askText resolves to the string or null; askConfirm to
@@ -757,9 +787,22 @@ document.addEventListener("input",e=>{if(e.target.id==="modal-input")modalSync()
 document.addEventListener("keydown",e=>{
  const el=document.getElementById("modal");
  if(!el||el.dataset.open!=="true")return;
+ if(e.key==="Tab"){
+  const controls=modalControls(el),first=controls[0],last=controls.at(-1),at=controls.indexOf(document.activeElement);
+  if(!first){e.preventDefault();el.querySelector(".modalbox")?.focus();return}
+  if(at<0||(e.shiftKey&&at===0)||(!e.shiftKey&&at===controls.length-1)){
+   e.preventDefault();(e.shiftKey?last:first).focus();
+  }
+  return;
+ }
  if(e.key==="Escape"){e.preventDefault();closeModal(false)}
  if(e.key==="Enter"&&(e.target.id==="modal-input"||e.target.classList?.contains("modalbox"))&&!e.isComposing){e.preventDefault();
   if(!document.getElementById("modal-ok")?.disabled)closeModal(true)}});
+document.addEventListener("focusin",e=>{
+ const el=document.getElementById("modal");
+ if(!modalRes||!el||el.dataset.open!=="true"||el.contains(e.target))return;
+ (modalControls(el)[0]||el.querySelector(".modalbox"))?.focus({preventScroll:true});
+});
 
 let lastToastText = "";
 let lastToastAt = 0;
@@ -1842,13 +1885,28 @@ const RM = (typeof matchMedia === "function") && matchMedia("(prefers-reduced-mo
 /* Both transport bars use an ordinary, straight fill. The media clock
    supplies the fraction, and a pointer drag keeps using its preview position.
    Only changed fractions are written, with no animated paths or observers. */
+function seekDuration(){
+ if(!S.current||S.current.mode==="empty")return 0;
+ for(const d of [S.dur,+S.current.d,A.audio?.duration])if(Number.isFinite(d)&&d>0)return d;
+ return 0;
+}
 function paintSeekProgress(pos,duration){
- const fraction=duration>0?Math.max(0,Math.min(1,pos/duration)):0;
+ const active=!!(S.current&&S.current.mode!=="empty"&&Number.isFinite(duration)&&duration>0);
+ const max=active?Math.ceil(duration):0,now=active?Math.min(max,Math.max(0,Math.floor(Number(pos)||0))):0;
+ const value=fmt(now)+(LANG==="ru"?" из ":" of ")+fmt(max);
+ const fraction=active?Math.max(0,Math.min(1,pos/duration)):0;
  const pct=(Number.isFinite(fraction)?fraction*100:0).toFixed(2)+"%";
  for(const id of ["btrack","fptrack"]){
   const el=document.getElementById(id);
-  if(!el||el.dataset.seekProgress===pct)continue;
-  el.dataset.seekProgress=pct;el.style.setProperty("--seek-progress",pct);
+  if(!el)continue;
+  if(el.dataset.seekProgress!==pct){el.dataset.seekProgress=pct;el.style.setProperty("--seek-progress",pct)}
+  // Update accessibility values at most once per displayed second, not every frame.
+  const key=[active,max,now,LANG].join("|");
+  if(el.dataset.seekAria!==key){
+   el.dataset.seekAria=key;el.tabIndex=active?0:-1;
+   el.setAttribute("aria-disabled",String(!active));el.setAttribute("aria-valuemax",String(max));
+   el.setAttribute("aria-valuenow",String(now));el.setAttribute("aria-valuetext",value);
+  }
  }
 }
 
@@ -2869,6 +2927,7 @@ function renderPulseRecent(){
 function renderLib(){
  window.MWDISC?.paintCollections?.();
  const b=document.getElementById("libbody");
+ if(S.tab!=="rec")window.MWRecentOverview?.release?.();
  pulseLibraryActions();
  document.querySelectorAll("#libtabs [data-tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.tab===S.tab)));
  /* All three tabs are built from live data. The demo playlists are gone: they
@@ -2971,6 +3030,18 @@ function renderLib(){
       <span class="sq" ${coverStyle(a.art,"54%","22%")}></span>
       <b>${esc(a.name)}</b><span>${a.list.length} ${t("tracks")}${a.fav?` · <span class="material-symbols-rounded" style="font-size:13px">favorite</span>`:""}</span></button>`).join("")+`</div>`
    :empty("user",t("art.none.t"),t("art.none.s"))}
+ else if(S.tab==="rec"&&window.MWRecentOverview){
+  window.MWRecentOverview.render(b,HISTORY,LANG,
+   list=>rowsHTML(list,"rec",h=>row(h.tr,Number.isFinite(h.at)&&h.at>=0?ago(h.at):"")),
+   ()=>SOC.room?[]:TRACKS.filter(x=>x.s==="local"&&x.mode!=="empty"&&!unusableLocal(x)&&!isDisliked(x)),
+   (tracks,label)=>{
+    // A personal local replay must not become a host's room broadcast.
+    if(SOC.room||!tracks.length)return;
+    const key="x:recent:local";
+    xlistSet(key,label,tracks);
+    setTrack(tracks[0],true,false,key);
+   })
+ }
  else b.innerHTML=HISTORY.length
   ?rowsHTML(HISTORY,"rec",h=>row(h.tr,ago(h.at)))
   :empty("history",t("rec.none.t"),t("rec.none.s"));
@@ -3646,7 +3717,7 @@ function fpxShell(fpc){
       <button class="fpx-ib fpx-more" id="fpx-more" data-i18n-title="nav.more" title="${esc(t("nav.more"))}" data-i18n-aria="nav.more" aria-label="${esc(t("nav.more"))}">${fpxI("more_horiz",22)}</button>
      </div>
      <div class="fpx-seek">
-      <div class="track" id="fptrack"><div class="f"></div><div class="h"></div></div>
+      <div class="track" id="fptrack" role="slider" tabindex="-1" aria-disabled="true" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" data-i18n-aria="np.seek" aria-label="${esc(t("np.seek"))}"><div class="f" aria-hidden="true"></div><div class="h" aria-hidden="true"></div></div>
       <div class="fpx-times"><span class="t" id="fpcur">0:00</span><span class="t" id="fpdur">0:00</span></div>
      </div>
      <div class="fpx-transport">
@@ -4928,7 +4999,7 @@ function next(userInitiated){
   if(typeof waveExtend==="function")waveExtend().catch(()=>{});
  }
  if(!nx){
-  const l=contextPool().filter(x=>!sameTrack(x,S.current));
+  const l=contextPool().filter(x=>!sameTrack(x,S.current)&&offOk(x)&&window.MWOwnWave?.canAdvance(x)!==false);
   /* The queue is drained; what follows decides what "the end" means. */
   if(String(PLAYCTX.key||"").startsWith("room:")){
    /* A room listener decides nothing: the host's row is the clock and
@@ -4966,7 +5037,7 @@ function next(userInitiated){
    the URL in its cache, so the change is instant. Once per track. */
 let prefetchedFor="";
 function prefetchNextSoon(pos){
- if(!TAURI||!S.current)return;
+ if(!TAURI||!S.current||navigator.onLine===false)return;
  const d=S.dur||+S.current.d||0;if(!(d>30)||d-pos>20)return;
  const k=trackKey(S.current);if(prefetchedFor===k)return;prefetchedFor=k;
  const nx=queue.find(x=>x&&x.mode!=="empty"&&!isDisliked(x)&&playOn(x.s));
@@ -5088,21 +5159,25 @@ function waveExtend(){
 function prev(){
  if(RMX&&roomPrev())return;
  if(S.pos>4){S.pos=0;if(A.audio&&S.current?.mode==="local")A.audio.currentTime=0;return paint()}
+ /* History can contain disabled services, missing cache files and old stream
+    entries. Like Next, Previous must not open an unavailable track offline. */
+ const available=x=>x&&x.mode!=="empty"&&!sameTrack(x,S.current)&&!isDisliked(x)&&playOn(x.s)&&offOk(x);
  while(PREV_STACK.length){
   const candidate=PREV_STACK.pop();
-  if(candidate&&!sameTrack(candidate,S.current)&&!isDisliked(candidate)){
-   return setTrack(candidate,S.playing,false,undefined,true,true);
-  }
+  if(available(candidate))return setTrack(candidate,S.playing,false,undefined,true,true);
  }
- const back=HISTORY.map(h=>h.tr).filter(x=>x&&!sameTrack(x,S.current)&&!isDisliked(x));
+ const back=HISTORY.map(h=>h.tr).filter(available);
  if(back.length){
   const target=back[0];
   for(let k=back.length-1;k>=1;k--){PREV_STACK.push(back[k])}
   return setTrack(target,S.playing,false,undefined,true,true);
  }
  const l=contextPool();if(!l.length)return;
- const i=l.findIndex(x=>sameTrack(x,S.current));
- setTrack(l[(i-1+l.length)%l.length],S.playing,false,undefined,true,true)}
+ const i=l.findIndex(x=>sameTrack(x,S.current)),start=i<0?l.length:i;
+ for(let k=1;k<=l.length;k++){
+  const candidate=l[(start-k+l.length)%l.length];
+  if(available(candidate))return setTrack(candidate,S.playing,false,undefined,true,true);
+ }}
 /* Play/pause icon swap without rebuilding every icon on the page.
 
    sync() runs on play, pause, seek, error and track change. It used to assign
@@ -5864,53 +5939,58 @@ function seekSeconds(pos){
   }
  }
 }
-function seekTo(trackEl, x, commit){
- const r = trackEl.getBoundingClientRect();
- if(!r.width) return;
- const effectiveDur = (Number.isFinite(S.dur) && S.dur > 0) ? S.dur : (S.current?.d ? +S.current.d : (A.audio?.duration > 0 && Number.isFinite(A.audio.duration) ? A.audio.duration : 0));
- const ratio = Math.max(0, Math.min(1, (x - r.left) / r.width));
- const pos = ratio * (effectiveDur || 0);
- S.pos = pos;
- paint();
- /* Without a known duration a committed drag always lands on 0:00; only the
-    visual preview is meaningful while metadata is still loading. */
- if(commit && effectiveDur > 0 && A.audio){
-  try{
-   A.pendingSeek = pos;
-   A.seekingUntil = Date.now() + 800;
-   A.audio.currentTime = pos;
-  }catch(e){
-   console.warn("seek:", e);
-  }
- }
+function seekTo(trackEl,x,commit){
+ const r=trackEl.getBoundingClientRect(),duration=seekDuration();
+ if(!r.width||!duration)return;
+ const pos=Math.max(0,Math.min(1,(x-r.left)/r.width))*duration;
+ if(commit)seekSeconds(pos);
+ else{S.pos=pos;paint()}
 }
 function wireSeek(id){
- const el = document.getElementById(id);
- if(!el) return;
- const trackEl = el.classList.contains("track") ? el : (el.querySelector(".track") || el);
- el.addEventListener("pointerdown", e => {
-  if(e.target.closest(".t")) return;
-  e.stopPropagation();
-  const activeDur = (Number.isFinite(S.dur) && S.dur > 0) ? S.dur : (S.current?.d ? +S.current.d : (A.audio?.duration > 0 && Number.isFinite(A.audio.duration) ? A.audio.duration : 0));
-  if(!activeDur && (!A.audio || !A.audio.currentTime)) return;
-  seeking = true;
-  el.setPointerCapture?.(e.pointerId);
-  seekTo(trackEl, e.clientX, false);
-  const mv = ev => {
-   if(seeking) seekTo(trackEl, ev.clientX, false);
-  };
-  const up = ev => {
-   if(seeking){
-    seeking = false;
-    seekTo(trackEl, ev.clientX, true);
+ const el=document.getElementById(id);
+ if(!el||el.dataset.seekWired)return;
+ el.dataset.seekWired="true";
+ const trackEl=el.classList.contains("track")?el:(el.querySelector(".track")||el);
+ if(el===trackEl){
+  el.addEventListener("keydown",ev=>{
+   const d=seekDuration();if(!d||seeking||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+   const by=ev.shiftKey?30:5;
+   let pos;
+   switch(ev.key){
+    case "ArrowRight":case "ArrowUp":pos=S.pos+by;break;
+    case "ArrowLeft":case "ArrowDown":pos=S.pos-by;break;
+    case "PageUp":pos=S.pos+Math.max(5,d*.1);break;
+    case "PageDown":pos=S.pos-Math.max(5,d*.1);break;
+    case "Home":pos=0;break;
+    case "End":pos=d;break;
+    default:return;
    }
-   el.removeEventListener("pointermove", mv);
-   el.removeEventListener("pointerup", up);
-   el.removeEventListener("pointercancel", up);
+   ev.preventDefault();ev.stopPropagation();seekSeconds(Math.max(0,Math.min(d,pos)));
+  });
+ }
+ el.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".t")||!e.isPrimary||e.button!==0||seeking||!seekDuration())return;
+  e.stopPropagation();
+  const origin=S.pos,selection=trackSelection,pid=e.pointerId;
+  seeking=true;
+  try{el.setPointerCapture?.(pid)}catch{}
+  seekTo(trackEl,e.clientX,false);
+  const mv=ev=>{if(ev.pointerId===pid&&seeking&&selection===trackSelection)seekTo(trackEl,ev.clientX,false)};
+  const finish=ev=>{
+   if(ev.pointerId!==pid)return;
+   seeking=false;
+   el.removeEventListener("pointermove",mv);
+   el.removeEventListener("pointerup",finish);
+   el.removeEventListener("pointercancel",finish);
+   el.removeEventListener("lostpointercapture",finish);
+   if(selection!==trackSelection)return;
+   if(ev.type==="pointerup")seekTo(trackEl,ev.clientX,true);
+   else{S.pos=origin;paint()}
   };
-  el.addEventListener("pointermove", mv);
-  el.addEventListener("pointerup", up);
-  el.addEventListener("pointercancel", up);
+  el.addEventListener("pointermove",mv);
+  el.addEventListener("pointerup",finish);
+  el.addEventListener("pointercancel",finish);
+  el.addEventListener("lostpointercapture",finish);
  });
 }
 wireSeek("btrack");
@@ -6998,7 +7078,7 @@ addEventListener("keydown",e=>{
   }
   /* Native/React controls own keyboard activation; Space on a focused
      track-menu, tab or settings button must not also pause playback. */
-  if(e.key!=="Escape"&&target?.closest("button,a[href],[role=button],[role=tab],[role=menuitem]"))return;
+  if(e.key!=="Escape"&&target?.closest("button,a[href],summary,[role=button],[role=tab],[role=menuitem],[role=slider],[role=checkbox],[role=switch],[role=radio],[role=option]"))return;
   if(e.code==="Space"){e.preventDefault();toggle()}
   /* Escape peels one layer at a time: a menu, the player settings sheet, the
      equaliser, the settings window — and only then the full player. */
@@ -10186,8 +10266,9 @@ function supportVisualIds(ids,owned){
 function supportCheck(ids){
  if(!ids.has("verified_supporter"))return "";
  const lbl=supportCopy("Поддержка проекта, не проверка личности","Project supporter, not identity verification");
- return '<span class="mw-support-check" role="img" aria-label="'+esc(lbl)+'" title="'+esc(lbl)+'">✓</span>';
+ return '<span class="mw-support-check" role="img" aria-label="'+esc(lbl)+'" title="'+esc(lbl)+'">'+badgeImg(badgeById("verified_supporter")||{id:"verified_supporter",file:"codes/verified_supporter.png"},' width="19" height="19"')+'</span>';
 }
+function supportProfileTags(ids){return ids.filter(id=>id!=="verified_supporter")}
 function supportVerifiedName(ids){return ids.has("verified_supporter")?" mw-supported-name":""}
 function supportFrame(ids){return ids.has("supporter_plus")?" mw-supported-frame":""}
 function supportBotName(name){return typeof name==="string"&&/^[a-z][a-z0-9_]{1,28}bot$/i.test(name)?name:""}
@@ -10199,15 +10280,17 @@ function supportMenu(){
  return '<details id="mw-support" class="panel pane mw-support"><summary><span class="mw-support-heart" aria-hidden="true">♡</span><span>'+supportCopy("Поддержать Meowave","Support Meowave")+'</span><span class="mw-support-arrow" aria-hidden="true">⌄</span></summary><div class="mw-support-content"></div></details>';
 }
 function supportBtn(action,label){
- return '<button type="button" class="btn sm" data-support-act="'+action+'">'+esc(label)+'</button>';
+ const style=action==="link"?" mw-support-primary":action==="refresh"?" mw-support-refresh":"";
+ return '<button type="button" class="btn sm'+style+'" data-support-act="'+action+'">'+esc(label)+'</button>';
 }
 function supportDescribe(stars){
  return SUPPORT_TIERS.map(([id,n,name,ru,en])=>'<li class="mw-support-tier" data-earned="'+(stars>=n)+'">'+badgeImg(badgeById(id)||{id,file:"codes/"+id+".png"},' width="40" height="40"')+'<span><b>'+esc(name)+'</b><small>'+esc(supportCopy(ru,en))+'</small></span><strong aria-label="'+n+' Stars">'+n+' ★</strong></li>').join("");
 }
 async function supportPatronConsent(){
- const uid=sbUser?.id;
+ const uid=sbUser?.id,trigger=document.activeElement;
  const ok=await askConfirm(supportCopy("Показывать Patron?","Show Patron?"),supportCopy("Показать","Show badge"),false,{
   icon:"favorite",sub:supportCopy("В публичном профиле надетый или закреплённый Patron добавит твой ник в зал меценатов. Сумма не публикуется. Чтобы убрать ник, сними и открепи значок.","Wearing or pinning Patron on a public profile lists your name in the credits, never your amount. Unwear and unpin it to leave the list.")});
+ if(!ok&&trigger instanceof HTMLElement&&trigger.isConnected&&sbUser?.id===uid)trigger.focus({preventScroll:true});
  return !!ok&&!!uid&&sbUser?.id===uid;
 }
 function mountSupportMenu(root){
@@ -10219,21 +10302,25 @@ function mountSupportMenu(root){
  const region=()=>body.querySelector("[data-support-result]");
  const statusText=text=>{if(region()){region().replaceChildren();region().textContent=text}};
  const get=async(name,args)=>{const r=await client.rpc(name,args);if(r.error)throw r.error;return r.data};
+ const focusedAction=()=>body.contains(document.activeElement)?document.activeElement?.dataset?.supportAct:null;
+ const restoreAction=act=>{if(act&&current()&&(!document.activeElement||document.activeElement===document.body))body.querySelector('[data-support-act="'+act+'"]')?.focus({preventScroll:true})};
  function paint(){
+  const focused=focusedAction();
   const {stars,linked,bot}=status,theme=!!document.documentElement.dataset.supportTheme;
   const route=linked&&supportTelegramUrl(bot,"donate");
   body.innerHTML='<p class="mw-support-note">'+cp("Разовая поддержка на любую сумму. Прослушивание, скачивание музыки и стабильные обновления остаются бесплатными.","One-time support, any amount. Listening, music downloads and stable updates stay free.")+'</p>'
    +'<p class="mw-support-total">'+cp("Твоя поддержка","Your support")+' <strong>'+stars+' ★</strong></p>'
    +'<ol class="mw-support-tiers">'+supportDescribe(stars)+'</ol>'
    +'<p class="mw-support-note">'+cp("Взносы складываются за вычетом возвратов. Значки можно надеть в разделе «Квесты». Галочка отмечает поддержку, а не личность.","Contributions add up, minus refunds. Wear your badges in Quests. The check marks support, not identity.")+'</p>'
-   +'<div class="mw-support-actions">'+(bot?(route?'<a class="btn sm" href="'+esc(route)+'" data-support-external rel="noreferrer noopener" target="_blank">'+cp("Поддержать в Telegram","Support in Telegram")+'</a>':supportBtn("link",cp("Связать Telegram","Link Telegram"))):'<small>'+cp("Бот пока не подключён.","The support bot is not connected yet.")+'</small>')
-   +supportBtn("refresh",cp("Обновить","Refresh"))
+   +'<div class="mw-support-actions">'+(bot?(route?'<a class="btn sm mw-support-primary" href="'+esc(route)+'" data-support-external rel="noreferrer noopener" target="_blank">'+cp("Поддержать в Telegram","Support in Telegram")+'</a>':supportBtn("link",cp("Связать Telegram","Link Telegram"))):'<small>'+cp("Бот пока не подключён.","The support bot is not connected yet.")+'</small>')
+   +supportBtn("refresh",cp("Обновить","Refresh"))+'</div><div class="mw-support-actions mw-support-secondary">'
    +(stars>=500?'<button type="button" class="btn sm" data-support-act="theme" aria-pressed="'+theme+'">'+(theme?cp("Отключить Rose Quartz","Turn off Rose Quartz"):cp("Включить Rose Quartz","Enable Rose Quartz"))+'</button>':"")
    +(stars>=1000?supportBtn("beta",cp("Закрытая бета","Closed beta")):"")
    +supportBtn("credits",cp("Зал меценатов","Patron credits"))+'</div><div class="mw-support-result" data-support-result role="status" aria-live="polite"></div>';
+  restoreAction(focused);
  }
  async function refresh(){
-  const rev=++revision;status=null;files=[];
+  const rev=++revision,focused=focusedAction();status=null;files=[];
   body.innerHTML='<p class="mw-support-note" role="status">'+cp("Загрузка…","Loading…")+'</p>';
   try{
    const data=await get("support_my_status");
@@ -10248,11 +10335,11 @@ function mountSupportMenu(root){
     name.parentElement.querySelector(".mw-support-check")?.remove();
     name.insertAdjacentHTML("afterend",supportCheck(ids));
     own.classList.toggle("mw-supported-frame",ids.has("supporter_plus"));
-    for(const slot of root.querySelectorAll("[data-support-worn]"))slot.innerHTML=userBadgeTag(visible,{full:slot.dataset.supportWorn==="full"});
+    for(const slot of root.querySelectorAll("[data-support-worn]"))slot.innerHTML=userBadgeTag(slot.dataset.supportWorn==="full"?supportProfileTags(visible):visible,{full:slot.dataset.supportWorn==="full"});
     renderPinned();
    }
-   paint();
-  }catch{if(current()&&rev===revision)body.innerHTML='<p class="mw-support-note" role="status">'+cp("Поддержка сейчас недоступна на этом сервере. Плеер работает как обычно.","Support is unavailable on this server. The player still works as usual.")+'</p>'+supportBtn("refresh",cp("Попробовать снова","Try again"))}
+   paint();restoreAction(focused);
+  }catch{if(current()&&rev===revision){body.innerHTML='<p class="mw-support-note" role="status">'+cp("Поддержка сейчас недоступна на этом сервере. Плеер работает как обычно.","Support is unavailable on this server. The player still works as usual.")+'</p>'+supportBtn("refresh",cp("Попробовать снова","Try again"));restoreAction(focused)}}
  }
  function externalLink(url,label,seconds){
   const res=region();if(!res)return;
@@ -10269,7 +10356,7 @@ function mountSupportMenu(root){
   const ext=ev.target.closest("a[data-support-external]");
   if(ext){if(TAURI){ev.preventDefault();await openExternal(ext.href)}return}
   const btn=ev.target.closest("[data-support-act]");if(!btn||btn.disabled)return;
-  const act=btn.dataset.supportAct;
+  const act=btn.dataset.supportAct,keyboard=ev.detail===0;
   if(act==="refresh"){await refresh();return}
   if(!status)return;
   const rev=++revision,active=()=>current()&&revision===rev;
@@ -10314,7 +10401,13 @@ function mountSupportMenu(root){
     }
    }
   }catch{if(active())statusText(cp("Не получилось. Обнови данные и попробуй снова.","Could not complete the request. Refresh and try again."))}
-  finally{if(btn.isConnected)btn.disabled=false}
+  finally{
+   if(btn.isConnected)btn.disabled=false;
+   if(keyboard&&current()&&(!document.activeElement||document.activeElement===document.body)){
+    if(act==="file"||act==="link")region()?.querySelector("a[data-support-external]")?.focus({preventScroll:true});
+    restoreAction(act==="file"?"beta":act);
+   }
+  }
  });
 }
 
@@ -10412,7 +10505,7 @@ function renderProfile(savedVals={}){
      <input type="file" id="prof-ava-input" accept="image/*">
     </label>
     <div class="pf-id">
-     <div class="uname" data-worn="${esc(myBadges().join(","))}"><b class="unview${supportVerifiedName(paidVisual)}">${esc(p.username||t("pr.name.ph"))}</b>${supportCheck(paidVisual)} <span data-support-worn="full">${userBadgeTag(ownWorn,{full:true})}</span></div>
+     <div class="uname" data-worn="${esc(myBadges().join(","))}"><b class="unview${supportVerifiedName(paidVisual)}">${esc(p.username||t("pr.name.ph"))}</b>${supportCheck(paidVisual)} <span data-support-worn="full">${userBadgeTag(supportProfileTags(ownWorn),{full:true})}</span></div>
      <div class="pinrow" id="pinrow"></div>
      ${sbProfile?.bio?`<p class="pbio">${esc(sbProfile.bio)}</p>`:""}
      <p class="pmail">${esc(sbUser.email||"")}</p>
@@ -10863,7 +10956,7 @@ async function renderPeopleProfile(id){
       <div class="profhead">
         <span class="avatar-holder"><span class="avatar${view.avatar_url?" has-img":""}">${avat(view, 104)}</span>${(()=>{const st=presStatus(p.id)||(friend?"offline":null);if(!st)return "";const c=st==="listening"?"listening":st==="online"?"online":"offline";return `<span class="status-indicator ${c}"></span>`})()}</span>
         <div class="pf-id">
-          <div class="uname"><b class="unview${supportVerifiedName(paidVisual)}">${esc(view.username||t("chat.anon"))}</b>${supportCheck(paidVisual)} ${userBadgeTag(worn,{full:true})}</div>
+          <div class="uname"><b class="unview${supportVerifiedName(paidVisual)}">${esc(view.username||t("chat.anon"))}</b>${supportCheck(paidVisual)} ${userBadgeTag(supportProfileTags(worn),{full:true})}</div>
           <div class="pinrow" style="margin-top:4px">${pinHtml}</div>
           ${p.bio?`<p class="pbio" style="margin-top:6px">${esc(p.bio)}</p>`:""}
           ${profTr?`

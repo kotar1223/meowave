@@ -66,10 +66,38 @@ with sync_playwright() as pw:
           };
           await loadOwnedBadges();go('profile');renderProfile();
         }""")
+        page.evaluate("""()=>{for(const [id,n] of [['friend-badge',2],['msg-badge',3]]){let b=document.getElementById(id);b.textContent=n;b.hidden=false;}window.dispatchEvent(new Event('mw:focus-account'))}""")
+        more=page.locator("#nav-more-btn")
+        page.wait_for_selector("#nav-more-btn .focus-more-notice")
+        assert "Chats: 3. People: 2" in more.get_attribute("aria-label")
+        page.evaluate("""()=>{document.getElementById('friend-badge').hidden=true;document.getElementById('msg-badge').hidden=true;}""")
+        page.wait_for_selector("#nav-more-btn .focus-more-notice",state="detached")
         summary=page.locator("#mw-support>summary")
+        summary.focus()
+        page.evaluate("()=>{void askText('Fixture input','hello',{required:true})}")
+        page.wait_for_selector("#modal[data-open=true]")
+        assert page.evaluate("document.activeElement.id")== "modal-input"
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.id")== "modal-clear"
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.activeElement.id==='modal-input' && document.getElementById('modal-input').value===''")
+        page.keyboard.press("Tab");assert page.evaluate("document.activeElement.id")=="modal-cancel"
+        page.keyboard.press("Escape")
+        page.wait_for_function("document.activeElement===document.querySelector('#mw-support>summary')")
         summary.click()
         page.wait_for_selector("#mw-support [data-support-act=link]")
         assert page.locator("#mw-support .mw-support-tier[data-earned=true]").count()==4
+        # Enter and Space toggle native details; neither starts/pauses playback.
+        summary.focus();page.keyboard.press("Space")
+        page.wait_for_function("!document.getElementById('mw-support').open")
+        assert not page.evaluate("S.playing")
+        page.keyboard.press("Enter")
+        page.wait_for_selector("#mw-support [data-support-act=link]")
+        refresh=page.locator("#mw-support [data-support-act=refresh]")
+        refresh.focus();page.keyboard.press("Enter")
+        page.wait_for_selector("#mw-support .mw-support-actions")
+        page.wait_for_function("document.activeElement?.dataset.supportAct==='refresh'")
+
         # The same shipped transparent PNGs adapt to the selected palette.
         # All render paths share the tagged image helper, not a broad img rule.
         for mode in ("dark", "light"):
@@ -84,12 +112,14 @@ with sync_playwright() as pw:
             assert "Meowave supporter emblem" in page.locator("#mw-support").inner_text()
             if len(sys.argv)>3:
                 page.locator("#mw-support").screenshot(path=str(Path(sys.argv[3])/f"unison-support-{'mobile' if mobile else 'desktop'}-{mode}.png"))
+                page.locator("#profbody .pf2").screenshot(path=str(Path(sys.argv[3])/f"night-profile-{'mobile' if mobile else 'desktop'}-{mode}.png"))
         page.evaluate("setTheme('dark')")
         assert page.locator("#profbody .mw-support-check").is_visible()
         assert page.locator("#profbody .mw-supported-frame").count()==1
         assert page.locator("#mw-support [data-support-act=theme]").get_attribute("aria-pressed")=="false"
-        page.locator("#mw-support [data-support-act=theme]").click()
+        page.locator("#mw-support [data-support-act=theme]").focus();page.keyboard.press("Enter")
         assert page.evaluate("document.documentElement.dataset.supportTheme")== "rose"
+        assert page.evaluate("document.activeElement?.dataset.supportAct==='theme'")
         page.locator("#mw-support [data-support-act=theme]").click()
         assert page.evaluate("document.documentElement.dataset.supportTheme") is None
         page.locator("#mw-support [data-support-act=link]").click()
@@ -142,7 +172,16 @@ with sync_playwright() as pw:
         equip.click()
         page.wait_for_selector("#modal[data-open=true]")
         assert "never your amount" in page.locator("#modal-sub").inner_text()
-        page.locator("#modal-cancel").click()
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.id")== "modal-cancel"
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.id")== "modal-ok"
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.id")== "modal-cancel"
+        page.keyboard.press("Shift+Tab")
+        assert page.evaluate("document.activeElement.id")== "modal-ok"
+        page.keyboard.press("Escape")
+        page.wait_for_function("document.activeElement?.dataset.questEquip==='patron'")
         assert not page.evaluate("myBadges().includes('patron')")
         equip.click()
         page.locator("#modal-ok").click()
@@ -166,7 +205,7 @@ with sync_playwright() as pw:
         assert page.locator("#peoplebody .mw-support-check").get_attribute("aria-label")=="Project supporter, not identity verification"
         assert page.locator("#peoplebody .mw-supported-frame").count()==1
         page.evaluate("setTheme('light')")
-        assert page.locator("#peoplebody .pinb .mw-badge-art, #peoplebody .user-badge-tag .mw-badge-art").count()==3
+        assert page.locator("#peoplebody .pinb .mw-badge-art, #peoplebody .user-badge-tag .mw-badge-art, #peoplebody .mw-support-check .mw-badge-art").count()==3
         assert page.locator("#peoplebody .pinb .mw-badge-art").evaluate("e=>getComputedStyle(e).filter")=="brightness(0) invert(0.14)"
         assert page.locator("#peoplebody .avatar .mw-badge-art").count()==0
         page.evaluate("setTheme('dark')")

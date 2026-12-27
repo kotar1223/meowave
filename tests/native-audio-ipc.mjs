@@ -108,3 +108,74 @@ test("skip rejects play folded into an open before it is dispatched", async () =
     assert.equal(audio.currentSrc, "fixture-b");
     assert.equal(audio.paused, true);
 });
+
+test("late end from before a seek does not advance the new target", async () => {
+    const audio = await opening();
+    let ends = 0;
+    audio.addEventListener("ended", () => { ends++; });
+    audio._msg({k:"meta",g:audio._gen,d:100});
+    try {
+        audio.currentTime = 25;
+        await flush();
+        audio._msg({k:"ended",g:audio._gen});
+        assert.equal(audio.seeking, true);
+        assert.equal(audio.ended, false);
+        assert.equal(ends, 0);
+        audio._msg({k:"seeked",g:audio._gen,t:25});
+        assert.equal(audio.currentTime, 25);
+        audio._msg({k:"ended",g:audio._gen});
+        audio._msg({k:"ended",g:audio._gen});
+        assert.equal(ends, 1, "duplicate end signals must not skip the following track");
+    } finally { audio._cancelSeek(); }
+});
+
+test("an ambiguous play failure issues a newer pause intent", async () => {
+    const audio = await opening();
+    let playOp = 0, pauseOp = 0;
+    // Mock a transport response failure; the engine might have accepted the
+    // command anyway, so UI must not leave the audio running on rejection.
+    handlers.set("audio_play", ({op}) => { playOp = op; throw Error("lost reply"); });
+    handlers.set("audio_pause", ({op}) => { pauseOp = op; });
+    try {
+        await assert.rejects(audio.play(), /lost reply/);
+        await flush();
+        assert.equal(audio.paused, true);
+        assert.ok(pauseOp > playOp, "corrective pause must supersede the uncertain play");
+    } finally { handlers.delete("audio_play"); handlers.delete("audio_pause"); }
+});
+
+test("failed source open pauses the prior source, even when play rode in the open", async () => {
+    let openOp = 0, pauseOp = 0;
+    handlers.set("audio_open", ({op,play}) => { openOp = op; assert.equal(play,true); throw Error("missing local file"); });
+    handlers.set("audio_pause", ({op}) => { pauseOp = op; });
+    try {
+        const audio = new NativeAudio();
+        audio.src = "fixture-missing";
+        audio.load();
+        await assert.rejects(audio.play(), /missing local file/);
+        await flush();
+        assert.equal(audio.paused,true);
+        assert.ok(pauseOp > openOp);
+    } finally { handlers.delete("audio_open"); handlers.delete("audio_pause"); }
+});
+
+test("switching source resets visual telemetry and ignores late prior-track ticks", async () => {
+    const audio = await opening();
+    const first = audio._gen;
+    audio._msg({k:"t",g:first,st:"play",lv:-4,sp:btoa("\u0006\u0007"),u:10});
+    assert.equal(audio.lv,-4);
+    assert.equal(audio.spec[0],6);
+    audio.src = "fixture-b"; audio.load(); await flush();
+    assert.equal(audio.lv,-120);
+    assert.equal(audio.underruns,0);
+    assert.equal(audio.spec[0],0);
+    audio._msg({k:"t",g:first,st:"play",lv:-1,sp:btoa("\u0007"),u:55});
+    assert.equal(audio.lv,-120);
+    assert.equal(audio.spec[0],0);
+    assert.equal(audio.underruns,0);
+    audio._msg({k:"t",g:audio._gen,st:"pause",lv:-18,sp:btoa("\u0005"),u:1});
+    assert.equal(audio.lv,-18);
+    assert.equal(audio.spec[0],5);
+    assert.equal(audio.spec[1],0);
+    assert.equal(audio.underruns,1);
+});

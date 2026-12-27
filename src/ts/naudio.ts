@@ -171,6 +171,7 @@ export class NativeAudio extends EventTarget {
     this._pos = at; this._at = now(); this._dur = NaN; this._st = "pause"; this._buf = 0;
     this._ended = false; this._seeking = false; this._err = null; this._paused = true;
     this.codec = ""; this.sr = 0;
+    this.lv = -120; this.spec.fill(0); this._specAt = 0; this.underruns = 0;
     if (!this._cur) {
       this._rs = 0; this._ns = 0; this._opening = 0;
       send("audio_stop", { gen: g, op: ++OP }).catch(() => {});
@@ -221,6 +222,7 @@ export class NativeAudio extends EventTarget {
     return p.then(stillWanted, (e) => {
       if (gen === this._gen && transport === this._transportSeq && !this._paused) {
         this._paused = true;
+        this._silenceAfterFailure();
         this._fire("pause");
       }
       throw e;
@@ -315,10 +317,19 @@ export class NativeAudio extends EventTarget {
     a.set(a.length >= this.spec.length ? this.spec : this.spec.subarray(0, a.length));
   }
 
+  /** A rejected IPC reply does not prove that the engine never received the
+      command. A newer pause intent makes uncertain open/play safe, and the
+      next deliberate play/open still wins through the transport sequence. */
+  _silenceAfterFailure(): void {
+    this._st = "pause";
+    send("audio_pause", { fade: 0.012, op: ++OP }).catch(() => {});
+  }
+
   _failed(g: number, kind: string, msg?: string): void {
     if (g !== this._gen) return;
     this._cancelSeek();
     this._paused = true;
+    this._silenceAfterFailure();
     if (kind === "unsupported") { this._ns = 3; this._fire("unsupported", { msg }); return; }
     this._err = { code: kind === "decode" ? 3 : 2, message: String(msg || kind), kind };
     this._ns = 3;
@@ -329,16 +340,17 @@ export class NativeAudio extends EventTarget {
     if (!m || typeof m !== "object") return;
     switch (m.k) {
       case "t": {
+        if (m.g !== this._gen) return;
         if (Number.isFinite(m.lv)) this.lv = m.lv!;
         if (m.sp) {
           try {
             const b = atob(m.sp), s = this.spec, n = Math.min(b.length, s.length);
             for (let i = 0; i < n; i++) s[i] = b.charCodeAt(i);
+            s.fill(0, n);
             this._specAt = now();
           } catch { /* a malformed frame is just skipped */ }
         }
         if (Number.isFinite(m.u)) this.underruns = m.u!;
-        if (m.g !== this._gen) return;
         this._buf = +(m.b ?? 0) || 0;
         if (m.st !== "end" && Number.isFinite(m.p)) {
           if (this._seeking) this._seekFallback = m.p!;
@@ -381,7 +393,10 @@ export class NativeAudio extends EventTarget {
         this._fire("timeupdate");
         return;
       case "ended": {
-        if (m.g !== this._gen) return;
+        // A pre-seek end can be queued on the status thread while the user
+        // seeks away. Wait for the new target; legitimate EOF after that
+        // emits its seeked acknowledgement first. End is once per play.
+        if (m.g !== this._gen || this._seeking || this._ended) return;
         const was = !this._paused;
         this._cancelSeek();
         this._ended = true; this._paused = true; this._st = "end";

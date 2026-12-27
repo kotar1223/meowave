@@ -1,5 +1,5 @@
 import { routes, routeLabels } from "./routes";
-import { label,navigate } from "./store";
+import { label,navigate,useAccount } from "./store";
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import type { PrimaryRoute } from "./routes";
 
@@ -20,6 +20,7 @@ export function moveButton(event: KeyboardEvent<HTMLButtonElement>, select: bool
 export function PrimaryNavigation({current}:{current:string|undefined}){
   const selected=useRef<HTMLButtonElement|null>(null);
   const language=document.documentElement.lang;
+  const {signedIn,people,chats}=useAccount();
   useLayoutEffect(()=>{
     const button=selected.current,rail=button?.closest<HTMLElement>("#rail");
     if(!rail||!button)return;
@@ -43,11 +44,13 @@ export function PrimaryNavigation({current}:{current:string|undefined}){
   },[current,language]);
   return <>{routes.map(route=>{
     const [icon,key,ru,en]=routeLabels[route];
+    const unread=route==="more"&&signedIn&&(people>0||chats>0);
+    const notice=unread?(language.startsWith("ru")? `${label(key,ru,en)}. Чаты: ${chats}. Люди: ${people}`:`${label(key,ru,en)}. Chats: ${chats}. People: ${people}`):undefined;
     return <button type="button" className={"navbtn"+(route==="more"?" navbtn-more":"")}
       id={route==="more"?"nav-more-btn":undefined} key={route} ref={current===route?selected:undefined} data-nav={route}
-      data-focus-route={route} aria-current={current===route?"true":"false"}
+      data-focus-route={route} aria-current={current===route?"true":"false"} aria-label={notice}
       onKeyDown={e=>moveButton(e,false)} onClick={()=>navigate(route as PrimaryRoute)}>
-      <span className="nav-icon-box"><span className="material-symbols-rounded" aria-hidden="true">{icon}</span></span>
+      <span className="nav-icon-box"><span className="material-symbols-rounded" aria-hidden="true">{icon}</span>{unread&&<span className="focus-more-notice" aria-hidden="true"/>}</span>
       <span data-i18n={key}>{label(key,ru,en)}</span>
     </button>;
   })}</>;

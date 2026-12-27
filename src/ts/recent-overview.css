@@ -1,0 +1,43 @@
+/* Compact, monochrome Recent surface. Scoped away from the Focus player and
+   the existing Wave/profile styling; no animation, filters or new background. */
+.mw-recent{width:100%;min-width:0;color:var(--text);font:inherit}
+.mw-recent-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:8px 0 12px}
+.mw-recent-head .mw-recent-notice{grid-column:1/-1}
+.mw-recent-head h3{margin:0;font-size:clamp(1rem,2vw,1.35rem);font-weight:620;letter-spacing:-.025em;line-height:1.3}
+.mw-recent-notice,.mw-recent-footnote{margin:0;color:var(--mute);font-size:.77rem;line-height:1.45}
+.mw-recent-private{flex:none;padding:5px 9px;border:1px solid var(--line);border-radius:8px;color:var(--mute);font-size:.72rem;white-space:nowrap;line-height:1.3}
+.mw-recent-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surf)}
+.mw-recent-stat{padding:10px 12px;min-width:0;display:grid;gap:3px;grid-template-areas:"value" "label"}
+.mw-recent-stat+.mw-recent-stat{border-inline-start:1px solid var(--line)}
+.mw-recent-stat dt{grid-area:label;margin:0;color:var(--mute);font-size:.73rem;line-height:1.4;overflow-wrap:anywhere}
+.mw-recent-stat dd{grid-area:value;margin:0;color:var(--text);font-variant-numeric:tabular-nums;font-size:clamp(1.35rem,3vw,2rem);font-weight:550;letter-spacing:-.04em;line-height:1.15}
+.mw-recent-footnote{margin:6px 0 15px;font-size:.69rem}
+.mw-recent-periods,.mw-recent-filter-row,.mw-recent-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mw-recent-periods{margin-bottom:8px}
+.mw-recent-periods .mw-recent-pill,.mw-recent-actions button{background:transparent;color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:8px 12px;min-height:38px;line-height:1.25;font:inherit;font-size:.84rem;cursor:pointer;white-space:normal}
+.mw-recent-periods .mw-recent-pill[aria-pressed="true"]{font-weight:650;background:var(--text);color:var(--bg);border-color:var(--text)}
+.mw-recent-filter-row{justify-content:space-between;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.mw-recent-search-label{min-width:min(100%,220px);flex:1 1 270px;display:block}
+.mw-recent-search{box-sizing:border-box;display:block;width:100%;border:1px solid var(--line-2);border-radius:8px;background:var(--surf);color:var(--text);min-height:42px;padding:8px 12px;font:inherit;font-size:max(16px,.88rem);line-height:1.3}
+.mw-recent-search::placeholder{color:var(--mute)}
+.mw-recent-local{display:flex;align-items:center;gap:8px;min-height:42px;padding:3px 4px;cursor:pointer;color:var(--text);font-size:.82rem;user-select:none;line-height:1.4}
+.mw-recent-local input{accent-color:var(--text);inline-size:1.05rem;block-size:1.05rem;flex:none;margin:0}
+.mw-recent-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mw-recent-results-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0}
+.mw-recent-count{font-size:.8rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.mw-recent-actions .mw-recent-replay{font-weight:600;background:var(--surf-2)}
+.mw-recent-actions .mw-recent-reset{border:0;padding-inline:9px;color:var(--mute);background:transparent}
+.mw-recent-actions button:disabled{opacity:.55;cursor:default}
+.mw-recent-actions button[hidden]{display:none!important}
+.mw-recent :is(input,button):focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.mw-recent-empty{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:110px;text-align:center;padding:22px;border:1px solid var(--line);border-radius:12px;justify-content:center}
+.mw-recent-empty strong{font-weight:600;color:var(--text)}.mw-recent-empty p{margin:0;color:var(--mute);font-size:.82rem}
+@media (max-width:640px){
+ .mw-recent-head{gap:5px 8px;align-items:center}
+ .mw-recent-private{border:0;padding:0}
+ .mw-recent-stat{padding:8px}
+ .mw-recent-periods,.mw-recent-filter-row{gap:6px}
+ .mw-recent-periods .mw-recent-pill,.mw-recent-actions button{min-height:44px}
+ .mw-recent-search{min-height:44px}
+ .mw-recent-actions{max-width:100%}
+}

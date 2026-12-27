@@ -11,6 +11,7 @@ import "./editor/install";
 import { mountLocalArt } from "./local-art-host";
 import "./naudio";
 import "./e2e";
+import "./recent-overview";
 import "./fx";
 import { afterLegacy } from "./legacy";
 import { initM3 } from "./m3";
