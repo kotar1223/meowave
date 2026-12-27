@@ -1159,8 +1159,12 @@ export function buildTier1Suite() {
     assert.match(st, /\.replace\(\/\[<>:"\\\/\\\\\|\?\*\\x00-\\x1f\]\/g,"_"\)/);
     assert.match(st, /slice\(0,120\)/, "the same 120-character cap as download_track");
     const f = fnSrc(js, "offFind");
-    assert.match(f, /replace\(\/ \\\(\\d\{1,3\}\\\)\$\/,""\)/, "a ' (2)' copy is still the same download");
-    assert.match(f, /known\.get\(base\.toLowerCase\(\)\)/);
+    // Numeric duplicate suffixes and a literal title are both considered;
+    // dynamic offline-download-ledger fixtures test the actual decisions.
+    assert.match(f, /const stem=base\.replace\(/);
+    assert.match(f, /known\.get\(name\.toLowerCase\(\)\)/);
+    assert.match(f, /possible\.size>1/);
+    assert.match(f, /candidate\.files\.size!==1/);
   });
   suite.test("F31-05: [Static] Files are confirmed off the main thread, the list is kept apart and capped, texts in both languages", () => {
     const loc = readSrc("src-tauri/src/local.rs"), lib = readSrc("src-tauri/src/lib.rs");

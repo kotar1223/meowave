@@ -9361,7 +9361,7 @@ const joinPath=(dir,name)=>{
    rewritten on every save(); paths are per machine, so nothing here syncs.
    State hangs off a function, not a const: rows can be drawn before this part
    of the file has run, and a const would still be in its dead zone. */
-function offSt(){return offSt.s||(offSt.s={map:null,live:new Map(),dead:new Set(),ready:null})}
+function offSt(){return offSt.s||(offSt.s={map:null,live:new Map(),dead:new Set(),ready:null,forgetVersion:new Map(),forgotten:new Set()})}
 function offMap(){
  const st=offSt();if(st.map)return st.map;
  st.map=new Map();
@@ -9369,8 +9369,10 @@ function offMap(){
   if(Array.isArray(raw))for(const e of raw)if(e&&typeof e.k==="string"&&typeof e.p==="string")st.map.set(e.k,e)}catch(_){}
  return st.map}
 function offSave(){
- const m=offMap();
- if(m.size>4000)[...m.values()].sort((a,b)=>(a.at||0)-(b.at||0)).slice(0,m.size-4000).forEach(e=>m.delete(e.k));
+ const m=offMap(),st=offSt();
+ if(m.size>4000)[...m.values()].sort((a,b)=>(a.at||0)-(b.at||0)).slice(0,m.size-4000).forEach(e=>{
+  m.delete(e.k);st.live.delete(e.k);st.dead.delete(e.k);
+ });
  try{localStorage.setItem("mw.offline",JSON.stringify([...m.values()]))}catch(e){console.warn("offline save:",e)}}
 /* The keys a track can have been downloaded under: its own, and for a Spotify
    track already resolved to another service, the Spotify one. */
@@ -9382,8 +9384,8 @@ function offKeys(tr){
 /* Local id of the confirmed file, or null. offId is what playback uses: it
    honours the setting and an explicit "play from that service" (_net). */
 function offLive(tr){
- const st=offSt();
- for(const k of offKeys(tr))if(!st.dead.has(k)&&st.live.has(k))return st.live.get(k);
+ const st=offSt(),m=offMap();
+ for(const k of offKeys(tr))if(m.has(k)&&!st.dead.has(k)&&st.live.has(k))return st.live.get(k);
  return null}
 function offId(tr){
  if(S.dlPlay===false||tr?._net)return null;
@@ -9402,14 +9404,16 @@ function offId(tr){
 function offTrackOf(tr){const {id,s,t:ti,a,al,d,art}=tr;return {id:String(id),s,t:ti,a,al,d:+d||0,art:art||null,mode:"local"}}
 async function offRemember(tr,path,quality,source){
  if(!TAURI||!path||!tr?.id||tr.s==="local"||tr.blob)return false;
+ const k=trackKey(tr),st=offSt(),version=st.forgetVersion.get(k)||0;
  try{
   const got=await inv("local_offline",{paths:[String(path)]});
   const lt=Array.isArray(got)?got[0]:null;if(!lt?.id)return false;
-  const k=trackKey(tr),now=Date.now(),st=offSt();
-  const last=offMap().get(k);
-  if(st.live.has(k)&&Number.isInteger(last?.quality)&&last.quality>quality)return true;
+  // A later explicit "forget" wins over a pending registration.
+  if((st.forgetVersion.get(k)||0)!==version)return false;
+  const now=Date.now(),last=offMap().get(k);
+  if(st.live.has(k)&&!st.dead.has(k)&&Number.isInteger(last?.quality)&&last.quality>quality)return true;
   offMap().set(k,{k,p:String(path),at:now,seen:now,tr:offTrackOf(tr),quality,source});
-  st.live.set(k,lt.id);st.dead.delete(k);offSave();offPaint(tr);
+  st.live.set(k,lt.id);st.dead.delete(k);st.forgotten.delete(k);offSave();offPaint(tr);
   if(S.view==="library"&&S.tab==="loc")renderLib();
   return true
  }catch(e){console.warn("offline register:",e);return false}}
@@ -9420,33 +9424,51 @@ function offBoot(){
  const st=offSt();
  if(st.ready)return st.ready;
  const m=offMap();
- if(!TAURI||!m.size)return st.ready=Promise.resolve();
+ if(!TAURI||!m.size)return Promise.resolve();
  const byPath=new Map();
  for(const e of m.values()){const l=byPath.get(e.p);if(l)l.push(e);else byPath.set(e.p,[e])}
- st.ready=inv("local_offline",{paths:[...byPath.keys()]}).then(list=>{
+ const pending=inv("local_offline",{paths:[...byPath.keys()]}).then(list=>{
+  if(!Array.isArray(list))throw new Error("offline registration did not return files");
   const now=Date.now();let dirty=false;
-  for(const lt of list||[])for(const e of byPath.get(lt.path)||[]){
-   st.live.set(e.k,lt.id);
-   if(now-(e.seen||0)>864e5){e.seen=now;dirty=true}}
+  for(const lt of list){
+   if(!lt?.id||!lt.path)continue;
+   for(const e of byPath.get(lt.path)||[]){
+    // While the drive check waited, the user might have downloaded a new
+    // version of this track, forgotten it, or marked its file as broken.
+    if(m.get(e.k)!==e||st.dead.has(e.k))continue;
+    st.live.set(e.k,lt.id);
+    if(now-(e.seen||0)>864e5){e.seen=now;dirty=true}
+   }
+  }
   for(const e of [...m.values()])if(!st.live.has(e.k)&&now-(e.seen||e.at||0)>60*864e5){m.delete(e.k);dirty=true}
   if(dirty)offSave();
   if(st.live.size){
    if(S.view==="library")renderLib();
    else document.querySelectorAll(".row[data-track]").forEach(r=>{const tr=findTrack(r.dataset.track,r.dataset.svc);if(tr)offPaint(tr)})}
- }).catch(e=>console.warn("offline rehydrate:",e));
- return st.ready}
-/* The file behind a downloaded track would not open or decode: forget it for
-   this session and stream instead. True when the caller should reload. */
+ }).catch(e=>{
+  // Native bridge or sleeping disk may not be ready during the first boot.
+  if(st.ready===pending)st.ready=null;
+  console.warn("offline rehydrate:",e);
+ });
+ st.ready=pending;return pending}
+/* The file behind a downloaded track would not open or decode: forget only
+   that exact file this session. Another registered alias may still play. */
 function offFailed(tr,url){
- if(!tr||tr.s==="local"||!String(url||"").includes("/stream/local/"))return false;
- const st=offSt();let hit=false;
- for(const k of offKeys(tr))if(st.live.has(k)&&!st.dead.has(k)){st.dead.add(k);hit=true}
- if(hit)console.warn("[meowave] downloaded file failed; streaming instead");
- return hit}
+ if(!tr||tr.s==="local")return false;
+ const match=String(url||"").match(/\/stream\/local\/([^/?#]+)/);if(!match)return false;
+ let failed;try{failed=decodeURIComponent(match[1])}catch(_){return false}
+ const st=offSt(),m=offMap();
+ if(!offKeys(tr).some(k=>m.has(k)&&!st.dead.has(k)&&String(st.live.get(k))===failed))return false;
+ for(const [k,id] of st.live)if(m.has(k)&&String(id)===failed)st.dead.add(k);
+ console.warn("[meowave] downloaded file failed; retrying another source");
+ return true}
 /* "Stop playing from disk": the mapping goes, the file stays where it is. */
 function offForget(tr){
  const st=offSt(),m=offMap();
- for(const k of offKeys(tr)){m.delete(k);st.live.delete(k);st.dead.delete(k)}
+ for(const k of offKeys(tr)){
+  st.forgetVersion.set(k,(st.forgetVersion.get(k)||0)+1);st.forgotten.add(k);
+  m.delete(k);st.live.delete(k);st.dead.delete(k);
+ }
  offSave();offPaint(tr);
  if(S.view==="library"&&S.tab==="loc")renderLib()}
 /* Downloaded tracks for the library, newest first, one row per file. */
@@ -9477,30 +9499,65 @@ function dlStem(tr){
    library ("Artist - Title", optional " (2)"); a looser match could tie a
    remix file to the original. */
 async function offFind(manual){
- if(!TAURI){if(manual)toast(t("dl.desktop"));return 0}
+ if(!TAURI){if(manual)toast(t("dl.desktop"));return null}
  const dir=S.dlDir;
- if(!dir){if(manual)toast(t("off.find.nodir"),4200);return 0}
+ if(!dir){if(manual)toast(t("off.find.nodir"),4200);return null}
+ const st=offSt(),m=offMap(),versions=new Map(st.forgetVersion);
+ const allowed=k=>(st.forgetVersion.get(k)||0)===(versions.get(k)||0)&&(manual||!st.forgotten.has(k));
  let files=[];
- try{files=await inv("local_scan_bg",{folder:dir,depth:2})}
- catch(e){if(manual)toast(t("dl.fail")+": "+String(e.message||e),5200);return 0}
- const st=offSt(),m=offMap();
- const taken=new Set([...m.values()].map(e=>e.p));
+ try{files=await inv("local_scan_bg",{folder:dir,depth:2});if(!Array.isArray(files))throw new Error("scan did not return files")}
+ catch(e){if(manual)toast(t("dl.fail")+": "+String(e.message||e),5200);return null}
+ if(S.dlDir!==dir)return null; // never apply an obsolete folder scan
+ const byPath=new Map();
+ for(const e of m.values()){const l=byPath.get(e.p);if(l)l.push(e);else byPath.set(e.p,[e])}
  const known=new Map();
  const add=x=>{
   if(!x?.id||x.s==="local"||x.blob||x.mode==="empty")return;
   const k=dlStem(x).toLowerCase(),l=known.get(k);
   if(!l)known.set(k,[x]);else if(!l.some(y=>sameTrack(y,x)))l.push(x)};
  TRACKS.forEach(add);HISTORY.forEach(h=>add(h?.tr));PLAYLISTS.forEach(p=>(p.tracks||[]).forEach(add));
- const now=Date.now();let n=0;
- for(const f of files||[]){
-  if(!f?.path||!f.id||taken.has(f.path))continue;
-  const base=String(f.path).split(/[\\/]/).pop().replace(/\.[^.]+$/,"").replace(/ \(\d{1,3}\)$/,"");
-  for(const tr of known.get(base.toLowerCase())||[]){
-   const k=trackKey(tr);if(st.live.has(k))continue;
-   m.set(k,{k,p:f.path,at:now,seen:now,tr:offTrackOf(tr)});
-   st.live.set(k,f.id);st.dead.delete(k);n++;offPaint(tr)}}
- if(n)offSave();
- if(manual)toast(n?t("off.found").replace("{n}",n):t("off.found0"),4200);
+ const now=Date.now();let n=0,dirty=false,ambiguous=0;
+ const candidatesByKey=new Map();
+ for(const f of files){
+  if(!f?.path||!f.id)continue;
+  // A previously confirmed exact path needs no filename guess; this also
+  // recovers existing downloads when an unplugged drive is connected later.
+  const saved=byPath.get(f.path);
+  if(saved){
+   for(const e of saved){
+    if(!allowed(e.k)||m.get(e.k)!==e||st.dead.has(e.k))continue;
+    const restored=!st.live.has(e.k);st.live.set(e.k,f.id);e.seen=now;dirty=true;
+    if(restored){n++;if(e.tr)offPaint(e.tr)}
+   }
+   continue;
+  }
+  const base=String(f.path).split(/[\\/]/).pop().replace(/\.[^.]+$/,"");
+  const stem=base.replace(/ \(([2-9]|[1-9]\d{1,2})\)$/,"");
+  // Both the literal title and a duplicate-file suffix can match. Never
+  // bind a guessed path if several distinct recordings fit that filename.
+  const possible=new Map();
+  for(const name of new Set([base,stem]))for(const tr of known.get(name.toLowerCase())||[])possible.set(trackKey(tr),tr);
+  if(possible.size>1){ambiguous++;continue}
+  if(possible.size!==1)continue;
+  const [k,tr]=possible.entries().next().value;
+  if(!allowed(k)||(st.live.has(k)&&!st.dead.has(k)))continue;
+  let candidate=candidatesByKey.get(k);
+  if(!candidate){candidate={tr,files:new Map()};candidatesByKey.set(k,candidate)}
+  candidate.files.set(f.path,f);
+ }
+ for(const [k,candidate] of candidatesByKey){
+  // The exact saved path could have been restored later in the scan.
+  if(st.live.has(k)&&!st.dead.has(k))continue;
+  if(candidate.files.size!==1){ambiguous++;continue}
+  const f=candidate.files.values().next().value;
+  m.set(k,{k,p:f.path,at:now,seen:now,tr:offTrackOf(candidate.tr)});
+  st.live.set(k,f.id);st.dead.delete(k);st.forgotten.delete(k);n++;dirty=true;offPaint(candidate.tr);
+ }
+ if(dirty)offSave();
+ if(manual){
+  const status=n?t("off.found").replace("{n}",n):ambiguous?dlCopy("Нет однозначных совпадений. Проверьте имена файлов.","No unambiguous matches. Check the filenames."):t("off.found0");
+  toast(status,4200);
+ }
  if(n&&S.view==="library"&&S.tab==="loc")renderLib();
  return n}
 /* Resolve the audio source before opening the dialog. Spotify owns only the
@@ -13246,8 +13303,12 @@ if(TAURI&&LOCAL_PATHS.length)inv("local_rehydrate",{paths:LOCAL_PATHS}).catch(e=
    folder, after the library has loaded — look for ones saved before
    downloads were remembered. */
 if(TAURI)offBoot().then(()=>{
- if(!S.dlDir||localStorage.getItem("mw.offline.scan")===S.dlDir)return;
- setTimeout(()=>offFind(false).then(()=>{try{localStorage.setItem("mw.offline.scan",S.dlDir)}catch(_){}}),9000)});
+ const dir=S.dlDir;
+ if(!dir||localStorage.getItem("mw.offline.scan")===dir)return;
+ setTimeout(()=>{
+  if(S.dlDir!==dir)return;
+  offFind(false).then(n=>{if(n!==null&&S.dlDir===dir)try{localStorage.setItem("mw.offline.scan",dir)}catch(_){}});
+ },9000)});
 icons();
 if(obDone){
  document.getElementById("ob").hidden=true;
