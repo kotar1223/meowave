@@ -77,6 +77,9 @@
 \echo '== 19_playlist_import: atomic save and stable source identities =='
 \ir migrations/19_playlist_import.sql
 
+\echo '== 20_supporter_stars: Telegram receipts and protected beta downloads =='
+\ir migrations/20_supporter_stars.sql
+
 \echo ''
 \echo 'Included files finished. Use FULL_SCHEMA.sql to verify and publish the version marker.'
 \echo '  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node supabase/seed_badges.mjs'

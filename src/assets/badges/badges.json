@@ -64,6 +64,42 @@
       "subject": "a cat head with a clock inside a shield"
     },
     {
+      "id": "supporter",
+      "name": "Supporter",
+      "description": "Supported Meowave with 100 Stars.",
+      "rarity": "rare",
+      "unlock": "status",
+      "file": "codes/supporter.png",
+      "subject": "a cat holding a heart in a rose-gold shield"
+    },
+    {
+      "id": "verified_supporter",
+      "name": "Verified Supporter",
+      "description": "Supported Meowave with 250 Stars; not identity verification.",
+      "rarity": "epic",
+      "unlock": "status",
+      "file": "codes/verified_supporter.png",
+      "subject": "a cat with a blue heart and checkmark"
+    },
+    {
+      "id": "supporter_plus",
+      "name": "Supporter Plus",
+      "description": "Supported Meowave with 500 Stars.",
+      "rarity": "epic",
+      "unlock": "status",
+      "file": "codes/supporter_plus.png",
+      "subject": "a cat holding a violet heart"
+    },
+    {
+      "id": "patron",
+      "name": "Patron",
+      "description": "Supported Meowave with 1000 Stars; closed beta access.",
+      "rarity": "legendary",
+      "unlock": "status",
+      "file": "codes/patron.png",
+      "subject": "a cat holding a golden heart"
+    },
+    {
       "id": "first_listen",
       "name": "First Listen",
       "description": "Played your first track.",

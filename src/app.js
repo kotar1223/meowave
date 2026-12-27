@@ -7784,14 +7784,15 @@ async function initSupabase(){
   sbUser=session?.user||null;
   if(sbUser)await loadProfile();
   sb.auth.onAuthStateChange(async(_ev,sess)=>{
-   const wasSignedIn=!!sbUser;
+   const wasSignedIn=!!sbUser,previousUid=sbUser?.id;
    /* Sign-out: push what is still queued while the session is alive, then drop
       the badge state. Favorites stay in localStorage — they are this machine's
       library too, not only the account's, and wiping them on sign-out would
       look like data loss. */
    if(wasSignedIn&&!sess?.user)await flushFavorites();
    sbUser=sess?.user||null;sbProfile=null;sbStats=null;delArmed=false;window.mwMessengerAccountChanged?.();window.dispatchEvent(new Event("mw:focus-account"));
-   if(!sbUser){OWNED=new Set();if(RMX&&SOC.room)rmStop()}
+   if(previousUid!==sbUser?.id){OWNED=new Set();supportSetTheme(OWNED);document.getElementById("mw-support")?.remove()}
+   if(!sbUser){if(RMX&&SOC.room)rmStop()}
    if(sbUser){await loadProfile();checkSchema()}
    renderProfile();
    if(obOpen())obAuth();
@@ -7804,6 +7805,7 @@ async function initSupabase(){
    gone through, and nothing on screen said so. supabase/build_sql.mjs stamps
    the version into public.meowave_schema_version(); an older or missing one
    is said once per version, in words the owner can act on. */
+// Optional support RPCs are feature-detected; a v19 core is not outdated.
 const SCHEMA_NEED=19;
 const SCHEMA={v:null,at:0};
 async function checkSchema(){
@@ -8138,6 +8140,7 @@ async function authSubmit(root,kind){
   if(data?.user){
    /* onAuthStateChange repaints the profile and the social screens; the
       card itself says it worked in the meantime. */
+   if(sbUser?.id!==data.user.id){OWNED=new Set();supportSetTheme(OWNED);document.getElementById("mw-support")?.remove()}
    sbUser=data.user;
    authNote(root,t(kind==="up"?"pr.welcome":"au.back"),"ok");
    root.classList.add("is-done");
@@ -9891,11 +9894,14 @@ const LEGACY_BADGE={first_note:"first_listen",hour_one:"listener_i",
  night_owl:"night_listener",crate_digger:"collector",day_of_sound:"marathon_listener"};
 
 async function loadOwnedBadges(){
- if(!sb||!sbUser){OWNED=new Set();return OWNED}
+ if(!sb||!sbUser){OWNED=new Set();supportSetTheme(OWNED);return OWNED}
+ const client=sb,uid=sbUser.id;
  try{
-  const {data,error}=await sb.from("user_badges").select("badge_id").eq("user_id",sbUser.id);
+  const {data,error}=await client.from("user_badges").select("badge_id").eq("user_id",uid);
+  if(client!==sb||sbUser?.id!==uid)return OWNED;
   if(error)throw error;
   OWNED=new Set((data||[]).map(r=>LEGACY_BADGE[r.badge_id]||r.badge_id));
+  supportSetTheme(OWNED,uid);
  }catch(e){console.warn("owned badges:",e.message||e)}
  return OWNED}
 
@@ -9947,7 +9953,7 @@ function userBadgeTag(ids,opts={}){
 let badgeSaveT=0,badgeRev=0,badgeDirty=false;
 function saveEquipped(){
  badgeRev++;
- const ids=myBadges();
+ const ids=myBadges(),client=sb,uid=sbUser?.id;
  S.equippedBadge=ids[0]||null;
  localStorage.setItem("meowave_equipped_badges",JSON.stringify(ids));
  localStorage.setItem("meowave_equipped_badge",ids[0]||"");
@@ -9960,10 +9966,12 @@ function saveEquipped(){
  badgeSaveT=setTimeout(async()=>{
   const sent=badgeRev;
   try{
-   const {data,error}=await sb.rpc("set_equipped_badges",{ids});
+   if(client!==sb||sbUser?.id!==uid)return;
+   const {data,error}=await client.rpc("set_equipped_badges",{ids});
+   if(client!==sb||sbUser?.id!==uid)return;
    if(error){
     if(/set_equipped_badges|function|PGRST20[02]|42883/i.test(error.message||""))
-     await sb.from("profiles").update({equipped_badge:ids[0]||null}).eq("id",sbUser.id).then(()=>{},()=>{});
+     await client.from("profiles").update({equipped_badge:ids[0]||null}).eq("id",uid).then(()=>{},()=>{});
     else console.warn("equip:",error.message)}
    else if(sent===badgeRev&&Array.isArray(data)&&data.join()!==ids.join()){S.equippedBadges=data.slice(0,3);S.equippedBadge=data[0]||null;
     localStorage.setItem("meowave_equipped_badges",JSON.stringify(S.equippedBadges));repaintBadgeViews()}
@@ -9974,13 +9982,14 @@ function repaintBadgeViews(){
  if(S.view==="profile")renderProfile();
  if(S.view==="top")renderTop()}
 /* Toggle: wear it, or take it off. null takes everything off. */
-function equipBadge(id){
+async function equipBadge(id){
  if(id===null){S.equippedBadges=[];saveEquipped();toast(LANG==="ru"?"Значки сняты":"Badges removed");return repaintBadgeViews()}
  if(isWorn(id)){
   S.equippedBadges=myBadges().filter(x=>x!==id);saveEquipped();
   toast(LANG==="ru"?"Значок снят":"Badge removed");return repaintBadgeViews()}
  if(!OWNED.has(id)){toast(LANG==="ru"?"Вы еще не открыли этот значок":"Badge not unlocked yet");return}
  if(myBadges().length>=3){toast(LANG==="ru"?"Надеть можно три значка — сначала снимите один":"You can wear three badges — take one off first");return}
+ if(id==="patron"&&(!await supportPatronConsent()||!OWNED.has(id)||isWorn(id)||myBadges().length>=3))return;
  S.equippedBadges=[...myBadges(),id];saveEquipped();
  toast((LANG==="ru"?"Значок надет":"Badge equipped")+` · ${myBadges().length}/3`);
  repaintBadgeViews()}
@@ -9989,10 +9998,11 @@ async function loadEquipped(){
  if(!sb||!sbUser)return;
  /* A read that started before a local change must not undo it: the sign-in
     fetch resolving after a quick tap used to take the badge back off. */
- const rev=badgeRev;
- let {data,error}=await sb.from("profiles").select("equipped_badge,equipped_badges").eq("id",sbUser.id).maybeSingle();
- if(error)({data,error}=await sb.from("profiles").select("equipped_badge").eq("id",sbUser.id).maybeSingle());
- if(error||!data||rev!==badgeRev||badgeDirty)return;
+ const rev=badgeRev,client=sb,uid=sbUser.id;
+ let {data,error}=await client.from("profiles").select("equipped_badge,equipped_badges").eq("id",uid).maybeSingle();
+ if(client!==sb||sbUser?.id!==uid)return;
+ if(error)({data,error}=await client.from("profiles").select("equipped_badge").eq("id",uid).maybeSingle());
+ if(client!==sb||sbUser?.id!==uid||error||!data||rev!==badgeRev||badgeDirty)return;
  const ids=badgeIds(data);
  if(ids.length||data.equipped_badges){S.equippedBadges=ids;S.equippedBadge=ids[0]||null;
   localStorage.setItem("meowave_equipped_badges",JSON.stringify(ids));localStorage.setItem("meowave_equipped_badge",ids[0]||"")}}
@@ -10025,7 +10035,7 @@ function renderBadges(){
     visible to whoever actually holds one.
     Promo code badges are also hidden until redeemed so codes are not leaked. */
  const STAFF=new Set(["owner","admin","developer","moderator"]);
- const visible=cat.filter(b=>(!STAFF.has(b.id)||owned(b))&&(b.source!=="code"||owned(b)));
+ const visible=cat.filter(b=>((!STAFF.has(b.id)&&!supportId(b.id))||owned(b))&&(b.source!=="code"||owned(b)));
  /* Grouped by how a badge is obtained. A status badge in the "keep going"
     pile would be misleading: no amount of listening unlocks Owner. */
  const groups=[
@@ -10056,17 +10066,21 @@ let PINNED=[];
 async function togglePin(id){
  if(!OWNED.has(id))return;
  if(!sb||!sbUser)return toast(t("bd.pin.auth"));
+ const client=sb,uid=sbUser.id;
  const next=PINNED.includes(id)?PINNED.filter(x=>x!==id):[...PINNED,id];
  if(next.length>5)return toast(t("bd.pin.max"));
+ if(id==="patron"&&!PINNED.includes(id)&&!await supportPatronConsent())return;
  try{
-  const {data,error}=await sb.rpc("set_pinned_badges",{ids:next});
+  if(client!==sb||sbUser?.id!==uid||!OWNED.has(id))return;
+  const {data,error}=await client.rpc("set_pinned_badges",{ids:next});
+  if(client!==sb||sbUser?.id!==uid)return;
   if(error)throw error;
   PINNED=data||next;
   renderBadges();renderPinned();
  }catch(e){toast(String(e.message||e))}}
 function renderPinned(){
  const el=document.getElementById("pinrow");if(!el)return;
- el.innerHTML=PINNED.map(id=>{
+ el.innerHTML=visibleSupport(PINNED,OWNED).map(id=>{
   const b=(BADGES||[]).find(x=>x.id===id);if(!b)return "";
   const c=RARITY_COLOR[b.rarity]||RARITY_COLOR.common;
   return `<span class="pinb" style="--ring:${c}" title="${esc(badgeName(b))}">
@@ -10142,6 +10156,163 @@ function paintProfileTrack(force){
  const act=document.getElementById("prof-track-act");
  if(act)act.innerHTML=S.profileTrack?`<button class="btn sm ghost" id="prof-track-clear">${LANG==="ru"?"Открепить":"Unpin"}</button>`:"";
  icons()}
+/* A voluntary, one-time Stars service. This lives only under Profile, does not
+   interrupt playback, and never grants entitlements from client preferences. */
+const SUPPORT_TIERS=[
+ ["supporter",100,"Supporter","Значок с котом","Cat badge"],
+ ["verified_supporter",250,"Verified Supporter","Галочка поддержки и цвет имени","Support check and name color"],
+ ["supporter_plus",500,"Supporter Plus","Рамка профиля и тема Rose Quartz","Profile frame and Rose Quartz theme"],
+ ["patron",1000,"Patron","Закрытая бета и зал меценатов","Closed beta and optional credits"]
+];
+const supportCopy=(ru,en)=>LANG==="ru"?ru:en;
+const supportId=id=>SUPPORT_TIERS.some(t=>t[0]===id);
+function supportThemeKey(uid){return "mw.support.rose."+uid}
+function supportSetTheme(owned,uid=sbUser?.id){
+ let enabled=false;
+ try{enabled=!!uid&&owned.has("supporter_plus")&&localStorage.getItem(supportThemeKey(uid))==="1"}catch{}
+ if(enabled)document.documentElement.dataset.supportTheme="rose";
+ else delete document.documentElement.dataset.supportTheme;
+ return enabled;
+}
+function visibleSupport(ids,owned){return ids.filter(id=>!supportId(id)||owned.has(id))}
+function supportVisualIds(ids,owned){
+ return new Set(ids.filter(id=>supportId(id)&&owned.has(id)));
+}
+function supportCheck(ids){
+ if(!ids.has("verified_supporter"))return "";
+ const lbl=supportCopy("Поддержка проекта, не проверка личности","Project supporter, not identity verification");
+ return '<span class="mw-support-check" role="img" aria-label="'+esc(lbl)+'" title="'+esc(lbl)+'">✓</span>';
+}
+function supportVerifiedName(ids){return ids.has("verified_supporter")?" mw-supported-name":""}
+function supportFrame(ids){return ids.has("supporter_plus")?" mw-supported-frame":""}
+function supportBotName(name){return typeof name==="string"&&/^[a-z][a-z0-9_]{1,28}bot$/i.test(name)?name:""}
+function supportTelegramUrl(name,token){
+ if(!supportBotName(name)||!(token==="donate"||/^[0-9a-f]{48}$/.test(token)))return null;
+ return "https://t.me/"+name+"?start="+token;
+}
+function supportMenu(){
+ return '<details id="mw-support" class="panel pane mw-support"><summary><span class="mw-support-heart" aria-hidden="true">♡</span><span>'+supportCopy("Поддержать Meowave","Support Meowave")+'</span><span class="mw-support-arrow" aria-hidden="true">⌄</span></summary><div class="mw-support-content"></div></details>';
+}
+function supportBtn(action,label){
+ return '<button type="button" class="btn sm" data-support-act="'+action+'">'+esc(label)+'</button>';
+}
+function supportDescribe(stars){
+ return SUPPORT_TIERS.map(([id,n,name,ru,en])=>'<li class="mw-support-tier" data-earned="'+(stars>=n)+'"><img alt="" width="34" height="34" src="assets/badges/codes/'+id+'.png"><span><b>'+esc(name)+'</b><small>'+esc(supportCopy(ru,en))+'</small></span><strong aria-label="'+n+' Stars">'+n+' ★</strong></li>').join("");
+}
+async function supportPatronConsent(){
+ const uid=sbUser?.id;
+ const ok=await askConfirm(supportCopy("Показывать Patron?","Show Patron?"),supportCopy("Показать","Show badge"),false,{
+  icon:"favorite",sub:supportCopy("В публичном профиле надетый или закреплённый Patron добавит твой ник в зал меценатов. Сумма не публикуется. Чтобы убрать ник, сними и открепи значок.","Wearing or pinning Patron on a public profile lists your name in the credits, never your amount. Unwear and unpin it to leave the list.")});
+ return !!ok&&!!uid&&sbUser?.id===uid;
+}
+function mountSupportMenu(root){
+ const details=root.querySelector("#mw-support");if(!details||!sb||!sbUser)return;
+ const client=sb,uid=sbUser.id,body=details.querySelector(".mw-support-content");
+ const current=()=>details.isConnected&&details.open&&sb===client&&sbUser?.id===uid;
+ const cp=supportCopy;
+ let revision=0,status=null,files=[];
+ const region=()=>body.querySelector("[data-support-result]");
+ const statusText=text=>{if(region()){region().replaceChildren();region().textContent=text}};
+ const get=async(name,args)=>{const r=await client.rpc(name,args);if(r.error)throw r.error;return r.data};
+ function paint(){
+  const {stars,linked,bot}=status,theme=!!document.documentElement.dataset.supportTheme;
+  const route=linked&&supportTelegramUrl(bot,"donate");
+  body.innerHTML='<p class="mw-support-note">'+cp("Разовая поддержка на любую сумму. Прослушивание, скачивание музыки и стабильные обновления остаются бесплатными.","One-time support, any amount. Listening, music downloads and stable updates stay free.")+'</p>'
+   +'<p class="mw-support-total">'+cp("Твоя поддержка","Your support")+' <strong>'+stars+' ★</strong></p>'
+   +'<ol class="mw-support-tiers">'+supportDescribe(stars)+'</ol>'
+   +'<p class="mw-support-note">'+cp("Взносы складываются за вычетом возвратов. Значки можно надеть в разделе «Квесты». Галочка отмечает поддержку, а не личность.","Contributions add up, minus refunds. Wear your badges in Quests. The check marks support, not identity.")+'</p>'
+   +'<div class="mw-support-actions">'+(bot?(route?'<a class="btn sm" href="'+esc(route)+'" data-support-external rel="noreferrer noopener" target="_blank">'+cp("Поддержать в Telegram","Support in Telegram")+'</a>':supportBtn("link",cp("Связать Telegram","Link Telegram"))):'<small>'+cp("Бот пока не подключён.","The support bot is not connected yet.")+'</small>')
+   +supportBtn("refresh",cp("Обновить","Refresh"))
+   +(stars>=500?'<button type="button" class="btn sm" data-support-act="theme" aria-pressed="'+theme+'">'+(theme?cp("Отключить Rose Quartz","Turn off Rose Quartz"):cp("Включить Rose Quartz","Enable Rose Quartz"))+'</button>':"")
+   +(stars>=1000?supportBtn("beta",cp("Закрытая бета","Closed beta")):"")
+   +supportBtn("credits",cp("Зал меценатов","Patron credits"))+'</div><div class="mw-support-result" data-support-result role="status" aria-live="polite"></div>';
+ }
+ async function refresh(){
+  const rev=++revision;status=null;files=[];
+  body.innerHTML='<p class="mw-support-note" role="status">'+cp("Загрузка…","Loading…")+'</p>';
+  try{
+   const data=await get("support_my_status");
+   if(!current()||rev!==revision)return;
+   const stars=Number(data?.stars);
+   if(!Number.isSafeInteger(stars)||stars<0)throw Error("Invalid support status");
+   status={stars,linked:data.linked===true,bot:supportBotName(data.bot_username)};
+   await loadOwnedBadges();if(!current()||rev!==revision)return;
+   const visible=visibleSupport(myBadges(),OWNED),ids=supportVisualIds(visible,OWNED),own=root.querySelector(".pf2"),name=own?.querySelector(".uname b.unview");
+   if(name){
+    name.classList.toggle("mw-supported-name",ids.has("verified_supporter"));
+    name.parentElement.querySelector(".mw-support-check")?.remove();
+    name.insertAdjacentHTML("afterend",supportCheck(ids));
+    own.classList.toggle("mw-supported-frame",ids.has("supporter_plus"));
+    for(const slot of root.querySelectorAll("[data-support-worn]"))slot.innerHTML=userBadgeTag(visible,{full:slot.dataset.supportWorn==="full"});
+    renderPinned();
+   }
+   paint();
+  }catch{if(current()&&rev===revision)body.innerHTML='<p class="mw-support-note" role="status">'+cp("Поддержка сейчас недоступна на этом сервере. Плеер работает как обычно.","Support is unavailable on this server. The player still works as usual.")+'</p>'+supportBtn("refresh",cp("Попробовать снова","Try again"))}
+ }
+ function externalLink(url,label,seconds){
+  const res=region();if(!res)return;
+  const anchor=document.createElement("a");anchor.href=url;anchor.rel="noreferrer noopener";anchor.target="_blank";anchor.className="btn sm";anchor.setAttribute("data-support-external","");anchor.textContent=label;
+  res.replaceChildren(anchor);
+  setTimeout(()=>{if(anchor.isConnected)anchor.replaceWith(document.createTextNode(cp("Срок действия ссылки истёк.","Link expired.")))},seconds*1000);
+ }
+ const betaAllowed=async()=>await get("support_has_beta")===true;
+ details.addEventListener("toggle",()=>{
+  if(details.open)void refresh();else{revision++;status=null;files=[];body.replaceChildren()}
+ });
+ body.addEventListener("click",async ev=>{
+  if(!current()){ev.preventDefault();return}
+  const ext=ev.target.closest("a[data-support-external]");
+  if(ext){if(TAURI){ev.preventDefault();await openExternal(ext.href)}return}
+  const btn=ev.target.closest("[data-support-act]");if(!btn||btn.disabled)return;
+  const act=btn.dataset.supportAct;
+  if(act==="refresh"){await refresh();return}
+  if(!status)return;
+  const rev=++revision,active=()=>current()&&revision===rev;
+  btn.disabled=true;
+  try{
+   if(act==="link"){
+    const token=await get("support_link_token");if(!active())return;
+    const url=supportTelegramUrl(status.bot,token);if(!url)throw Error("Invalid link");
+    externalLink(url,cp("Открыть Telegram и связать аккаунт","Open Telegram to link this account"),600);
+   }else if(act==="theme"){
+    if(!OWNED.has("supporter_plus")){await refresh();return}
+    const key=supportThemeKey(uid),was=localStorage.getItem(key)==="1";
+    localStorage.setItem(key,was?"0":"1");supportSetTheme(OWNED,uid);paint();
+   }else if(act==="credits"){
+    statusText(cp("Загрузка списка…","Loading credits…"));
+    const rows=await get("support_patron_wall");if(!active())return;
+    if(!Array.isArray(rows))throw Error("Invalid credits");
+    const names=rows.map(r=>r?.username).filter(n=>typeof n==="string"&&n.trim());
+    const res=region();res.innerHTML='<h4>'+cp("Зал меценатов","Patron credits")+'</h4><p>'+cp("Только те, кто закрепил или надел Patron в публичном профиле. Суммы не показываются.","Only public profiles that pinned or wore Patron. Amounts are private.")+'</p>';
+    if(names.length){const ul=document.createElement("ul");ul.className="mw-support-names";for(const name of names){const li=document.createElement("li");li.textContent=name;ul.append(li)}res.append(ul)}
+    else res.append(document.createTextNode(cp("Пока никто не добавил себя в список.","Nobody has opted in yet.")));
+   }else if(act==="beta"||act==="file"){
+    if(!(await betaAllowed())){if(active()){files=[];statusText(cp("Доступ к бете не подтверждён сервером.","The server did not confirm beta access."))}return}
+    if(!active())return;
+    const bucket=client.storage.from("closed-beta");
+    if(act==="beta"){
+     const {data,error}=await bucket.list("",{limit:50,sortBy:{column:"created_at",order:"desc"}});
+     if(!active())return;if(error)throw error;
+     files=(data||[]).filter(f=>f.id&&typeof f.name==="string"&&!/[/\\\x00-\x1f]/.test(f.name)&&!f.name.startsWith(".")).map(f=>f.name);
+     const res=region();res.replaceChildren();
+     const intro=document.createElement("p");intro.textContent=files.length?cp("Тестовые сборки от команды Meowave:","Test releases from the Meowave team:"):cp("Доступ открыт. Команда пока не выложила сборку.","You have access. No beta build has been published yet.");res.append(intro);
+     files.forEach((name,i)=>{const el=document.createElement("button");el.type="button";el.className="btn sm";el.dataset.supportAct="file";el.dataset.index=String(i);el.textContent=name;res.append(el)});
+    }else{
+     const path=files[Number(btn.dataset.index)];if(!path)return;
+     // This is a private bucket. Its SELECT policy independently checks current
+     // entitlement on the server when signing. This URL is never persisted.
+     const {data,error}=await bucket.createSignedUrl(path,60,{download:true});
+     if(!active())return;if(error||!data?.signedUrl)throw Error("Cannot sign");
+     const url=new URL(data.signedUrl),origin=new URL(client.supabaseUrl).origin;
+     if(url.protocol!=="https:"||url.origin!==origin||url.username||url.password||!url.pathname.includes("/object/sign/closed-beta/"))throw Error("Invalid download origin");
+     externalLink(url.href,cp("Скачать","Download")+" "+path,60);
+    }
+   }
+  }catch{if(active())statusText(cp("Не получилось. Обнови данные и попробуй снова.","Could not complete the request. Refresh and try again."))}
+  finally{if(btn.isConnected)btn.disabled=false}
+ });
+}
+
 function renderProfile(savedVals={}){
  window.dispatchEvent(new Event("mw:focus-account"));
  const box=document.getElementById("profbody");if(!box)return;
@@ -10215,12 +10386,13 @@ function renderProfile(savedVals={}){
  /* Badges count what the catalog can actually show, not raw rows: a legacy id
     with no tile would otherwise read as "owned but dark". */
  const ownedShown=(BADGES||[]).filter(b=>OWNED.has(b.id)).length;
+ const ownWorn=visibleSupport(myBadges(),OWNED),paidVisual=supportVisualIds(ownWorn,OWNED);
  const avaRaw=p.avatar_url||S.avatar||"";
   const ava=avaRaw?(cssUrlRaw(avaRaw)||avaRaw):"";
  const ban=p.banner_url||S.banner||"";
  const bs=window.MWProf?MWProf.attrs(MWProf.myStyle()):{cls:"",style:""};
  const useImg=!!ban&&!bs.cls;
- box.innerHTML=`<div class="panel pane pf2" style="overflow:hidden;padding:0">
+ box.innerHTML=`<div class="panel pane pf2${supportFrame(paidVisual)}" style="overflow:hidden;padding:0">
    <label class="banner${useImg?"":bs.cls||" noimg"}" title="${t("pr.ban.hint")}"${useImg?"":bs.style}>
     ${useImg?`<img src="${esc(ban)}" alt="" id="prof-ban-img">`:""}
     <span class="cam"><span class="material-symbols-rounded" style="font-size:16px">photo_camera</span> <span>${t("pr.ban.cta")}</span></span>
@@ -10235,7 +10407,7 @@ function renderProfile(savedVals={}){
      <input type="file" id="prof-ava-input" accept="image/*">
     </label>
     <div class="pf-id">
-     <div class="uname" data-worn="${esc(myBadges().join(","))}"><b class="unview">${esc(p.username||t("pr.name.ph"))}</b> ${userBadgeTag(myBadges(),{full:true})}</div>
+     <div class="uname" data-worn="${esc(myBadges().join(","))}"><b class="unview${supportVerifiedName(paidVisual)}">${esc(p.username||t("pr.name.ph"))}</b>${supportCheck(paidVisual)} <span data-support-worn="full">${userBadgeTag(ownWorn,{full:true})}</span></div>
      <div class="pinrow" id="pinrow"></div>
      ${sbProfile?.bio?`<p class="pbio">${esc(sbProfile.bio)}</p>`:""}
      <p class="pmail">${esc(sbUser.email||"")}</p>
@@ -10271,16 +10443,19 @@ function renderProfile(savedVals={}){
      </div>
     </div>
     <div style="display:flex;align-items:center;gap:10px">
-     ${userBadgeTag(myBadges())}
+     <span data-support-worn="compact">${userBadgeTag(ownWorn)}</span>
      <button class="quests-profile-btn" id="prof-to-quests"><span class="material-symbols-rounded" style="font-size:18px">auto_awesome</span> ${LANG==="ru"?"Перейти к квестам":"Open Quests"}</button>
     </div>
    </div>
+  </div>
+  ${supportMenu()}
   <div class="panel pane">
    <div class="authrow">
     <button class="btn" id="au-out">${t("pr.logout")}</button>
     <button class="btn danger" id="au-del">${delArmed?t("pr.del.confirm"):t("pr.del")}</button>
    </div>
   </div>`;
+ mountSupportMenu(box);
  document.getElementById("prof-to-quests")?.addEventListener("click",()=>go("quests"));
  document.getElementById("prof-track-box")?.closest(".panel")?.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -10580,7 +10755,9 @@ document.getElementById("peopletabs")?.addEventListener("click",e=>{
 
 /* Profile view: shows banner, avatar with status, equipped badge, listening activity,
    pinned track with play button, listening stats, and direct social actions. */
+let peopleProfileRevision=0;
 async function renderPeopleProfile(id){
+  const renderRev=++peopleProfileRevision,viewer=sbUser?.id,client=sb;
   const box=document.getElementById("peoplebody");if(!box)return;
   hideChatPane();
   box.innerHTML=`<div class="panel pane"><p class="ph" style="margin:0">${t("people.loading")}</p></div>`;
@@ -10655,12 +10832,17 @@ async function renderPeopleProfile(id){
   const pins=Array.isArray(p.pinned_badges)?p.pinned_badges:[];
   /* The stat used to print the pinned count, so a friend wearing three
      badges read "0 badges". user_badges is readable wherever the profile is. */
-  let nBadges=Math.max(pins.length,badgeIds(p).length);
+  let nBadges=Math.max(pins.length,badgeIds(p).length),paidOwned=new Set();
   if(!isMock&&sb&&sbUser){
-    try{const {count,error}=await sb.from("user_badges").select("badge_id",{count:"exact",head:true}).eq("user_id",p.id);
-     if(!error&&Number.isFinite(count))nBadges=Math.max(nBadges,count)}catch(e){}
+    try{const {data,count,error}=await client.from("user_badges").select("badge_id",{count:"exact"}).eq("user_id",p.id);
+     if(!error){if(Number.isFinite(count))nBadges=Math.max(nBadges,count);paidOwned=new Set((data||[]).map(r=>r.badge_id))}}catch(e){}
   }
-  const pinHtml=pins.map(bid=>{
+  if(viewer!==sbUser?.id||client!==sb||renderRev!==peopleProfileRevision||!box.isConnected)return;
+  // A displayed cosmetic is opt-in (equipped) and independently backed by
+  // a readable, server-granted badge. No other user's donations are queried.
+  const worn=visibleSupport(mine?myBadges():badgeIds(p),paidOwned);
+  const paidVisual=supportVisualIds(worn,paidOwned);
+  const pinHtml=visibleSupport(pins,paidOwned).map(bid=>{
     const b=(BADGES||[]).find(x=>x.id===bid);if(!b)return "";
     const c=RARITY_COLOR[b.rarity]||RARITY_COLOR.common;
     return `<span class="pinb" style="--ring:${c}" title="${esc(badgeName(b))}"><img src="assets/badges/${esc(b.file)}" alt=""></span>`;
@@ -10670,13 +10852,13 @@ async function renderPeopleProfile(id){
 
   const pbs=window.MWProf?MWProf.attrs(MWProf.specOf(p)):{cls:"",style:""};
   const pImg=!!view.banner_url&&!pbs.cls;
-  box.innerHTML=`<div class="panel pane public-profile pf2" style="padding:0;overflow:hidden">
+  box.innerHTML=`<div class="panel pane public-profile pf2${supportFrame(paidVisual)}" style="padding:0;overflow:hidden">
     <div class="banner${pImg?"":pbs.cls||" noimg"}"${pImg?"":pbs.style}>${pImg?`<img src="${esc(view.banner_url)}" alt="">`:""}</div>
     <div class="pf-main">
       <div class="profhead">
         <span class="avatar-holder"><span class="avatar${view.avatar_url?" has-img":""}">${avat(view, 104)}</span>${(()=>{const st=presStatus(p.id)||(friend?"offline":null);if(!st)return "";const c=st==="listening"?"listening":st==="online"?"online":"offline";return `<span class="status-indicator ${c}"></span>`})()}</span>
         <div class="pf-id">
-          <div class="uname"><b class="unview">${esc(view.username||t("chat.anon"))}</b> ${userBadgeTag(mine?myBadges():badgeIds(p),{full:true})}</div>
+          <div class="uname"><b class="unview${supportVerifiedName(paidVisual)}">${esc(view.username||t("chat.anon"))}</b>${supportCheck(paidVisual)} ${userBadgeTag(worn,{full:true})}</div>
           <div class="pinrow" style="margin-top:4px">${pinHtml}</div>
           ${p.bio?`<p class="pbio" style="margin-top:6px">${esc(p.bio)}</p>`:""}
           ${profTr?`
@@ -12526,7 +12708,7 @@ async function renderQuestsView(){
   }
  ];
 
- const worn=myBadges().map(badgeById).filter(Boolean);
+ const worn=visibleSupport(myBadges(),OWNED).map(badgeById).filter(Boolean);
  const STAFF=new Set(["owner","admin","developer","moderator"]);
 
  box.innerHTML=`<div class="quests-wrap">
@@ -12588,7 +12770,7 @@ async function renderQuestsView(){
     </div>
    </div>
    <div id="quest-badges-grid" class="bdgrid">
-    ${cat.filter(b=>(!STAFF.has(b.id)||owned(b))&&(b.source!=="code"||owned(b))).map(b=>{
+    ${cat.filter(b=>((!STAFF.has(b.id)&&!supportId(b.id))||owned(b))&&(b.source!=="code"||owned(b))).map(b=>{
       const isOwned=owned(b);
       const isEquipped=isWorn(b.id);
       const c=RARITY_COLOR[b.rarity]||RARITY_COLOR.common;

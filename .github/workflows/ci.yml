@@ -155,6 +155,9 @@ jobs:
       - name: Run chat, cloud sync and native-audio IPC regressions
         run: node --test tests/chat-delivery.test.mjs tests/cloud-sync-regression.mjs tests/native-audio-ipc.mjs
 
+      - name: Test Telegram Stars bot (mocked API, no real payments)
+        run: node --test scripts/support-bot/bot.test.mjs
+
       - name: Test Supabase schema and lifecycle on temporary PostgreSQL
         run: |
           npm ci --prefix supabase/tests

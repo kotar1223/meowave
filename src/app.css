@@ -6600,3 +6600,43 @@ html:is([data-lite],[data-r7-motion=off],[data-bg=off]) #setov :is(#v-settings.s
 @media(prefers-reduced-motion:reduce){
   #setov :is(#v-settings.setov-box,.setov-scrim){transition:none!important;animation:none!important;transform:none!important}
 }
+
+/* Support is tucked into the account, not the player or onboarding. */
+.mw-support{--support-ink:#edaca9;min-width:0}
+html[data-theme=light] .mw-support{--support-ink:#8f3c4e}
+.mw-support>summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none;font-weight:650;color:var(--text)}
+.mw-support>summary::-webkit-details-marker{display:none}
+.mw-support>summary:focus-visible,.mw-support :is(button,a):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.mw-support-heart{font-size:24px;color:var(--support-ink);line-height:1}
+.mw-support-arrow{margin-inline-start:auto;color:var(--mute)}
+.mw-support[open] .mw-support-arrow{transform:rotate(180deg)}
+.mw-support-content{max-width:48rem;container-type:inline-size}
+.mw-support-note,.mw-support-result p{font-size:.875rem;line-height:1.55;color:var(--mute);margin:8px 0 14px}
+.mw-support-total{display:flex;align-items:baseline;gap:12px;margin:16px 0 0;border-bottom:1px solid var(--line);padding-bottom:10px;font-size:.875rem}
+.mw-support-total strong{font-variant-numeric:tabular-nums;font-size:1.08rem;color:var(--text)}
+.mw-support-tiers{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px;margin:0;padding:0}
+@container(min-width:32rem){.mw-support-tiers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mw-support-tier{display:flex;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mw-support-tier img{flex:none;object-fit:contain}
+.mw-support-tier b,.mw-support-tier small{display:block;color:var(--text);line-height:1.35}
+.mw-support-tier small{color:var(--mute);font-size:.77rem}
+.mw-support-tier strong{flex:none;margin-inline-start:auto;color:var(--mute);font-size:.8rem;font-variant-numeric:tabular-nums}
+.mw-support-tier[data-earned=true] strong{color:var(--support-ink)}
+.mw-support-actions,.mw-support-result{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mw-support-actions .btn,.mw-support-result .btn{min-height:42px}
+.mw-support-result:not(:empty){border-top:1px solid var(--line);margin-top:14px;padding-top:12px;color:var(--text);font-size:.875rem;line-height:1.5;overflow-wrap:anywhere}
+.mw-support-result p,.mw-support-result h4{flex-basis:100%;margin:0}
+.mw-support-names{display:flex;gap:6px 16px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.mw-support-names li{overflow-wrap:anywhere}
+.mw-support-check{display:inline-grid;place-items:center;vertical-align:middle;border-radius:50%;font:700 .73rem/1 system-ui;width:1.25rem;height:1.25rem;background:#98becd;color:#12242b}
+.uname .mw-supported-name{color:#abd2df}
+html[data-theme=light] .uname .mw-supported-name{color:#315d73}
+.pf2.mw-supported-frame .profhead .avatar{outline:2px solid #aa81c8;outline-offset:2px}
+/* Purely local, reversible player skin. Keep a distinct light palette instead
+   of changing the user's underlying theme, contrast or motion preferences. */
+html[data-support-theme=rose][data-theme=dark] #app>footer.bar,
+html[data-support-theme=rose][data-theme=dark] #fpc .fpx-sleeve{background:linear-gradient(115deg,#34282d,#201b20 62%,#29212a);border-top:1px solid #70505c}
+html[data-support-theme=rose][data-theme=light] #app>footer.bar,
+html[data-support-theme=rose][data-theme=light] #fpc .fpx-sleeve{background:linear-gradient(115deg,#f6eaeb,#fff6f3 62%,#f2e7ec);border-top:1px solid #ba959e}
+html[data-support-theme=rose] #app>footer.bar :is(.play,.seek input[type=range]),
+html[data-support-theme=rose] #fpc .fpx-play{accent-color:#c78d9b}

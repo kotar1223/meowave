@@ -41,7 +41,7 @@ begin
   end loop;
   for r in
     select p.oid::regprocedure as obj from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.prokind = 'f' and p.proname = any (array['add_friend_by_username', 'approve_request', 'can_dj', 'can_see_chat_media', 'chat_member_count', 'check_achievements', 'claim_client_badge', 'create_group_chat', 'create_playlist', 'create_room', 'decline_request', 'delete_account', 'dm_threads', 'e2e_add_keys', 'e2e_can_see', 'e2e_devices_guard', 'favorites_count', 'favorites_touch_stats', 'grant_badge', 'handle_new_user', 'hash_code', 'in_chat', 'in_room', 'is_friend', 'is_service_role', 'join_room', 'join_room_by_id', 'leaderboard', 'leave_room', 'mark_read', 'meowave_storage_health', 'messages_guard', 'owns_badge', 'playlist_sync', 'privacy_allows', 'profiles_badges_guard', 'profiles_guard', 'redeem_badge_code', 'report_listening', 'report_listening_v2', 'room_cleanup', 'room_heartbeat', 'room_kick', 'room_prune_expired', 'room_remove_expired', 'room_settle_presence', 'room_transfer', 'rooms_guard', 'save_local_playlist', 'server_time', 'set_eq_presets', 'set_equipped_badges', 'set_fav_artists', 'set_pinned_badges', 'set_prefs', 'set_room_role', 'sync_favorites', 'touch_rooms_updated_at']::text[])
+     where n.nspname = 'public' and p.prokind = 'f' and p.proname = any (array['add_friend_by_username', 'approve_request', 'can_dj', 'can_see_chat_media', 'chat_member_count', 'check_achievements', 'claim_client_badge', 'create_group_chat', 'create_playlist', 'create_room', 'decline_request', 'delete_account', 'dm_threads', 'e2e_add_keys', 'e2e_can_see', 'e2e_devices_guard', 'favorites_count', 'favorites_touch_stats', 'grant_badge', 'handle_new_user', 'hash_code', 'in_chat', 'in_room', 'is_friend', 'is_service_role', 'join_room', 'join_room_by_id', 'leaderboard', 'leave_room', 'mark_read', 'meowave_storage_health', 'messages_guard', 'owns_badge', 'playlist_sync', 'privacy_allows', 'profiles_badges_guard', 'profiles_guard', 'redeem_badge_code', 'report_listening', 'report_listening_v2', 'room_cleanup', 'room_heartbeat', 'room_kick', 'room_prune_expired', 'room_remove_expired', 'room_settle_presence', 'room_transfer', 'rooms_guard', 'save_local_playlist', 'server_time', 'set_eq_presets', 'set_equipped_badges', 'set_fav_artists', 'set_pinned_badges', 'set_prefs', 'set_room_role', 'support_check_invoice', 'support_configure_bot', 'support_has_beta', 'support_is_merchant', 'support_link_telegram', 'support_link_token', 'support_my_status', 'support_open_invoice', 'support_patron_wall', 'support_record_payment', 'support_record_refund', 'sync_favorites', 'touch_rooms_updated_at']::text[])
   loop
     begin
       execute format('drop function %s', r.obj);
@@ -3388,13 +3388,276 @@ do $b$declare s text:=$q$revoke all on function public.save_local_playlist(text,
 do $b$declare s text:=$q$grant execute on function public.save_local_playlist(text, text, text, jsonb, text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',82,s,sqlstate,sqlerrm);end$b$;
 do $b$declare s text:=$q$notify pgrst, 'reload schema'$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/19_playlist_import.sql',83,s,sqlstate,sqlerrm);end$b$;
 -- ======================================================
+-- migrations/20_supporter_stars.sql
+-- ======================================================
+do $b$declare s text:=$q$create schema if not exists mw_support$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',4,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on schema mw_support from public, anon, authenticated, service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',5,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create table if not exists mw_support.config (
+ singleton boolean primary key default true check(singleton),
+ bot_username text not null check(bot_username ~ '^[A-Za-z][A-Za-z0-9_]{4,31}$'),
+ bot_id bigint not null check(bot_id>0), is_test boolean not null
+)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',6,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.config add column if not exists bot_id bigint check(bot_id>0)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',14,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.config add column if not exists is_test boolean$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',15,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create table if not exists mw_support.links (
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ telegram_id bigint unique check(telegram_id>0),
+ token_hash text unique, token_expires timestamptz
+)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',16,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create table if not exists mw_support.invoices (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ telegram_id bigint not null check(telegram_id>0),
+ -- Any positive whole amount; Telegram applies its own one-off invoice limits.
+ stars integer not null check(stars>0),
+ created_at timestamptz not null default now(),
+ checkout_id text unique, charge_id text unique, refunded boolean not null default false
+)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',21,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create table if not exists mw_support.pending_refunds (charge_hash bytea primary key)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',32,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.config enable row level security$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',33,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.links enable row level security$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',34,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.invoices enable row level security$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',35,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.pending_refunds enable row level security$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',36,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on all tables in schema mw_support from public, anon, authenticated, service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',37,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists support_invoice_uid_idx on mw_support.invoices(user_id,created_at)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',38,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$insert into public.badges(id,source,rarity,metric,threshold,compare,active)
+values ('supporter','status','rare',null,null,'gte',true),
+ ('verified_supporter','status','epic',null,null,'gte',true),
+ ('supporter_plus','status','epic',null,null,'gte',true),
+ ('patron','status','legendary',null,null,'gte',true)
+on conflict(id) do nothing$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',39,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop function if exists public.support_configure_bot(text)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',50,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_configure_bot(username text,bot_id bigint,is_test boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+ if bot_id is null or bot_id<=0 or is_test is null then raise exception 'invalid bot identity or mode'; end if;
+ -- A partially applied FULL_SCHEMA must not start collecting Stars for perks
+ -- it cannot safely deliver (notably a private beta bucket without RLS).
+ if to_regprocedure('public.meowave_schema_version()') is null then raise exception 'support schema incomplete'; end if;
+ if public.meowave_schema_version()<20
+    or not exists(select 1 from storage.buckets where id='closed-beta' and not public)
+    or not exists(select 1 from pg_catalog.pg_class where oid='storage.objects'::regclass and relrowsecurity)
+    or (select count(*) from pg_catalog.pg_policy where polrelid='storage.objects'::regclass
+      and polname in ('supporters can read closed beta','closed beta anonymous exclusion',
+        'closed beta entitlement','closed beta no client inserts','closed beta no client updates',
+        'closed beta no client deletes'))<>6
+ then raise exception 'support schema or private beta policies incomplete'; end if;
+ insert into mw_support.config (bot_username,bot_id,is_test) values (username,bot_id,is_test)
+ on conflict (singleton) do update set bot_username=excluded.bot_username
+ where config.bot_id=excluded.bot_id and config.is_test=excluded.is_test;
+ if not found then raise exception 'support ledger bot identity or mode does not match' using errcode='MW005'; end if;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',51,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_configure_bot(text,bigint,boolean) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',71,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_configure_bot(text,bigint,boolean) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',72,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_is_merchant(bot_id bigint,is_test boolean) returns boolean
+language sql stable security definer set search_path = '' as $$
+ select exists(select 1 from mw_support.config c where c.bot_id=$1 and c.is_test=$2)
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',75,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_is_merchant(bigint,boolean) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',79,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_is_merchant(bigint,boolean) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',80,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_link_token() returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid:=auth.uid();
+ token text:=left(replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''),48);
+begin
+ if uid is null then raise exception 'sign in first'; end if;
+ insert into mw_support.links(user_id,token_hash,token_expires)
+ values(uid,encode(sha256(convert_to(token,'UTF8')),'hex'),now()+interval '10 minutes')
+ on conflict(user_id) do update set token_hash=excluded.token_hash, token_expires=excluded.token_expires;
+ return token;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',85,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_link_token() from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',96,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_link_token() to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',97,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_link_telegram(token text, tg bigint) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+ if tg is null or tg<=0 or token is null or token !~ '^[a-f0-9]{48}$' then return false; end if;
+ update mw_support.links set telegram_id=tg, token_hash=null, token_expires=null
+ where token_hash=encode(sha256(convert_to(token,'UTF8')),'hex')
+   and token_expires>now() and (telegram_id is null or telegram_id=tg);
+ return found;
+exception when unique_violation then return false;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',99,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_link_telegram(text,bigint) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',109,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_link_telegram(text,bigint) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',110,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_open_invoice(tg bigint, amount integer) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid; invoice uuid;
+begin
+ if amount is null or amount<=0 then raise exception 'expected positive whole Stars'; end if;
+ select user_id into uid from mw_support.links where telegram_id=tg for update;
+ if not found then return null; end if;
+ -- Never discard an authorized checkout that can still receive a late payment.
+ delete from mw_support.invoices where user_id=uid and checkout_id is null
+   and charge_id is null and created_at<now()-interval '7 days';
+ select id into invoice from mw_support.invoices where user_id=uid and telegram_id=tg
+   and stars=amount and checkout_id is null and charge_id is null and created_at>now()-interval '1 minute'
+   order by created_at desc limit 1;
+ if found then return invoice; end if;
+ if (select count(*) from mw_support.invoices where user_id=uid and created_at>now()-interval '1 minute')>=20 then
+  raise exception 'too many invoices, try again in one minute' using errcode='MW004';
+ end if;
+ insert into mw_support.invoices(user_id,telegram_id,stars) values(uid,tg,amount) returning id into invoice;
+ return invoice;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',112,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_open_invoice(bigint,integer) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',132,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_open_invoice(bigint,integer) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',133,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_check_invoice(invoice uuid,tg bigint,amount integer,checkout text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+ if checkout is null or length(checkout) not between 1 and 512 then return false; end if;
+ -- A single atomic reservation. Re-delivery of the very same Telegram query
+ -- is harmless; a different query (even from the same user) cannot pay again.
+ update mw_support.invoices i set checkout_id=checkout where i.id=invoice and i.telegram_id=tg
+   and i.stars=amount and i.charge_id is null and i.created_at>now()-interval '1 day'
+   and (i.checkout_id is null or i.checkout_id=checkout);
+ return found;
+exception when unique_violation then return false;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',135,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_check_invoice(uuid,bigint,integer,text) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',147,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_check_invoice(uuid,bigint,integer,text) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',148,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function mw_support.net(uid uuid) returns bigint
+language sql stable set search_path = '' as $$
+ select coalesce(sum(stars),0) from mw_support.invoices
+ where user_id=uid and charge_id is not null and not refunded
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',150,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function mw_support.net(uuid) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',155,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function mw_support.reconcile(uid uuid) returns bigint
+language plpgsql set search_path = '' as $$
+declare total bigint:=mw_support.net(uid); ineligible text[]; saved_flag text;
+begin
+ insert into public.user_badges(user_id,badge_id)
+ select uid,id from (values('supporter',100),('verified_supporter',250),
+ ('supporter_plus',500),('patron',1000)) t(id,minimum) where minimum<=total
+ on conflict do nothing;
+ select coalesce(array_agg(id),array[]::text[]) into ineligible from
+ (values('supporter',100),('verified_supporter',250),('supporter_plus',500),('patron',1000)) t(id,minimum)
+ where minimum>total;
+ delete from public.user_badges where user_id=uid and badge_id=any(ineligible);
+ -- Refunds revoke these perks, never other achievements or core functionality.
+ saved_flag:=current_setting('meowave.trusted_write',true);
+ perform set_config('meowave.trusted_write','1',true);
+ update public.profiles p set
+  equipped_badges=array(select x from unnest(p.equipped_badges) x where not (x=any(ineligible))),
+  equipped_badge=case when p.equipped_badge=any(ineligible) then
+    (select x from unnest(p.equipped_badges) x where not (x=any(ineligible)) limit 1) else p.equipped_badge end,
+  pinned_badges=array(select x from unnest(p.pinned_badges) x where not (x=any(ineligible))),
+  pinned_badge=case when p.pinned_badge=any(ineligible) then null else p.pinned_badge end
+ where p.id=uid and (p.equipped_badges && ineligible or p.pinned_badges && ineligible
+  or p.equipped_badge=any(ineligible) or p.pinned_badge=any(ineligible));
+ perform set_config('meowave.trusted_write',coalesce(saved_flag,''),true);
+ return total;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',157,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function mw_support.reconcile(uuid) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',183,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_record_payment(invoice uuid,tg bigint,amount integer,charge text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare inv mw_support.invoices; was_refunded boolean;
+begin
+ if charge is null or length(charge) not between 1 and 512 then raise exception 'invalid receipt'; end if;
+ -- Lock order across both handlers: receipt, invoice, account. The total and
+ -- badge refresh share a transaction; concurrent micropayments cannot lose a tier.
+ perform pg_advisory_xact_lock(hashtextextended('mw-charge:'||charge,0));
+ select * into inv from mw_support.invoices where id=invoice and telegram_id=tg and stars=amount for update;
+ if not found or inv.checkout_id is null then raise exception 'invoice mismatch' using errcode='MW001'; end if;
+ if inv.charge_id is not null and inv.charge_id<>charge then
+   raise exception 'different receipt for paid invoice' using errcode='MW002';
+ end if;
+ if exists(select 1 from mw_support.invoices where charge_id=charge and id<>invoice) then
+   raise exception 'receipt already credited to another invoice' using errcode='MW003';
+ end if;
+ perform pg_advisory_xact_lock(hashtextextended('mw-account:'||inv.user_id::text,0));
+ delete from mw_support.pending_refunds where charge_hash=sha256(convert_to(charge,'UTF8'));
+ was_refunded:=found;
+ update mw_support.invoices set charge_id=charge, refunded=refunded or was_refunded where id=invoice;
+ return mw_support.reconcile(inv.user_id);
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',185,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_record_payment(uuid,bigint,integer,text) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',207,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_record_payment(uuid,bigint,integer,text) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',208,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_record_refund(charge text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid;
+begin
+ if charge is null or length(charge) not between 1 and 512 then raise exception 'invalid receipt'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('mw-charge:'||charge,0));
+ select user_id into uid from mw_support.invoices where charge_id=charge for update;
+ if not found then
+  insert into mw_support.pending_refunds values(sha256(convert_to(charge,'UTF8'))) on conflict do nothing;
+  return null;
+ end if;
+ perform pg_advisory_xact_lock(hashtextextended('mw-account:'||uid::text,0));
+ update mw_support.invoices set refunded=true where charge_id=charge;
+ return mw_support.reconcile(uid);
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',210,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_record_refund(text) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',225,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_record_refund(text) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',226,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_my_status() returns jsonb
+language sql stable security definer set search_path = '' as $$
+ select jsonb_build_object('stars',mw_support.net(auth.uid()),
+ 'linked',exists(select 1 from mw_support.links where user_id=auth.uid() and telegram_id is not null),
+ 'bot_username',(select bot_username from mw_support.config where singleton)) where auth.uid() is not null
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',228,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_my_status() from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',234,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_my_status() to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',235,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_has_beta() returns boolean
+language sql stable security definer set search_path = '' as $$
+ select auth.uid() is not null and mw_support.net(auth.uid())>=1000
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',237,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_has_beta() from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',241,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_has_beta() to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',242,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke execute on function public.owns_badge(uuid,text) from public, anon, authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',247,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop policy if exists "support tiers follow display choice" on public.user_badges$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',251,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create policy "support tiers follow display choice" on public.user_badges as restrictive for select to anon,authenticated
+ using (badge_id not in ('supporter','verified_supporter','supporter_plus','patron') or user_id=auth.uid()
+ or (public.privacy_allows(user_id,'profile') and exists(
+  select 1 from public.profiles p where p.id=user_id
+   and (badge_id=any(p.pinned_badges) or badge_id=any(p.equipped_badges)))))$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',252,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_patron_wall() returns table(user_id uuid,username text)
+language sql stable security invoker set search_path = '' as $$
+ select p.id,p.username from public.profiles p join public.user_badges b
+ on b.user_id=p.id and b.badge_id='patron' where p.is_public and auth.uid() is not null
+ and p.username is not null and coalesce(p.privacy->>'profile','all')='all'
+ and coalesce(p.privacy->>'username','all')='all'
+ and ('patron'=any(p.pinned_badges) or 'patron'=any(p.equipped_badges))
+ order by lower(p.username),p.id limit 100
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',260,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_patron_wall() from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',269,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_patron_wall() to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',270,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$do $beta_policies$
+begin
+ -- Atomic even inside the full-schema installer's per-statement savepoints.
+ -- Do not repurpose an unrelated pre-existing public bucket.
+ insert into storage.buckets(id,name,public) values('closed-beta','closed-beta',false)
+ on conflict(id) do nothing;
+ if not exists(select 1 from storage.buckets where id='closed-beta' and not public) then
+  raise exception 'closed-beta exists but is not private; resolve the bucket conflict before enabling support';
+ end if;
+ drop policy if exists "supporters can read closed beta" on storage.objects;
+ drop policy if exists "closed beta anonymous exclusion" on storage.objects;
+ drop policy if exists "closed beta entitlement" on storage.objects;
+ drop policy if exists "closed beta no client inserts" on storage.objects;
+ drop policy if exists "closed beta no client updates" on storage.objects;
+ drop policy if exists "closed beta no client deletes" on storage.objects;
+ create policy "supporters can read closed beta" on storage.objects for select to authenticated
+  using (bucket_id='closed-beta' and (select public.support_has_beta()));
+ create policy "closed beta anonymous exclusion" on storage.objects as restrictive for all to anon
+  using (bucket_id<>'closed-beta') with check (bucket_id<>'closed-beta');
+ create policy "closed beta entitlement" on storage.objects as restrictive for select to authenticated
+  using (bucket_id<>'closed-beta' or (select public.support_has_beta()));
+ create policy "closed beta no client inserts" on storage.objects as restrictive for insert to authenticated
+  with check (bucket_id<>'closed-beta');
+ create policy "closed beta no client updates" on storage.objects as restrictive for update to authenticated
+  using (bucket_id<>'closed-beta') with check (bucket_id<>'closed-beta');
+ create policy "closed beta no client deletes" on storage.objects as restrictive for delete to authenticated
+  using (bucket_id<>'closed-beta');
+end $beta_policies$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',274,s,sqlstate,sqlerrm);end$b$;
+-- ======================================================
 -- schema version (updated only after a successful application)
 -- ======================================================
 do $b$declare s text:=$q$do $schema_version$
 begin
   if exists (select 1 from pg_temp.mw_report) then return; end if;
   execute $ddl$ create or replace function public.meowave_schema_version()
-    returns int language sql immutable as $v$ select 19 $v$ $ddl$;
+    returns int language sql immutable as $v$ select 20 $v$ $ddl$;
   grant execute on function public.meowave_schema_version() to anon, authenticated;
 end
 $schema_version$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('version',1,s,sqlstate,sqlerrm);end$b$;
@@ -3406,7 +3669,7 @@ select status, file, line, statement, error from (
   select 0 as n,
          case when exists (select 1 from pg_temp.mw_report)
               then '⚠️ Applied except ' || (select count(*) from pg_temp.mw_report) || ' statement(s) below / Применено, кроме строк ниже'
-              else '✅ Meowave schema v19 applied completely / Схема применена полностью' end as status,
+              else '✅ Meowave schema v20 applied completely / Схема применена полностью' end as status,
          null::text as file, null::int as line, null::text as statement, null::text as error
   union all
   select n, '❌ ' || code, file, line, stmt, error from pg_temp.mw_report
