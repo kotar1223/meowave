@@ -330,23 +330,13 @@ async function loadBadgesShowcase() {
       : (data.achievements || []);
 
     // Filter out secret code badges from public view per task specification
-    const badges = rawBadges.filter((b) => b.source !== "code");
-
-    const rarityColors: Record<string, string> = {
-      common: "#8b8b96",
-      uncommon: "#3fb950",
-      rare: "#4a9eff",
-      epic: "#a855f7",
-      legendary: "#f5a524",
-      secret: "#e0679a"
-    };
+    const badges = rawBadges.filter((b) => (b.unlock || b.source) !== "code" && b.rarity !== "secret");
 
     container.innerHTML = badges.map((b) => {
       const name = typeof b.name === "object" ? b.name?.ru || b.name?.en || b.id : b.name;
       const desc = typeof b.desc === "object" ? b.desc?.ru || b.desc?.en || "" : (typeof b.description === "object" ? b.description?.ru || "" : b.desc || b.description || "");
-      const col = rarityColors[b.rarity] || rarityColors.common;
       return `<div class="bchip" title="${name}${desc ? ' — ' + desc : ''}">
-        <span class="bart" style="box-shadow:0 0 14px ${col}44"><img src="assets/badges/${b.file}" alt="${name}" loading="lazy"></span>
+        <span class="bart${b.id === "patron" ? " patron-mark" : ""}"><img src="assets/badges/${b.file}" alt="${name}" loading="lazy"></span>
         <b style="font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</b>
       </div>`;
     }).join("");

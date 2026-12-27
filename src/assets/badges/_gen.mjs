@@ -36,6 +36,12 @@ const T = [
   ["tester","Tester","rare","status","a cat head with a beetle above it inside a shield",null,"Broke it before you did."],
   ["early_user","Early User","uncommon","code","a cat head with a clock inside a shield",null,"Was here early."],
 
+  // ---- cumulative Telegram Stars support (server-granted, not promo codes) ----
+  ["supporter","Supporter","rare","status","a cat holding a heart in a rose-gold shield",null,"Supported Meowave with 100 Stars."],
+  ["verified_supporter","Verified Supporter","epic","status","a cat with a blue heart and checkmark",null,"Supported Meowave with 250 Stars; not identity verification."],
+  ["supporter_plus","Supporter Plus","epic","status","a cat holding a violet heart",null,"Supported Meowave with 500 Stars."],
+  ["patron","Patron","legendary","status","a cat holding a golden heart",null,"Supported Meowave with 1000 Stars; closed beta access."],
+
   // ---- achievements (server-checked thresholds) ----
   ["first_listen","First Listen","common","achievement","a cat with a single glowing eighth note","tracks_played:1","Played your first track."],
   ["listener_i","Listener I","uncommon","achievement","a cat holding a badge reading 100","tracks_played:100","100 tracks played."],

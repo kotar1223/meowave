@@ -281,21 +281,12 @@ async function loadBadgesShowcase() {
             ? data.badges
             : (data.achievements || []);
         // Filter out secret code badges from public view per task specification
-        const badges = rawBadges.filter((b) => b.source !== "code");
-        const rarityColors = {
-            common: "#8b8b96",
-            uncommon: "#3fb950",
-            rare: "#4a9eff",
-            epic: "#a855f7",
-            legendary: "#f5a524",
-            secret: "#e0679a"
-        };
+        const badges = rawBadges.filter((b) => (b.unlock || b.source) !== "code" && b.rarity !== "secret");
         container.innerHTML = badges.map((b) => {
             const name = typeof b.name === "object" ? b.name?.ru || b.name?.en || b.id : b.name;
             const desc = typeof b.desc === "object" ? b.desc?.ru || b.desc?.en || "" : (typeof b.description === "object" ? b.description?.ru || "" : b.desc || b.description || "");
-            const col = rarityColors[b.rarity] || rarityColors.common;
             return `<div class="bchip" title="${name}${desc ? ' — ' + desc : ''}">
-        <span class="bart" style="box-shadow:0 0 14px ${col}44"><img src="assets/badges/${b.file}" alt="${name}" loading="lazy"></span>
+        <span class="bart${b.id === "patron" ? " patron-mark" : ""}"><img src="assets/badges/${b.file}" alt="${name}" loading="lazy"></span>
         <b style="font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</b>
       </div>`;
         }).join("");
@@ -379,26 +370,6 @@ function initDownloadLinks() {
             note.textContent = "Открыть страницу релизов на GitHub";
     });
 }
-/* The promo clip is a 2.5 MB mp4 that sits below the fold: it starts when it
-   scrolls into view and pauses when it leaves, so the hero never competes with
-   it for bandwidth. */
-function initPromoVideo() {
-    const video = document.getElementById("promo-video");
-    if (!video)
-        return;
-    const play = () => video.play().catch(() => { });
-    if (!("IntersectionObserver" in window)) {
-        play();
-        return;
-    }
-    const io = new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting)
-            play();
-        else
-            video.pause();
-    }, { threshold: 0.2 });
-    io.observe(video);
-}
 // Initialization
 document.addEventListener("DOMContentLoaded", () => {
     try {
@@ -412,7 +383,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initThemePicker();
     new DemoPlayer();
     initSearchDemo();
-    initPromoVideo();
     loadBadgesShowcase();
     initScrollReveal();
     initThemeToggle();

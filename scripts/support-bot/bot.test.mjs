@@ -1,0 +1,159 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, readdir, rm, stat} from 'node:fs/promises';
+import {join} from 'node:path'; import {tmpdir} from 'node:os';
+import {makeHandler, settle} from './bot.mjs';
+import {makeQueue} from './queue.mjs';
+import {config, clients, processBatch, inspectIdentity} from './main.mjs';
+
+const id='951bf68d-5e82-41eb-9b48-fb507318b25b', tg=124;
+const msg=(text, extras={})=>({update_id:41,message:{from:{id:tg,is_bot:false},chat:{id:tg,type:'private'},text,...extras}});
+const checkout=(extra={})=>({update_id:42,pre_checkout_query:{id:'query-id',from:{id:tg},currency:'XTR',invoice_payload:'mw:'+id,total_amount:7,...extra}});
+const receipt={currency:'XTR',invoice_payload:'mw:'+id,total_amount:7,telegram_payment_charge_id:'fake-receipt'};
+const callback=(data,chat_id=tg)=>({update_id:43,callback_query:{id:'button-id',data,from:{id:tg},
+  message:{chat:{id:chat_id,type:'private'}}}});
+function harness(custom={}) {
+  const calls={api:[],rpc:[],queue:[]};
+  const api=async(...args)=>{calls.api.push(args);return custom.api?.(...args)??true;};
+  const rpc=async(...args)=>{calls.rpc.push(args);return custom.rpc ? custom.rpc(...args) :
+    args[0]==='support_open_invoice' ? id : true;};
+  const enqueue=async r=>{calls.queue.push(r);if(custom.enqueue)await custom.enqueue(r);};
+  return {calls,handle:makeHandler({api,rpc,enqueue,supportContact:'@test_operator',username:'MeowaveTestBot'})};
+}
+test('direct account link consumes only a single 48-hex token, never chat forwards or groups',async()=>{
+  const {handle,calls}=harness();
+  const token='d'.repeat(48);
+  for(const extras of [{chat:{type:'supergroup',id:-1}},{from:{id:420}},{forward_origin:{}},{via_bot:{id:4}}])
+    await handle(msg('/start '+token,extras));
+  await handle(msg('/start@UnrelatedBot '+token)); await handle(msg('/start oops'));
+  assert.equal(calls.rpc.length,0);
+  await handle(msg('/start '+token));assert.deepEqual(calls.rpc,[['support_link_telegram',{token,tg}]]);
+});
+test('a linked account can reopen the donate prompt, payment support provides a monitored contact',async()=>{
+  const {handle,calls}=harness();await handle(msg('/start donate'));await handle(msg('/paysupport'));await handle(msg('/terms'));
+  assert.match(calls.api[0][1].text,/\/donate/);assert.match(calls.api[1][1].text,/@test_operator/);
+  assert.match(calls.api[2][1].text,/Telegram не решает/);
+});
+test('every positive custom whole amount including 1 is supported, terms precede payment',async()=>{
+  for (const n of [1,7,100,250,499,1000,12345]) {
+    const {handle,calls}=harness();
+    await handle(msg('/donate '+n));
+    assert.equal(calls.rpc.length,0); assert.equal(calls.api.length,1); assert.equal(calls.api[0][0],'sendMessage');
+    const data=calls.api[0][1].reply_markup.inline_keyboard[0][0].callback_data;
+    await handle(callback(data)); assert.equal(calls.rpc[0][0],'support_open_invoice');
+    assert.deepEqual(calls.rpc[0][1],{tg,amount:n});
+    const p=calls.api.find(c=>c[0]==='sendInvoice')[1];
+    assert.deepEqual(p.prices,[{label:'Поддержка проекта',amount:n}]);assert.equal(p.currency,'XTR');assert.equal(p.chat_id,tg);
+    assert.equal(p.payload,'mw:'+id);assert.equal(p.provider_token,'');assert.ok(p.start_parameter);
+    assert.equal(p.subscription_period,undefined);
+  }
+});
+test('invalid amounts and callbacks for another user or terms version produce no invoice',async()=>{
+  const {handle,calls}=harness();
+  for(const arg of ['0','-1','1.5','2e2','NaN','2147483648']) await handle(msg('/donate '+arg));
+  for(const data of ['accept:v1:999:77','accept:v0:124:1','accept:v1:124:-1','accept:v1:124:2e2']) await handle(callback(data));
+  await handle(callback('accept:v1:124:77',999));
+  assert.equal(calls.rpc.length,0);assert.equal(calls.api.some(([k])=>k==='sendInvoice'),false);
+});
+test('not linked: no invoice issued',async()=>{
+  const {handle,calls}=harness({rpc:()=>null});await handle(callback('accept:v1:124:77'));
+  assert.equal(calls.api.some(([k])=>k==='sendInvoice'),false);
+});
+test('pre-checkout reserves exact user/invoice/amount/query; denial and DB outage fail closed, never award',async()=>{
+  const {handle,calls}=harness();
+  await handle(checkout());assert.deepEqual(calls.rpc[0].slice(0,2),
+    ['support_check_invoice',{invoice:id,tg,amount:7,checkout:'query-id'}]);
+  assert.equal(calls.api[0][1].ok,true);assert.equal(calls.queue.length,0);
+  for(const fields of [{currency:'USD'},{invoice_payload:'bad'},{total_amount:0}]) await handle(checkout(fields));
+  for (const l of calls.api.slice(1)) assert.equal(l[1].ok,false);
+  for (const fn of [()=>false,()=>{throw new Error('offline');}]) {
+    const bad=harness({rpc:fn});await bad.handle(checkout());assert.equal(bad.calls.api[0][1].ok,false);
+  }
+});
+test('only Telegram successful_payment and refund messages are durably handed off; never arbitrary text',async()=>{
+  const {handle,calls}=harness();
+  await handle(msg(JSON.stringify({successful_payment:receipt})));
+  await handle(msg('',{successful_payment:receipt,forward_origin:{}}));
+  await handle(msg('',{successful_payment:{...receipt,currency:'USD'}}));
+  assert.deepEqual(calls.queue,[]);
+  await handle(msg('',{successful_payment:receipt})); assert.deepEqual(calls.queue[0],
+    {id:41,kind:'payment',charge:'fake-receipt',invoice:id,tg,amount:7});
+  await handle(msg('',{from:undefined,refunded_payment:receipt})); assert.deepEqual(calls.queue[1],{id:41,kind:'refund',charge:'fake-receipt'});
+  await handle(msg('',{successful_payment:{...receipt,telegram_payment_charge_id:null}}));
+  assert.equal(calls.queue[2].kind,'review'); assert.equal(calls.queue[2].charge,null);
+  const calls2=[];const rpc=(...args)=>{calls2.push(args);return 123;};
+  assert.equal(await settle(calls.queue[0],rpc),123); await settle(calls.queue[1],rpc);
+  assert.deepEqual(calls2,[['support_record_payment',{invoice:id,tg,amount:7,charge:'fake-receipt'}],['support_record_refund',{charge:'fake-receipt'}]]);
+});
+test('batch prioritizes prechecks, does not advance over a failed spool write',async()=>{
+  const h=harness({enqueue:()=>{throw new Error('disk full');}});
+  await assert.rejects(processBatch([msg('',{successful_payment:receipt}),checkout()],h.handle),/disk full/);
+  assert.equal(h.calls.api[0][0],'answerPreCheckoutQuery');
+  assert.equal(await processBatch([msg('/help'),checkout()],harness().handle),43);
+  assert.equal(await processBatch([],h.handle),undefined);
+});
+test('spool survives restart and deduplicates pending updates; notifications cannot block settlement',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'mw-spool-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const r={kind:'payment',id:111,charge:'fake-receipt',invoice:id,tg,amount:7};
+  let offline=true,count=0,now=0;
+  const opts={now:()=>now,rpc:async()=>{if(offline)throw new Error('offline');count++;return 7;},notify:async()=>{throw new Error('blocked');}};
+  const q=await makeQueue(root,opts);await q.enqueue(r);await q.enqueue(r);
+  assert.deepEqual(await readdir(join(root,'pending')),['111.json']);
+  assert.equal((await stat(join(root,'pending','111.json'))).mode & 0o777,0o600);
+  await q.drain();assert.equal(count,0);
+  offline=false;now=10000;
+  const restarted=await makeQueue(root,opts);await restarted.drain();
+  assert.equal(count,1);assert.deepEqual(await readdir(join(root,'pending')),[]);
+});
+test('permanent receipt conflicts are retained for private operator review',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'mw-review-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const q=await makeQueue(root,{rpc:async()=>{throw Object.assign(new Error('collision'),{code:'MW003'});},notify:async()=>{}});
+  await q.enqueue({kind:'refund',id:2,charge:'fake'}); await q.drain();
+  assert.deepEqual(await readdir(join(root,'pending')),[]);assert.deepEqual(await readdir(join(root,'review')),['2.json']);
+});
+test('transport: TLS Telegram API and exact configured project, no credential redirects or raw error logging',async()=>{
+  const env={TEST_TELEGRAM_BOT_TOKEN:'123:exampleabc0123456789test',TEST_SUPABASE_URL:'https://test-project.example',TEST_SUPABASE_SECRET_KEY:'sb_secret_test_only',
+    SUPPORT_STATE_DIR:'/tmp/test',SUPPORT_CONTACT:'@test_operator',TELEGRAM_TEST_ENV:'1'};
+  const c=config(env);assert.throws(()=>config({...env,TEST_SUPABASE_URL:'http://untrusted.invalid'}));
+  assert.throws(()=>config({...env,TEST_SUPABASE_URL:undefined,SUPABASE_URL:'https://prod.invalid'}));
+  assert.throws(()=>config({...env,SUPABASE_URL:env.TEST_SUPABASE_URL}));
+  assert.throws(()=>config({...env,TEST_SUPABASE_SECRET_KEY:undefined,SUPABASE_SECRET_KEY:'sb_secret_prod'}));
+  assert.throws(()=>config({...env,TEST_TELEGRAM_BOT_TOKEN:undefined,TELEGRAM_BOT_TOKEN:env.TEST_TELEGRAM_BOT_TOKEN}));
+  const requests=[];const {api,rpc}=clients(c,async(u,o)=>{requests.push([u,o]);
+    return new Response(JSON.stringify(u.includes('telegram.org')?{ok:true,result:true}:true));});
+  await api('getMe');await rpc('support_configure_bot',{username:'testbot',bot_id:Number(c.botId),is_test:c.test});
+  assert.equal(requests[0][0],'https://api.telegram.org/bot'+c.token+'/test/getMe');assert.equal(requests[0][1].redirect,'error');
+  assert.equal(requests[1][0],env.TEST_SUPABASE_URL+'/rest/v1/rpc/support_configure_bot');
+  assert.equal(requests[1][1].headers.apikey,c.secret);assert.equal(requests[1][1].headers.authorization,undefined);
+  const nope=clients(c,async(u)=>{throw new Error('boom: '+u);});
+  await assert.rejects(nope.api('getUpdates'),e=>!e.message.includes(c.token));
+});
+test('operator refund is a read-only preview by default; exact purchaser, invoice, consent, no blind retries',async()=>{
+  const {operatorRefund}=await import('./refund.mjs');
+  const source={type:'user',transaction_type:'invoice_payment',user:{id:tg},invoice_payload:'mw:'+id};
+  const rows=[{id:'test-charge',amount:7,source}],calls=[],rpcCalls=[];
+  const opts={charge:'test-charge',payer:tg,merchantMatches:async()=>true,api:async(k,p)=>{calls.push([k,p]);return k==='getStarTransactions'?{transactions:rows}:true;},
+    rpc:async(...a)=>{rpcCalls.push(a);return 0;}};
+  assert.equal((await operatorRefund(opts)).state,'preview'); assert.equal(rpcCalls.length,0);
+  assert.equal((await operatorRefund({...opts,apply:true})).state,'preview');
+  assert.equal(calls.some(([k])=>k==='refundStarPayment'),false);
+  await assert.rejects(operatorRefund({...opts,payer:999}),/No matching/);
+  await assert.rejects(operatorRefund({...opts,apply:true,merchantMatches:async()=>false,confirm:async()=>true}),/Ledger not bound/);
+  assert.equal(calls.some(([k])=>k==='refundStarPayment'),false);
+  assert.equal(rpcCalls.length,0);
+  assert.equal((await operatorRefund({...opts,apply:true,confirm:async()=>true})).state,'refunded');
+  assert.equal(calls.filter(([k])=>k==='refundStarPayment').length,1);
+  assert.deepEqual(rpcCalls[0],['support_record_refund',{charge:'test-charge'}]);
+  rows.push({id:'test-charge',amount:7,receiver:{...source}});
+  assert.equal((await operatorRefund({...opts,apply:true,confirm:async()=>true})).state,'already-refunded-synced');
+  assert.equal(calls.filter(([k])=>k==='refundStarPayment').length,1);
+});
+
+test('startup checks official bot identity, mode and webhook before pinning this merchant',async()=>{
+  const c={botId:'81234',test:true,contact:'@project_operator'},me={is_bot:true,id:81234,username:'MeowaveTestBot'};
+  const api=async k=>k==='getMe'?me:{url:''};
+  assert.deepEqual(await inspectIdentity(c,api),{username:me.username,bot_id:me.id,is_test:true});
+  await assert.rejects(inspectIdentity({...c,botId:'99'},api),/identity/);
+  await assert.rejects(inspectIdentity({...c,contact:'@MeowaveTestBot'},api),/person/);
+  await assert.rejects(inspectIdentity(c,async k=>k==='getMe'?me:{url:'https:\/\/example.invalid/hook'}),/Webhook/);
+});
