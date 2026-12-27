@@ -2,6 +2,17 @@
 // Commands do not award entitlements. Only settlement records read from Telegram
 // by this server may reach the service-role settlement RPCs.
 const intAmount = n => Number.isSafeInteger(n) && n > 0 && n <= 2147483647;
+// Russian keyboard/numeric formatting frequently includes non-breaking spaces.
+// Accept only unambiguous groups of three digits, not decimals, signs, or
+// mixed separators. Always display the normalized exact integer before billing.
+function parseAmount(text){
+  if(typeof text!=='string')return null;
+  let digits=text;
+  if(/^[1-9]\d{0,2}([ \u00a0\u202f])\d{3}(?:\1\d{3})*$/.test(text))digits=text.replace(/[ \u00a0\u202f]/g,'');
+  if(!/^\d{1,10}$/.test(digits))return null;
+  const n=Number(digits);
+  return intAmount(n)?n:null;
+}
 const userId = n => Number.isSafeInteger(n) && n > 0;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const invoiceId = payload => typeof payload === 'string' && payload.startsWith('mw:') &&
@@ -162,8 +173,9 @@ function makeHandler({ api, rpc, enqueue, supportContact, username, enableUnlink
     const mode=action==='anon'?'unlinked':'linked';
     if (!enabled(mode)) return say(tg,'Поддержка без привязки пока недоступна.');
     if (!arg) return chooseAmount(tg,mode);
-    if (!/^\d{1,10}$/.test(arg) || !intAmount(Number(arg))) return say(tg, 'Введи сумму в целых звёздах, например '+(mode==='unlinked'?'/anon':'/donate')+' 7. Можно от 1 ⭐.');
-    return showTerms(tg,mode,Number(arg));
+    const amount=parseAmount(arg);
+    if (amount===null) return say(tg, 'Введи целое число звёзд без дробей, например '+(mode==='unlinked'?'/anon':'/donate')+' 7. Можно от 1 ⭐.');
+    return showTerms(tg,mode,amount);
 
   };
 }
@@ -245,7 +257,7 @@ function configuration(env){
   } catch { /* missing/invalid DB: stay in maintenance */ }
   const suppliedName=env.BOT_USERNAME||'';
   const username=USERNAME.test(suppliedName)?suppliedName:'';
-  const contact=/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT||'')?env.SUPPORT_CONTACT:'';
+  const contact=/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT||'')&&env.SUPPORT_CONTACT.toLowerCase()!=='@'+username.toLowerCase()?env.SUPPORT_CONTACT:'';
   const enabled=env.PAYMENTS_ENABLED==='true'&&!!database&&!!username&&!!contact&&
     contact.toLowerCase()!=='@'+username.toLowerCase();
   return {token,botId,webhook,test,database,username,contact,enabled,enableUnlinked:env.UNLINKED_DONATIONS_ENABLED==='true'};
@@ -295,9 +307,15 @@ async function maintenance(u,c,api){
   if(!privateMessage(m)||typeof m.text!=='string') return;
   const cmd=/^\/(start|donate|terms|paysupport|help|support|status|anon)(?:@(\w+))?(?:\s|$)/i.exec(m.text.trim());
   if(!cmd||(c.username&&cmd[2]&&cmd[2].toLowerCase()!==c.username.toLowerCase())) return;
-  const reply=cmd[1].toLowerCase()==='paysupport'&&c.contact?
+  const action=cmd[1].toLowerCase();
+  const contact=c.contact?' Вопросы об оплате и возврате: '+c.contact+'.':' Контакт оператора пока недоступен в боте.';
+  let reply;
+  if(action==='paysupport'||action==='support') reply=(c.contact?
     'Поддержка по оплате и возвратам: '+c.contact+'. Не отправляй пароли, коды или ссылки привязки.':
-    OFF+(c.contact?' Вопросы: '+c.contact+'.':'');
+    'Контакт оператора пока недоступен в боте. Платежи не принимаются; сохрани квитанцию Telegram, если уже платил.');
+  else if(action==='status') reply='Сейчас бот не может показать накопительную поддержку. Проверь её в профиле Meowave или попробуй позже. Отключение новых платежей само по себе не меняет накопленную сумму. Если уже платил, сохрани квитанцию Telegram.'+contact;
+  else if(action==='terms') reply='Сейчас платежи не принимаются. Поддержка Meowave добровольная и разовая, без подписки. Базовые функции бесплатны. Для ранее оплаченных операций сохрани квитанцию Telegram.'+contact;
+  else reply=OFF+contact;
   await say(api,m.from.id,reply);
 }
 async function processUpdate(u,c){

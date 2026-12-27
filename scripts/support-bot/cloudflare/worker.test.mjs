@@ -202,3 +202,22 @@ test('status queries only exact Telegram sender and reports next tier',async t=>
   const text=calls.findLast(x=>x.method==='sendMessage').data.text;
   assert.match(text,/90 ⭐/);assert.match(text,/10 ⭐/);
 });
+
+test('maintenance answers status, terms and both support commands precisely without payment calls',async t=>{
+  const calls=install(t);
+  const off={...active,PAYMENTS_ENABLED:'false'};
+  for(const command of ['/status','/terms','/support','/paysupport'])assert.equal((await invoke(message(command),off)).status,200);
+  assert.ok(calls.every(x=>x.method==='sendMessage'));
+  assert.match(calls[0].data.text,/не может показать накопительную поддержку/);
+  assert.match(calls[1].data.text,/разовая, без подписки/);
+  assert.equal(calls[2].data.text,calls[3].data.text);assert.match(calls[2].data.text,/@project_operator/);
+  await invoke(message('/paysupport'),{...off,SUPPORT_CONTACT:'@MeowaveTestBot'});
+  assert.match(calls.at(-1).data.text,/Контакт оператора пока недоступен/);
+});
+test('localized grouped amount normalized by actual Worker before acceptance',async t=>{
+  const calls=install(t);
+  await invoke(message('/donate 1\u202f000'),active);
+  const menu=calls.findLast(x=>x.method==='sendMessage').data;
+  assert.equal(menu.reply_markup.inline_keyboard[0][0].callback_data,'accept:v2:linked:'+tg+':1000');
+  assert.equal(calls.some(x=>x.method==='sendInvoice'),false);
+});

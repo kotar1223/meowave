@@ -66,7 +66,7 @@ function configuration(env){
   } catch { /* missing/invalid DB: stay in maintenance */ }
   const suppliedName=env.BOT_USERNAME||'';
   const username=USERNAME.test(suppliedName)?suppliedName:'';
-  const contact=/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT||'')?env.SUPPORT_CONTACT:'';
+  const contact=/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT||'')&&env.SUPPORT_CONTACT.toLowerCase()!=='@'+username.toLowerCase()?env.SUPPORT_CONTACT:'';
   const enabled=env.PAYMENTS_ENABLED==='true'&&!!database&&!!username&&!!contact&&
     contact.toLowerCase()!=='@'+username.toLowerCase();
   return {token,botId,webhook,test,database,username,contact,enabled,enableUnlinked:env.UNLINKED_DONATIONS_ENABLED==='true'};
@@ -116,9 +116,15 @@ async function maintenance(u,c,api){
   if(!privateMessage(m)||typeof m.text!=='string') return;
   const cmd=/^\/(start|donate|terms|paysupport|help|support|status|anon)(?:@(\w+))?(?:\s|$)/i.exec(m.text.trim());
   if(!cmd||(c.username&&cmd[2]&&cmd[2].toLowerCase()!==c.username.toLowerCase())) return;
-  const reply=cmd[1].toLowerCase()==='paysupport'&&c.contact?
+  const action=cmd[1].toLowerCase();
+  const contact=c.contact?' Вопросы об оплате и возврате: '+c.contact+'.':' Контакт оператора пока недоступен в боте.';
+  let reply;
+  if(action==='paysupport'||action==='support') reply=(c.contact?
     'Поддержка по оплате и возвратам: '+c.contact+'. Не отправляй пароли, коды или ссылки привязки.':
-    OFF+(c.contact?' Вопросы: '+c.contact+'.':'');
+    'Контакт оператора пока недоступен в боте. Платежи не принимаются; сохрани квитанцию Telegram, если уже платил.');
+  else if(action==='status') reply='Сейчас бот не может показать накопительную поддержку. Проверь её в профиле Meowave или попробуй позже. Отключение новых платежей само по себе не меняет накопленную сумму. Если уже платил, сохрани квитанцию Telegram.'+contact;
+  else if(action==='terms') reply='Сейчас платежи не принимаются. Поддержка Meowave добровольная и разовая, без подписки. Базовые функции бесплатны. Для ранее оплаченных операций сохрани квитанцию Telegram.'+contact;
+  else reply=OFF+contact;
   await say(api,m.from.id,reply);
 }
 async function processUpdate(u,c){

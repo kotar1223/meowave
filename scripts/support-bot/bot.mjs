@@ -1,6 +1,17 @@
 // Commands do not award entitlements. Only settlement records read from Telegram
 // by this server may reach the service-role settlement RPCs.
 export const intAmount = n => Number.isSafeInteger(n) && n > 0 && n <= 2147483647;
+// Russian keyboard/numeric formatting frequently includes non-breaking spaces.
+// Accept only unambiguous groups of three digits, not decimals, signs, or
+// mixed separators. Always display the normalized exact integer before billing.
+export function parseAmount(text){
+  if(typeof text!=='string')return null;
+  let digits=text;
+  if(/^[1-9]\d{0,2}([ \u00a0\u202f])\d{3}(?:\1\d{3})*$/.test(text))digits=text.replace(/[ \u00a0\u202f]/g,'');
+  if(!/^\d{1,10}$/.test(digits))return null;
+  const n=Number(digits);
+  return intAmount(n)?n:null;
+}
 const userId = n => Number.isSafeInteger(n) && n > 0;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const invoiceId = payload => typeof payload === 'string' && payload.startsWith('mw:') &&
@@ -161,8 +172,9 @@ export function makeHandler({ api, rpc, enqueue, supportContact, username, enabl
     const mode=action==='anon'?'unlinked':'linked';
     if (!enabled(mode)) return say(tg,'Поддержка без привязки пока недоступна.');
     if (!arg) return chooseAmount(tg,mode);
-    if (!/^\d{1,10}$/.test(arg) || !intAmount(Number(arg))) return say(tg, 'Введи сумму в целых звёздах, например '+(mode==='unlinked'?'/anon':'/donate')+' 7. Можно от 1 ⭐.');
-    return showTerms(tg,mode,Number(arg));
+    const amount=parseAmount(arg);
+    if (amount===null) return say(tg, 'Введи целое число звёзд без дробей, например '+(mode==='unlinked'?'/anon':'/donate')+' 7. Можно от 1 ⭐.');
+    return showTerms(tg,mode,amount);
 
   };
 }

@@ -48,18 +48,19 @@ export async function operatorRefund({api,rpc,charge,payer,apply=false,confirm=a
   catch {throw new Error('Telegram confirmed the refund; local ledger sync is pending. Do not send a second refund.');}
   return {state:'refunded',amount:original.amount};
 }
+export async function refundMerchantMatches(c,api,rpc){
+  const {bot_id,is_test}=await inspectIdentity(c,api,{polling:false});
+  return (await rpc('support_is_merchant',{bot_id,is_test}))===true;
+}
 async function run(){
  const args=process.argv.slice(2);
  if(args.length>1 || (args[0] && args[0]!=='--apply')) throw new Error('Use refund.mjs [--apply].');
  if(!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('Use a private interactive terminal.');
- const c=config(),{api,rpc}=clients(c);
+ const c=config(process.env,{operator:true}),{api,rpc}=clients(c);
  const rl=createInterface({input:process.stdin,output:process.stdout});
  try {
    const payer=Number(await rl.question('Telegram user ID: ')),charge=(await rl.question('Telegram charge ID: ')).trim();
-   const result=await operatorRefund({api,rpc,payer,charge,apply:args[0]==='--apply',merchantMatches:async()=>{
-     const {bot_id,is_test}=await inspectIdentity(c,api);
-     return rpc('support_is_merchant',{bot_id,is_test});
-   },confirm:async data=>{
+   const result=await operatorRefund({api,rpc,payer,charge,apply:args[0]==='--apply',merchantMatches:()=>refundMerchantMatches(c,api,rpc),confirm:async data=>{
      const action=data.refunded?'SYNC':'REFUND';
      console.log('Mode:',c.test?'TEST':'LIVE',data.refunded?'Already returned; sync ledger only.':'Full refund to original buyer.', 'Stars:',data.amount,'User:',payer);
      return (await rl.question('Type '+action+' '+data.amount+' to continue: '))===action+' '+data.amount;

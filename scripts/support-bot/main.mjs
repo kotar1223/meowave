@@ -5,29 +5,39 @@ import {createHash} from 'node:crypto';
 import {makeHandler} from './bot.mjs';
 import {makeQueue} from './queue.mjs';
 
-export function config(env = process.env) {
+export function config(env = process.env, {operator=false}={}) {
   if (env.TELEGRAM_TEST_ENV && !['0','1'].includes(env.TELEGRAM_TEST_ENV)) throw new Error('TELEGRAM_TEST_ENV must be 0 or 1.');
   const test = env.TELEGRAM_TEST_ENV==='1', prefix=test?'TEST_':'';
-  const token=env[prefix+'TELEGRAM_BOT_TOKEN']||'', secret=env[prefix+'SUPABASE_SECRET_KEY']||env[prefix+'SUPABASE_SERVICE_ROLE_KEY']||'';
+  const token=env[prefix+'TELEGRAM_BOT_TOKEN']||'';
+  // The operator does not consume updates and can use the same narrow bridge.
+  // Never send a broad service key when the bridge is selected.
+  const bridge=operator?(env[prefix+'SUPABASE_BRIDGE_SECRET']||''):'';
+  const secret=bridge?'':(env[prefix+'SUPABASE_SECRET_KEY']||env[prefix+'SUPABASE_SERVICE_ROLE_KEY']||'');
   if (!/^\d{1,20}:[A-Za-z0-9_-]{20,}$/.test(token)) throw new Error('Set '+prefix+'TELEGRAM_BOT_TOKEN.');
   let origin;
   try {
     const u=new URL(env[prefix+'SUPABASE_URL']); if(u.protocol!=='https:' || u.username || u.password ||
       u.pathname!=='/' || u.search || u.hash) throw new Error(); origin=u.origin;
   } catch { throw new Error('Set '+prefix+'SUPABASE_URL to the trusted HTTPS project origin.'); }
-  if (!(secret.startsWith('sb_secret_') || /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(secret))) {
-    throw new Error('Set the server-only '+prefix+'SUPABASE_SECRET_KEY (or matching legacy role key).');
+  if (bridge) {
+    if(!/^[a-f0-9]{64}$/.test(bridge))throw new Error('Set '+prefix+'SUPABASE_BRIDGE_SECRET to the independently generated secret.');
+    if(bridge===env[prefix+'TELEGRAM_WEBHOOK_SECRET'])throw new Error('Bridge and webhook authentication must use independent secrets.');
+    if (test && bridge===env.SUPABASE_BRIDGE_SECRET) throw new Error('Test and live must use separate bridge credentials.');
+  } else if (!(secret.startsWith('sb_secret_') || /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(secret))) {
+    throw new Error('Set the server-only '+prefix+'SUPABASE_SECRET_KEY (or matching legacy role key).'+(operator?' Prefer '+prefix+'SUPABASE_BRIDGE_SECRET for a webhook bot.':''));
   }
   if (env.TEST_SUPABASE_URL && env.SUPABASE_URL && new URL(env.TEST_SUPABASE_URL).origin===new URL(env.SUPABASE_URL).origin)
     throw new Error('Test and live must use separate Supabase projects.');
   if (env.TEST_TELEGRAM_BOT_TOKEN && env.TEST_TELEGRAM_BOT_TOKEN===env.TELEGRAM_BOT_TOKEN)
     throw new Error('Test and live must use separate Telegram bots.');
-  if (!/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT || '')) throw new Error('Set SUPPORT_CONTACT to the monitored public @operator username.');
-  if (!env.SUPPORT_STATE_DIR || !isAbsolute(env.SUPPORT_STATE_DIR)) throw new Error('Set SUPPORT_STATE_DIR to a private, persistent absolute path.');
+  if (!operator) {
+    if (!/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT || '')) throw new Error('Set SUPPORT_CONTACT to the monitored public @operator username.');
+    if (!env.SUPPORT_STATE_DIR || !isAbsolute(env.SUPPORT_STATE_DIR)) throw new Error('Set SUPPORT_STATE_DIR to a private, persistent absolute path.');
+  }
   const botId=token.split(':')[0];
   const scope=createHash('sha256').update(origin).digest('hex').slice(0,16);
-  return {token,secret,origin,test,botId,contact:env.SUPPORT_CONTACT,enableUnlinked:env.UNLINKED_DONATIONS_ENABLED==='true',
-    root:join(env.SUPPORT_STATE_DIR, [botId,scope,test?'test':'live'].join('-'))};
+  return {token,secret,bridge,origin,test,botId,contact:operator?undefined:env.SUPPORT_CONTACT,enableUnlinked:env.UNLINKED_DONATIONS_ENABLED==='true',
+    root:operator?undefined:join(env.SUPPORT_STATE_DIR, [botId,scope,test?'test':'live'].join('-'))};
 }
 
 export function clients(c, fetchImpl=fetch) {
@@ -47,8 +57,16 @@ export function clients(c, fetchImpl=fetch) {
   }
   const api=(method,args={},timeout=8000)=>call('https://api.telegram.org/bot'+c.token+'/'+(c.test?'test/':'')+method,
     {},args,timeout,'telegram');
-  const headers={apikey:c.secret,...(!c.secret.startsWith('sb_secret_')?{authorization:'Bearer '+c.secret}:{})};
-  const rpc=(method,args={},timeout=8000)=>call(c.origin+'/rest/v1/rpc/'+method,headers,args,timeout,'rpc',method==='support_configure_bot');
+  const rpc=(method,args={},timeout=8000)=>{
+    if(c.bridge){
+      // Only operator refund/status verification is available on this
+      // transport. The bridge independently checks allowed operations and the merchant.
+      if(method!=='support_is_merchant'&&method!=='support_record_refund') throw new Error('Unsupported operator RPC');
+      return call(c.origin+'/functions/v1/meowave-stars-bridge',{'x-meowave-bridge-secret':c.bridge},{method,args},timeout,'rpc');
+    }
+    const headers={apikey:c.secret,...(!c.secret.startsWith('sb_secret_')?{authorization:'Bearer '+c.secret}:{})};
+    return call(c.origin+'/rest/v1/rpc/'+method,headers,args,timeout,'rpc',method==='support_configure_bot');
+  };
   return {api,rpc};
 }
 
@@ -60,13 +78,17 @@ export async function processBatch(updates, handle) {
   return updates.length ? Math.max(...updates.map(u=>u.update_id))+1 : undefined;
 }
 
-export async function inspectIdentity(c, api){
+export async function inspectIdentity(c, api,{polling=true}={}){
   const me=await api('getMe'), username=me?.username||me?.active_usernames?.[0], id=me?.id;
   if (!me?.is_bot || !/^[A-Za-z0-9_]{5,32}$/.test(username||'') || !Number.isSafeInteger(id) ||
     id<1 || String(id)!==c.botId) throw new Error('Bot identity unavailable or incorrect');
-  if (c.contact.toLowerCase()==='@'+username.toLowerCase()) throw new Error('SUPPORT_CONTACT must reach a person, not this bot');
-  const webhook=await api('getWebhookInfo');
-  if(!webhook || webhook.url!=='') throw new Error('Webhook already configured or unavailable. Do not run competing consumers.');
+  if (c.contact&&c.contact.toLowerCase()==='@'+username.toLowerCase()) throw new Error('SUPPORT_CONTACT must reach a person, not this bot');
+  // Polling and webhook are mutually exclusive. The refund operator uses
+  // getMe/history/refund only, never getUpdates, so no competing consumer.
+  if(polling){
+    const webhook=await api('getWebhookInfo');
+    if(!webhook || webhook.url!=='') throw new Error('Webhook already configured or unavailable. Do not run competing consumers.');
+  }
   return {username,bot_id:id,is_test:c.test};
 }
 async function main(){

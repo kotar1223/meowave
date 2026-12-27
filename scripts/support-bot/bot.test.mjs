@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, readdir, rm, stat} from 'node:fs/promises';
 import {join} from 'node:path'; import {tmpdir} from 'node:os';
-import {makeHandler, settle} from './bot.mjs';
+import {makeHandler, settle, parseAmount} from './bot.mjs';
 import {makeQueue} from './queue.mjs';
 import {config, clients, processBatch, inspectIdentity} from './main.mjs';
 
@@ -209,4 +209,74 @@ test('an explicit committed null receipt does not create false profile totals in
   assert.match(texts[0],/без привязки/);assert.doesNotMatch(texts[0],/null/);
   assert.deepEqual(await readdir(join(root,'pending')),[]);
   await assert.rejects(settle(rec,async()=>undefined),/Unconfirmed settlement/);
+});
+
+test('Russian space-grouped whole Stars are normalized; ambiguous decimals/separators rejected',async()=>{
+  for(const [text,expected] of [['1 000',1000],['1\u00a0000',1000],['1\u202f000',1000],['2 147 483 647',2147483647],['1',1]]){
+    assert.equal(parseAmount(text),expected);
+    const {handle,calls}=harness();
+    await handle(msg('/donate '+text));
+    const button=calls.api[0][1].reply_markup.inline_keyboard[0][0];
+    assert.equal(button.callback_data,'accept:v2:linked:'+tg+':'+expected);
+    assert.equal(calls.rpc.length,0);
+  }
+  for(const invalid of ['1,000','1.000','1 00','01 000','1 000\u202f000','1 000,5','2 147 483 648','0','-1','1\t000','1e3'])
+    assert.equal(parseAmount(invalid),null,invalid);
+});
+test('webhook refund operator uses narrow bridge with no polling settings or broad Supabase key',async()=>{
+  const {refundMerchantMatches}=await import('./refund.mjs');
+  const creds={TELEGRAM_BOT_TOKEN:'5678:fake_'.padEnd(44,'x'),SUPABASE_URL:'https://refund.example.invalid',
+    SUPABASE_BRIDGE_SECRET:'b'.repeat(64),SUPABASE_SECRET_KEY:'sb_secret_not_sent'};
+  assert.throws(()=>config({...creds,SUPABASE_SECRET_KEY:undefined}),/SUPABASE_SECRET_KEY/);
+  const c=config(creds,{operator:true});
+  assert.equal(c.root,undefined);assert.equal(c.secret,'');assert.equal(c.bridge,creds.SUPABASE_BRIDGE_SECRET);
+  assert.throws(()=>config({...creds,SUPABASE_BRIDGE_SECRET:'invalid'},{operator:true}),/SUPABASE_BRIDGE_SECRET/);
+  const requests=[];
+  const {api,rpc}=clients(c,async(url,opts)=>{
+    requests.push({url,opts});
+    if(url.endsWith('/getMe'))return Response.json({ok:true,result:{is_bot:true,id:5678,username:'MeowaveTestBot'}});
+    if(url.endsWith('/getWebhookInfo'))return Response.json({ok:true,result:{url:'https://deployed-worker.example.invalid/telegram'}});
+    return Response.json(true);
+  });
+  assert.equal(await refundMerchantMatches(c,api,rpc),true);
+  assert.equal(requests.some(r=>r.url.endsWith('/getWebhookInfo')),false);
+  assert.equal(requests.some(r=>r.url.endsWith('/getUpdates')),false);
+  const upstream=requests.at(-1);
+  assert.equal(upstream.url,creds.SUPABASE_URL+'/functions/v1/meowave-stars-bridge');
+  assert.equal(upstream.opts.headers.apikey,undefined);assert.equal(upstream.opts.headers.authorization,undefined);
+  assert.equal(upstream.opts.headers['x-meowave-bridge-secret'],creds.SUPABASE_BRIDGE_SECRET);
+  assert.deepEqual(JSON.parse(upstream.opts.body),{method:'support_is_merchant',args:{bot_id:5678,is_test:false}});
+  assert.throws(()=>rpc('support_configure_bot',{}),/Unsupported operator RPC/);
+  await assert.rejects(inspectIdentity(c,api),/Webhook already configured/);
+  const legacy=config({...creds,SUPABASE_BRIDGE_SECRET:undefined},{operator:true});
+  assert.equal(legacy.secret,'sb_secret_not_sent');assert.equal(legacy.bridge,'');
+});
+test('test operator must use explicit independent test bridge credentials and origin',()=>{
+  const live={TELEGRAM_BOT_TOKEN:'5678:fake_'.padEnd(44,'x'),SUPABASE_URL:'https://refund.example.invalid',SUPABASE_BRIDGE_SECRET:'b'.repeat(64)};
+  const stage={...live,TELEGRAM_TEST_ENV:'1',TEST_TELEGRAM_BOT_TOKEN:'9012:fake_'.padEnd(44,'y'),TEST_SUPABASE_URL:'https://stage.example.invalid'};
+  assert.throws(()=>config(stage,{operator:true}),/TEST_SUPABASE_BRIDGE_SECRET|TEST_SUPABASE_SECRET_KEY/);
+  assert.throws(()=>config({...stage,TEST_SUPABASE_BRIDGE_SECRET:live.SUPABASE_BRIDGE_SECRET},{operator:true}),/separate bridge/);
+  const c=config({...stage,TEST_SUPABASE_BRIDGE_SECRET:'a'.repeat(64)},{operator:true});
+  assert.equal(c.test,true);assert.equal(c.botId,'9012');assert.equal(c.origin,stage.TEST_SUPABASE_URL);
+});
+test('provider refund committed but ledger unavailable: repeat inspection syncs without another refund',async()=>{
+  const {operatorRefund}=await import('./refund.mjs');
+  const charge='recovery-charge',source={type:'user',transaction_type:'invoice_payment',user:{id:tg},invoice_payload:'mw:'+id};
+  let refunded=false,refundCalls=0,broken=true;
+  const api=async(method)=>{
+    if(method==='getStarTransactions')return {transactions:[{id:charge,amount:7,source},
+      ...(refunded?[{id:charge,amount:7,receiver:source}]:[])]};
+    if(method==='refundStarPayment'){refundCalls++;refunded=true;return true;}
+    assert.fail('Unexpected provider call');
+  };
+  const rpc=async(method,args)=>{
+    assert.equal(method,'support_record_refund');assert.equal(args.charge,charge);
+    if(broken) throw Error('offline');return null;
+  };
+  const opts={api,rpc,charge,payer:tg,apply:true,merchantMatches:async()=>true,confirm:async()=>true};
+  await assert.rejects(operatorRefund(opts),/Telegram confirmed the refund/);
+  assert.equal(refundCalls,1);
+  broken=false;
+  const resumed=await operatorRefund({...opts,confirm:async({refunded})=>refunded===true});
+  assert.equal(resumed.state,'already-refunded-synced');assert.equal(refundCalls,1);
 });
