@@ -2217,6 +2217,7 @@ function renderSrvDropdown(){
  const ddCount = document.getElementById("srv-dd-count");
  const activeCount = SERVICES.filter(s=>s.conn&&s.on).length;
  if(ddCount) ddCount.textContent = activeCount;
+ document.getElementById("srv-dd-btn")?.setAttribute("aria-label",t("srv.btn")+": "+activeCount+(LANG==="ru"?" активных":" active"));
  if(!ddList) return;
  ddList.innerHTML = SERVICES.map(s=>{
   const isConn = !!s.conn;
@@ -2734,16 +2735,45 @@ function findTrack(id,s){
 const isCur=tr=>String(S.current?.id)===String(tr.id)&&S.current?.s===tr.s;
 /* removable: a local file can be dropped from the library.
    rmPid: inside an open playlist, the row can be taken out of it. */
+function rowFavoriteLabel(tr){return t(tr.fav?"ctx.unfav":"ctx.fav")+": "+(tr.t||"—")}
+function paintRowFavorite(tr){
+ document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"][data-svc="${cssEsc(tr.s)}"]`).forEach(el=>{
+  el.setAttribute("aria-pressed",String(!!tr.fav));
+  if(el.closest(".row[data-track]")&&el.classList.contains("heart"))el.setAttribute("aria-label",rowFavoriteLabel(tr));
+ });
+}
+/* Rerendering a favorites list can delete the exact row being operated on.
+   Move to the same control on its replacement, the next/previous row, or the
+   selected tab if empty. Never focus a hidden view or an unrelated list. */
+function retainLibraryRowFocus(){
+ const active=document.activeElement,root=document.getElementById("libbody"),row=active?.closest?.(".row[data-track]"),holder=row?.closest("[data-listctx]");
+ if(!row||!holder||!root?.contains(row)||S.view!=="library"||S.tab==="rec")return ()=>{};
+ const list=()=>Array.from(holder.querySelectorAll(".row[data-track]"));
+ const ordinal=list().indexOf(row),context=holder.dataset.listctx,track=row.dataset.track,svcId=row.dataset.svc,tab=S.tab;
+ const selector=active.matches("[data-art-link]")?"[data-art-link="+cssEsc(active.dataset.artLink)+"]":
+  active.matches(".heart[data-fav]")?".heart[data-fav]":active.matches(".pulse-row-menu")?".pulse-row-menu":
+  active.matches("[data-rmlocal]")?"[data-rmlocal]":active.matches("[data-rmpl]")?"[data-rmpl]":"[data-row-play]";
+ return ()=>{
+  if(S.view!=="library"||S.tab!==tab||!(document.activeElement===document.body||!document.activeElement?.isConnected))return;
+  const target=[...root.querySelectorAll("[data-listctx]")].find(el=>el.dataset.listctx===context);
+  const rows=target?[...target.querySelectorAll(".row[data-track]")]:[];
+  const same=rows[ordinal]?.dataset.track===track&&rows[ordinal]?.dataset.svc===svcId?rows[ordinal]:rows.find(el=>el.dataset.track===track&&el.dataset.svc===svcId);
+  const chosen=same||rows[Math.min(Math.max(0,ordinal),rows.length-1)];
+  const controls=[chosen?.querySelector(selector),chosen?.querySelector("[data-row-play]"),document.querySelector("#libtabs [aria-selected=true]")];
+  const next=controls.find(el=>el instanceof HTMLElement&&el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
+  next?.focus({preventScroll:true});
+ };
+}
 function row(tr,extra="",removable=false,rmPid=null){
  const uiArt=window.mwPresentationArt?.(tr)||tr?.art;
  return `<div class="row" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}" data-playing="${isCur(tr)}">
-  <span class="art" ${coverStyle(uiArt,tr.l1,tr.l2)}></span>
+  <button type="button" class="art row-play" data-row-play aria-keyshortcuts="Shift+F10" aria-label="${esc(t("np.play")+": "+(tr.t||"—")+(tr.a?" — "+tr.a:""))}" title="${esc(t("np.play"))}" ${coverStyle(uiArt,tr.l1,tr.l2)}>${msym("play_arrow",22)}</button>
   <span class="meta"><b>${esc(tr.t)}</b><span>${tr.a?artistLinksHTML(tr.a,"row-al"):""}${tr.al?" · "+esc(tr.al):""}${extra?" · "+esc(extra):""}</span></span>
   <span class="src">${SVC_ICONS[tr.s]||""}<span class="src-txt">${esc(svc(tr.s).name)}</span>${offMarkHTML(tr)}</span><span class="dur">${tr.d>0?fmt(tr.d):"—"}</span>
-  <button class="heart" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="${esc(t(tr.fav?"ctx.unfav":"ctx.fav"))}"><span class="material-symbols-rounded" style="font-size:16px">favorite</span></button>
-  ${removable?`<button class="heart rm" data-rmlocal="${esc(tr.id)}" aria-label="remove"><span class="material-symbols-rounded" style="font-size:16px">close</span></button>`:""}
-  ${rmPid?`<button class="heart rm" data-rmpl="${esc(rmPid)}" data-rmtrack="${esc(tr.id)}" data-rmsvc="${esc(tr.s)}" aria-label="remove from playlist" title="${esc(t("plctx.rmtrack"))}"><span class="material-symbols-rounded" style="font-size:16px">close</span></button>`:""}
-  <button type="button" class="pulse-row-menu" aria-label="${esc(t("pulse.more")+": "+(tr.t||""))}" title="${esc(t("pulse.more"))}" aria-haspopup="true" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">more_vert</span></button></div>`}
+  <button class="heart" data-fav="${esc(tr.id)}" data-svc="${esc(tr.s)}" aria-pressed="${!!tr.fav}" aria-label="${esc(rowFavoriteLabel(tr))}"><span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px">favorite</span></button>
+  ${removable?`<button class="heart rm" data-rmlocal="${esc(tr.id)}" aria-label="${esc(t("ctx.rmlocal")+": "+(tr.t||"—"))}"><span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px">close</span></button>`:""}
+  ${rmPid?`<button class="heart rm" data-rmpl="${esc(rmPid)}" data-rmtrack="${esc(tr.id)}" data-rmsvc="${esc(tr.s)}" aria-label="${esc(t("plctx.rmtrack")+": "+(tr.t||"—"))}" title="${esc(t("plctx.rmtrack"))}"><span class="material-symbols-rounded" aria-hidden="true" style="font-size:16px">close</span></button>`:""}
+  <button type="button" class="pulse-row-menu" aria-label="${esc(t("pulse.more")+": "+(tr.t||""))}" title="${esc(t("pulse.more"))}" aria-haspopup="menu" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">more_vert</span></button></div>`}
 
 /* The typed progressive renderer keeps large lists out of the hot playback path.
    A bare static render is only a fallback if the frontend module failed. */
@@ -2925,6 +2955,10 @@ function renderPulseRecent(){
  grid.innerHTML=recent.map(({tr})=>`<button type="button" class="pulse-recent-item" data-track="${esc(tr.id)}" data-svc="${esc(tr.s)}"><span class="art" ${coverStyle(tr.art,tr.l1,tr.l2)}></span><span class="pulse-recent-copy"><b>${esc(tr.t||"—")}</b><small>${esc(tr.s==="local"?t("pulse.device"):tr.a||svc(tr.s).name||"")}</small></span></button>`).join("");
 }
 function renderLib(){
+ const restore=retainLibraryRowFocus();
+ try{return renderLibContent()}finally{restore()}
+}
+function renderLibContent(){
  window.MWDISC?.paintCollections?.();
  const b=document.getElementById("libbody");
  if(S.tab!=="rec")window.MWRecentOverview?.release?.();
@@ -3146,7 +3180,7 @@ function npBuild(){
  host.innerHTML=`${mobile?`<button type="button" class="np-open" id="np-open" aria-controls="fp" aria-label="${esc(t("pulse.player"))}">${info}</button>`:info}
   <span class="npacts">
    <button class="heart" data-fav="" data-svc="" aria-pressed="false" aria-label="fav" style="opacity:1"><span class="material-symbols-rounded" style="font-size:16px">favorite</span></button>
-   <button class="ic npic" id="npadd" aria-label="playlist" title=""><span class="material-symbols-rounded" style="font-size:18px">playlist_add</span></button>
+   <button class="ic npic" id="npadd" aria-haspopup="menu" aria-expanded="false" aria-label="playlist" title=""><span class="material-symbols-rounded" style="font-size:18px">playlist_add</span></button>
    <button class="ic npic npdis" id="npdislike" aria-label="dislike" title=""><span class="material-symbols-rounded" style="font-size:18px">thumb_down</span></button>
   </span>`;
  if(mobile){host.dataset.mobileOpen="true";document.documentElement.dataset.mobileNp="true"}
@@ -3714,7 +3748,7 @@ function fpxShell(fpc){
        <span class="fpx-artist" id="fpx-artist"></span>
       </div>
       <button class="fpx-like" id="fpx-like" data-fav="" data-svc="" aria-pressed="false" title="${esc(t("act.fav"))}" aria-label="${esc(t("act.fav"))}">${fpxI("favorite",22)}</button>
-      <button class="fpx-ib fpx-more" id="fpx-more" data-i18n-title="nav.more" title="${esc(t("nav.more"))}" data-i18n-aria="nav.more" aria-label="${esc(t("nav.more"))}">${fpxI("more_horiz",22)}</button>
+      <button class="fpx-ib fpx-more" id="fpx-more" aria-haspopup="menu" aria-expanded="false" data-i18n-title="nav.more" title="${esc(t("nav.more"))}" data-i18n-aria="nav.more" aria-label="${esc(t("nav.more"))}">${fpxI("more_horiz",22)}</button>
      </div>
      <div class="fpx-seek">
       <div class="track" id="fptrack" role="slider" tabindex="-1" aria-disabled="true" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" data-i18n-aria="np.seek" aria-label="${esc(t("np.seek"))}"><div class="f" aria-hidden="true"></div><div class="h" aria-hidden="true"></div></div>
@@ -3776,7 +3810,7 @@ function fpxShell(fpc){
   closeFP();openArtist(l.dataset.artLink)});
  on("fpx-more",e=>{
   e.stopPropagation();const tr=S.current;if(!tr||tr.mode==="empty")return;
-  const r=e.currentTarget.getBoundingClientRect();openCtx(r.left,r.bottom+6,tr)});
+  const r=e.currentTarget.getBoundingClientRect();openCtx(r.left,r.bottom+6,tr,e.currentTarget);if(!e.detail)CTX.el?.querySelector("button:not(:disabled)")?.focus({preventScroll:true})});
  on("fpx-island",e=>{
   e.stopPropagation();
   const tr=S.current;if(!tr)return;
@@ -4110,6 +4144,44 @@ function animFPBody(el){
 /* The queue pane of the full player: what is playing, then what follows.
    Rows are the regular [data-track] rows inside a data-listctx="queue"
    holder, so clicking one jumps ahead exactly like the old queue tab did. */
+/* An opt-in editor for the existing personal queue. The index is an actual
+   occurrence in the visible snapshot, not an id lookup that could move a
+   different copy of the same track. Wave and room schedules stay authoritative. */
+const FPQ_ORDER={key:"",open:false,items:[]};
+function fpqCanOrder(){return !SOC.room&&PLAYCTX.key!=="wave"&&!String(PLAYCTX.key).startsWith("room:")&&queue.length>1}
+function fpqOrderIcon(dir){return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir<0?"M12 19V5M5 12l7-7 7 7":"M12 5v14M5 12l7 7 7-7"}"/></svg>`}
+function fpqOrderFocus(el,index,dir){
+ const b=el.querySelector(`.fpq-row[data-qidx="${index}"] button[data-qmove="${dir}"]`);
+ if(b){b.focus({preventScroll:true});b.scrollIntoView({block:"nearest",inline:"nearest"});return true}
+ return false
+}
+function bindFPQOrder(el){
+ if(el.dataset.orderBound==="true")return;el.dataset.orderBound="true";
+ el.addEventListener("click",e=>{
+  if(!(e.target instanceof Element))return;
+  const toggle=e.target.closest("#qorder"),move=e.target.closest("button[data-qmove]");
+  if(!toggle&&!move){
+   // Editing order is not selecting a playback position; leave the mode first.
+   if(FPQ_ORDER.open&&e.target.closest(".fpq-row")&&!e.target.closest("[data-qrm]")){e.preventDefault();e.stopPropagation()}
+   return
+  }
+  // Do not let a move/toggle bubble into the ordinary "play queued track" action.
+  e.preventDefault();e.stopPropagation();
+  if(!fpqCanOrder()||FPQ_ORDER.key!==PLAYCTX.key){renderFPBody();return}
+  if(toggle){FPQ_ORDER.open=!FPQ_ORDER.open;renderFPBody();el.querySelector("#qorder")?.focus({preventScroll:true});return}
+  const index=Number(move.closest(".fpq-row")?.dataset.qidx),delta=Number(move.dataset.qmove),target=index+delta;
+  if(!FPQ_ORDER.open||!Number.isInteger(index)||(delta!==-1&&delta!==1)||index<0||target<0||target>=FPQ_ORDER.items.length||!FPQ_ORDER.items[index]||move.getAttribute("aria-disabled")==="true")return;
+  const a=FPQ_ORDER.items[index],b=FPQ_ORDER.items[target];
+  // Auto-advance or a different menu action can invalidate an old visible row.
+  // Never move a different occurrence just because its service/track id matches.
+  if(queue[index]!==a||queue[target]!==b){renderFPBody();return}
+  const updated=queue.slice();[updated[index],updated[target]]=[updated[target],updated[index]];queue=updated;
+  renderFPBody();focusPlayerRefresh();window.paintHero?.();
+  fpqOrderFocus(el,target,delta);
+  const status=el.querySelector("#fpq-order-status");
+  if(status)status.textContent=LANG==="ru"?`${a.t||"Трек"}: позиция ${target+1}`:`${a.t||"Track"}: position ${target+1}`;
+ });
+}
 function renderFPBody(){
  const el=document.getElementById("fpq");if(!el)return;
  const x=document.querySelector("#fpc .fpx");
@@ -4119,23 +4191,46 @@ function renderFPBody(){
  const keep=FPX.qScroll?.key===PLAYCTX.key?currentScroll||FPX.qScroll.top:currentScroll||0;
  // An unchanged queue needs no row remount (and no repeat animations or
  // loss of keyboard focus). Include everything that the view renders.
- const list=queue.slice(0,300);
+ const list=queue.slice(0,300),canOrder=fpqCanOrder();
+ const active=document.activeElement,within=!!active&&el.contains(active);
+ const activeMove=within&&active.matches("button[data-qmove]")?active:null;
+ const lastIndex=activeMove?Number(activeMove.closest(".fpq-row")?.dataset.qidx):-1;
+ const lastTrack=FPQ_ORDER.items[lastIndex],lastDir=activeMove?Number(activeMove.dataset.qmove):null;
+ if(FPQ_ORDER.key!==PLAYCTX.key||!canOrder)FPQ_ORDER.open=false;
+ FPQ_ORDER.key=PLAYCTX.key;FPQ_ORDER.items=list;
+ bindFPQOrder(el);el.tabIndex=-1;el.setAttribute("role","region");el.setAttribute("aria-label",t("queue"));
  const shownArt=q=>window.mwPresentationArt?.(q)||q?.art||"";
  const fields=q=>q?[q.id,q.s,q.t,q.a,shownArt(q),q.l1,q.l2,q.d,q.mode]:null;
- const context=ctxName(PLAYCTX.key);
- const sig=JSON.stringify([LANG,PLAYCTX.key,context,fields(cur),list.map(fields)]);
+ const context=ctxName(PLAYCTX.key),editing=FPQ_ORDER.open;
+ const sig=JSON.stringify([LANG,PLAYCTX.key,context,canOrder,editing,fields(cur),list.map(fields)]);
  if(el._queueSignature===sig)return;
  el._queueSignature=sig;
- const head=`<div class="fpq-head"><div><b>${esc(t("queue"))}</b><small>${esc(t("q.from"))}: ${esc(context)}</small></div>${list.length?`<button class="fpx-chip" id="qclr">${fpxI("clear_all",16)}${esc(t("q.clear"))}</button>`:""}</div>`;
+ const orderLabel=editing?(ru?"Готово":"Done"):(ru?"Порядок":"Order");
+ const editHelp=editing?(ru?"Закончить изменение порядка":"Finish reordering"):(ru?"Изменить порядок личной очереди":"Reorder personal queue");
+ const head=`<div class="fpq-head"><div><b>${esc(t("queue"))}</b><small>${esc(t("q.from"))}: ${esc(context)}</small></div>${list.length?`<div class="fpq-head-actions">${canOrder?`<button type="button" class="fpx-chip fpq-order-toggle" id="qorder" aria-controls="fpq-list" aria-pressed="${editing}" aria-label="${esc(editHelp)}">${esc(orderLabel)}</button>`:""}<button type="button" class="fpx-chip" id="qclr">${fpxI("clear_all",16)}${esc(t("q.clear"))}</button></div>`:""}</div>`;
  const now=cur&&cur.mode!=="empty"?`<div class="fpq-now"><div class="fpq-art" ${coverStyle(shownArt(cur),cur.l1,cur.l2)}></div><span class="fpq-tx"><small>${esc(t("now"))}</small><b>${esc(cur.t||"")}</b><em>${esc(cur.a||"")}</em></span><span class="fpq-eq" aria-hidden="true"><i></i><i></i><i></i></span></div>`:"";
- const rows=list.map((q,i)=>`<div class="q fpq-row" data-track="${esc(q.id)}" data-svc="${esc(q.s)}" style="--i:${Math.min(i,14)}">
-  <div class="fpq-art" ${coverStyle(shownArt(q),q.l1,q.l2)}></div><span class="fpq-tx"><b>${esc(q.t||"")}</b><em>${esc(q.a||"")}</em></span>
-  <i class="fpq-d">${q.d?fmt(q.d):""}</i>
+ const moveButton=(q,i,dir)=>{
+  const label=(dir<0?(ru?"Передвинуть выше":"Move earlier"):(ru?"Передвинуть ниже":"Move later"))+": "+(q.t||"");
+  const disabled=i+dir<0||i+dir>=list.length;
+  // Keep the new boundary control programmatically focusable after a move;
+  // it is not an available tab stop and can't act until the boundary changes.
+  return `<button type="button" class="fpq-order-button" data-qmove="${dir}" aria-label="${esc(label)}" title="${esc(label)}" aria-disabled="${disabled}"${disabled?' tabindex="-1"':""}>${fpqOrderIcon(dir)}</button>`
+ };
+ const rows=list.map((q,i)=>`<div class="q fpq-row" data-track="${esc(q.id)}" data-svc="${esc(q.s)}" data-qidx="${i}" data-qediting="${editing}" style="--i:${Math.min(i,14)}">
+  <div class="fpq-art" ${coverStyle(shownArt(q),q.l1,q.l2)}></div><span class="fpq-tx"><b title="${esc(q.t||"")}">${esc(q.t||"")}</b><em>${esc(q.a||"")}</em></span>
+  ${editing?`<div class="fpq-order-buttons">${moveButton(q,i,-1)}${moveButton(q,i,1)}</div>`:`<i class="fpq-d">${q.d?fmt(q.d):""}</i>`}
   <button class="qrm" data-qrm="${esc(q.id)}" data-qsvc="${esc(q.s)}" aria-label="${esc(t("q.rm"))}" title="${esc(t("q.rm"))}">${fpxI("close",16)}</button></div>`).join("");
- el.innerHTML=head+now+(list.length?`<div class="qlist fpq-list" data-listctx="queue">${rows}</div>`
+ el.innerHTML=head+`<span class="fpq-order-sr" id="fpq-order-status" role="status" aria-live="polite"></span>`+now+(list.length?`<div class="qlist fpq-list" id="fpq-list" data-listctx="queue">${rows}</div>`
   :`<div class="fpq-empty">${fpxI("queue_music",28)}<p>${esc(t("q.none"))}</p></div>`);
  const l=el.querySelector(".fpq-list");if(l&&keep)l.scrollTop=keep;
- document.getElementById("qclr")?.addEventListener("click",()=>{queue=[];renderFPBody();focusPlayerRefresh();window.paintHero?.();toast(ru?"Очередь очищена":"Queue cleared")})}
+ if(activeMove){
+  const nextIndex=list.indexOf(lastTrack);
+  if(!editing||nextIndex<0||!fpqOrderFocus(el,nextIndex,lastDir)) (el.querySelector("#qorder")||el.querySelector("#qclr")||el).focus({preventScroll:true});
+ }else if(within&&active.id==="qorder"){
+  (el.querySelector("#qorder")||el.querySelector("#qclr")||el).focus({preventScroll:true})
+ }
+ document.getElementById("qclr")?.addEventListener("click",()=>{queue=[];renderFPBody();focusPlayerRefresh();window.paintHero?.();toast(ru?"Очередь очищена":"Queue cleared")})
+}
 
 /* ─────────────────────────── lyrics ───────────────────────────
 
@@ -5698,7 +5793,7 @@ document.body.addEventListener("click",e=>{
  const menu=e.target.closest(".pulse-row-menu");
  if(menu){
   const row=menu.closest("[data-track]"),tr=row&&findTrack(row.dataset.track,row.dataset.svc);
-  if(tr){const r=menu.getBoundingClientRect();openCtx(r.left,r.bottom,tr,menu);if(!e.detail)CTX.el?.querySelector("button")?.focus({preventScroll:true})}
+  if(tr){const r=menu.getBoundingClientRect();openCtx(r.left,r.bottom,tr,menu);if(!e.detail)CTX.el?.querySelector("button:not(:disabled)")?.focus({preventScroll:true})}
   e.stopPropagation();return
  }
  const f=e.target.closest("[data-fav]");
@@ -5714,7 +5809,7 @@ document.body.addEventListener("click",e=>{
      newly added songs at the very bottom. */
   if(tr.fav)tr.favAt=Date.now();
   if(tr.fav&&!TRACKS.some(x=>x.id===tr.id&&x.s===tr.s))TRACKS.push(tr);
-  document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"][data-svc="${cssEsc(tr.s)}"]`).forEach(el=>el.setAttribute("aria-pressed",!!tr.fav));
+  paintRowFavorite(tr);
   if(S.view==="library"&&(S.tab==="fav"||S.tab==="pl"))renderLib();
   renderWaveHint();focusPlayerRefresh();
   /* Mirror the change to the account; queued and batched, works offline. */
@@ -5728,7 +5823,7 @@ document.body.addEventListener("click",e=>{
  if(e.target.closest("#npadd")){
   e.stopPropagation();
   const tr=S.current;
-  if(tr&&tr.mode!=="empty"){const r=e.target.closest("#npadd").getBoundingClientRect();openAddMenu(r.left,r.top,tr)}
+  if(tr&&tr.mode!=="empty"){const anchor=e.target.closest("#npadd"),r=anchor.getBoundingClientRect();openAddMenu(r.left,r.top,tr,anchor);if(!e.detail)CTX.el?.querySelector("button:not(:disabled)")?.focus({preventScroll:true})}
   return}
  /* an artist name inside a row opens that artist instead of playing the row */
  const al=e.target.closest(".row [data-art-link]");
@@ -6030,6 +6125,8 @@ function openDockSheet(open){
 window.openDockSheet=openDockSheet;
 /* The topmost dismissible layer, for Escape. */
 function closeTopLayer(){
+ if(CTX.el){closeCtx();return true}
+ if(PLCTX.el){closePlCtx();return true}
  if(window.MWPulseLook?.closeIfOpen())return true;
  if(typeof window.mwCloseLayer==="function"&&window.mwCloseLayer())return true;
  const pop=document.querySelector("#sleep-pop,#src-pop");
@@ -9361,19 +9458,29 @@ const joinPath=(dir,name)=>{
    rewritten on every save(); paths are per machine, so nothing here syncs.
    State hangs off a function, not a const: rows can be drawn before this part
    of the file has run, and a const would still be in its dead zone. */
-function offSt(){return offSt.s||(offSt.s={map:null,live:new Map(),dead:new Set(),ready:null,forgetVersion:new Map(),forgotten:new Set()})}
+function offSt(){
+ if(offSt.s)return offSt.s;
+ // A user who explicitly stopped disk playback should not be silently
+ // opted in again by a first-run filename scan after a restart.
+ let forgotten=[];
+ try{const a=JSON.parse(localStorage.getItem("mw.offline.forgotten")||"[]");
+  if(Array.isArray(a))forgotten=a.filter(k=>typeof k==="string"&&k.length<=1024).slice(-4000)}catch(_){}
+ return offSt.s={map:null,live:new Map(),dead:new Set(),ready:null,forgetVersion:new Map(),forgotten:new Set(forgotten)}}
 function offMap(){
  const st=offSt();if(st.map)return st.map;
  st.map=new Map();
  try{const raw=JSON.parse(localStorage.getItem("mw.offline")||"[]");
-  if(Array.isArray(raw))for(const e of raw)if(e&&typeof e.k==="string"&&typeof e.p==="string")st.map.set(e.k,e)}catch(_){}
+  if(Array.isArray(raw))for(const e of raw)if(e&&typeof e.k==="string"&&typeof e.p==="string"&&!st.forgotten.has(e.k))st.map.set(e.k,e)}catch(_){}
  return st.map}
 function offSave(){
  const m=offMap(),st=offSt();
  if(m.size>4000)[...m.values()].sort((a,b)=>(a.at||0)-(b.at||0)).slice(0,m.size-4000).forEach(e=>{
   m.delete(e.k);st.live.delete(e.k);st.dead.delete(e.k);
  });
- try{localStorage.setItem("mw.offline",JSON.stringify([...m.values()]))}catch(e){console.warn("offline save:",e)}}
+ if(st.forgotten.size>4000)st.forgotten=new Set([...st.forgotten].slice(-4000));
+ // Save the explicit opt-out first; it wins even if updating the ledger fails.
+ try{localStorage.setItem("mw.offline.forgotten",JSON.stringify([...st.forgotten]));
+  localStorage.setItem("mw.offline",JSON.stringify([...m.values()]))}catch(e){console.warn("offline save:",e)}}
 /* The keys a track can have been downloaded under: its own, and for a Spotify
    track already resolved to another service, the Spotify one. */
 function offKeys(tr){
@@ -9466,7 +9573,7 @@ function offFailed(tr,url){
 function offForget(tr){
  const st=offSt(),m=offMap();
  for(const k of offKeys(tr)){
-  st.forgetVersion.set(k,(st.forgetVersion.get(k)||0)+1);st.forgotten.add(k);
+  st.forgetVersion.set(k,(st.forgetVersion.get(k)||0)+1);st.forgotten.delete(k);st.forgotten.add(k);
   m.delete(k);st.live.delete(k);st.dead.delete(k);
  }
  offSave();offPaint(tr);
@@ -9506,7 +9613,7 @@ async function offFind(manual){
  const allowed=k=>(st.forgetVersion.get(k)||0)===(versions.get(k)||0)&&(manual||!st.forgotten.has(k));
  let files=[];
  try{files=await inv("local_scan_bg",{folder:dir,depth:2});if(!Array.isArray(files))throw new Error("scan did not return files")}
- catch(e){if(manual)toast(t("dl.fail")+": "+String(e.message||e),5200);return null}
+ catch(e){if(manual)toast(dlCopy("Не удалось проверить папку загрузок.","Could not scan download folder.")+" "+String(e?.message||e),5200);return null}
  if(S.dlDir!==dir)return null; // never apply an obsolete folder scan
  const byPath=new Map();
  for(const e of m.values()){const l=byPath.get(e.p);if(l)l.push(e);else byPath.set(e.p,[e])}
@@ -9525,8 +9632,9 @@ async function offFind(manual){
   const saved=byPath.get(f.path);
   if(saved){
    for(const e of saved){
-    if(!allowed(e.k)||m.get(e.k)!==e||st.dead.has(e.k))continue;
-    const restored=!st.live.has(e.k);st.live.set(e.k,f.id);e.seen=now;dirty=true;
+    if(!allowed(e.k)||m.get(e.k)!==e||(!manual&&st.dead.has(e.k)))continue;
+    // Explicit Find can revalidate a known path after a drive reconnect.
+    const restored=!st.live.has(e.k)||st.dead.has(e.k);st.live.set(e.k,f.id);st.dead.delete(e.k);e.seen=now;dirty=true;
     if(restored){n++;if(e.tr)offPaint(e.tr)}
    }
    continue;
@@ -9733,17 +9841,60 @@ function autoDownload(tr,playlistName){
 
 /* Context menu. Right-click used to fall through to the webview's own menu
    ("reload", "view source"), which is useless in a player. */
-const CTX={el:null,tr:null,anchor:null};
+const CTX={el:null,tr:null,anchor:null,anchorRow:null};
+function rememberContextAnchor(anchor){
+ const row=anchor?.closest(".row[data-track]"),view=row?.closest(".view");
+ if(!row||!view?.id)return null;
+ return {view:view.id,context:row.closest("[data-listctx]")?.dataset.listctx,track:row.dataset.track,svc:row.dataset.svc,selector:anchor.matches(".pulse-row-menu")?".pulse-row-menu":"[data-row-play]"};
+}
+function liveContextAnchor(saved){
+ const view=saved&&document.getElementById(saved.view);
+ if(!view||view.dataset.active!=="true")return null;
+ const row=[...view.querySelectorAll(".row[data-track]")].find(el=>
+  el.dataset.track===saved.track&&el.dataset.svc===saved.svc&&el.closest("[data-listctx]")?.dataset.listctx===saved.context);
+ return row?.querySelector(saved.selector)||null;
+}
+function wireTrackContext(menu,tr){
+ menu.setAttribute("role","menu");
+ menu.setAttribute("aria-label",t("pulse.more")+": "+(tr.t||"—"));
+ menu.querySelectorAll("button").forEach(button=>{
+  button.type="button";button.setAttribute("role",button.hasAttribute("aria-pressed")?"menuitemradio":"menuitem");
+  if(button.hasAttribute("aria-pressed")){button.setAttribute("aria-checked",button.getAttribute("aria-pressed"));button.removeAttribute("aria-pressed")}
+  button.querySelectorAll(".material-symbols-rounded").forEach(el=>el.setAttribute("aria-hidden","true"));
+  button.tabIndex=-1;
+  if(button.disabled)button.setAttribute("aria-disabled","true");
+ });
+ menu.querySelectorAll(".sep").forEach(el=>el.setAttribute("role","separator"));
+ const items=()=>[...menu.querySelectorAll("button:not(:disabled)")];
+ const focusAt=b=>{if(!b)return;for(const item of items())item.tabIndex=item===b?0:-1;b.focus({preventScroll:true});b.scrollIntoView({block:"nearest"})};
+ if(items()[0])items()[0].tabIndex=0;
+ menu.addEventListener("focusin",ev=>{if(ev.target instanceof HTMLButtonElement)for(const item of items())item.tabIndex=item===ev.target?0:-1});
+ menu.addEventListener("keydown",ev=>{
+  const list=items(),at=list.indexOf(document.activeElement);
+  if(ev.key==="Escape"){ev.preventDefault();ev.stopPropagation();closeCtx();return}
+  if(ev.key==="Tab"){closeCtx();return}
+  if(!["ArrowUp","ArrowDown","Home","End"].includes(ev.key)||!list.length)return;
+  ev.preventDefault();ev.stopPropagation();
+  const next=ev.key==="Home"?0:ev.key==="End"?list.length-1:
+   (Math.max(0,at)+(ev.key==="ArrowDown"?1:-1)+list.length)%list.length;
+  focusAt(list[next]);
+ });
+}
 function closeCtx(){
  if(!CTX.el)return;
- const anchor=CTX.anchor,restore=CTX.el.contains(document.activeElement);
- CTX.el.remove();CTX.el=null;CTX.tr=null;CTX.anchor=null;
- if(anchor?.isConnected){anchor.setAttribute("aria-expanded","false");if(restore)anchor.focus({preventScroll:true})}
+ const anchor=CTX.anchor?.isConnected?CTX.anchor:liveContextAnchor(CTX.anchorRow),restore=CTX.el.contains(document.activeElement);
+ CTX.el.remove();CTX.el=null;CTX.tr=null;CTX.anchor=null;CTX.anchorRow=null;
+ if(anchor?.isConnected&&anchor.matches("[aria-haspopup=menu]"))anchor.setAttribute("aria-expanded","false");
+ if(restore){
+  const fallback=anchor?.closest(".row")?.querySelector("[data-row-play]")||document.querySelector(".view[data-active=true] [data-row-play]")||document.querySelector("#rail .navbtn[aria-current=true]");
+  const target=[anchor,fallback].find(el=>el instanceof HTMLElement&&el.isConnected&&el.getClientRects().length);
+  target?.focus({preventScroll:true});
+ }
 }
 function openCtx(x,y,tr,anchor=null){
  closeCtx();
- CTX.tr=tr;CTX.anchor=anchor;
- anchor?.setAttribute("aria-expanded","true");
+ CTX.tr=tr;CTX.anchor=anchor;CTX.anchorRow=rememberContextAnchor(anchor);
+ if(anchor?.matches("[aria-haspopup=menu]"))anchor.setAttribute("aria-expanded","true");
  const m=document.createElement("div");
  m.className="ctx pane";
  const pls=PLAYLISTS.map(p=>
@@ -9779,6 +9930,7 @@ function openCtx(x,y,tr,anchor=null){
  document.body.appendChild(m);
  CTX.el=m;
  placeMenu(m,x,y);
+ wireTrackContext(m,tr);
  icons()}
 
 /* Positions a floating menu inside the viewport.
@@ -9786,14 +9938,17 @@ function openCtx(x,y,tr,anchor=null){
    to the bottom edge, so a menu opened from the player bar covered the very
    control that opened it. */
 function placeMenu(m,x,y){
- const r=m.getBoundingClientRect(),pad=8;
- let left=x,top=y;
- if(left+r.width>innerWidth-pad)left=Math.max(pad,innerWidth-r.width-pad);
- if(top+r.height>innerHeight-pad){
-  const above=y-r.height-10;
-  top=above>pad?above:Math.max(pad,innerHeight-r.height-pad)}
- m.style.left=left+"px";
- m.style.top=top+"px";
+ const viewport=window.visualViewport,pad=8,ox=viewport?.offsetLeft||0,oy=viewport?.offsetTop||0;
+ const vw=viewport?.width||innerWidth,vh=viewport?.height||innerHeight;
+ m.style.maxWidth=Math.max(1,vw-2*pad)+"px";
+ m.style.maxHeight=Math.max(1,Math.min(vh*.7,vh-2*pad))+"px";
+ // offset sizes are untransformed. BoundingClientRect measured the entry
+ // animation's .96 scale and clipped the settled popup on narrow screens.
+ const width=m.offsetWidth,height=m.offsetHeight;
+ const lo=ox+pad,hi=Math.max(lo,ox+vw-width-pad),topLo=oy+pad,topHi=Math.max(topLo,oy+vh-height-pad);
+ const left=Math.max(lo,Math.min(hi,x));
+ const top=y>topHi?Math.max(topLo,Math.min(topHi,y-height-10)):Math.max(topLo,y);
+ m.style.left=left+"px";m.style.top=top+"px";
  requestAnimationFrame(()=>m.dataset.open="true")}
 
 
@@ -9801,9 +9956,10 @@ function placeMenu(m,x,y){
    A focused menu rather than the full right-click one: from the bar the two
    things people want are "put this somewhere" and "keep this on the device".
    The full menu is still a right-click away on any row. */
-function openAddMenu(x,y,tr){
+function openAddMenu(x,y,tr,anchor=null){
  closeCtx();
- CTX.tr=tr;
+ CTX.tr=tr;CTX.anchor=anchor;
+ if(anchor?.matches("[aria-haspopup=menu]"))anchor.setAttribute("aria-expanded","true");
  const m=document.createElement("div");
  m.className="ctx pane";
  const remote=tr.s!=="local";
@@ -9824,6 +9980,7 @@ function openAddMenu(x,y,tr){
  document.body.appendChild(m);
  CTX.el=m;
  placeMenu(m,x,y);
+ wireTrackContext(m,tr);
  icons()}
 
 /* Context menu for a playlist tile.
@@ -9837,7 +9994,12 @@ function openAddMenu(x,y,tr){
    two share no actions, and a single function branching on type is how the
    wrong item ends up acting on the wrong target. */
 const PLCTX={el:null,pid:null};
-function closePlCtx(){if(PLCTX.el){PLCTX.el.remove();PLCTX.el=null;PLCTX.pid=null}}
+function closePlCtx(){
+ if(!PLCTX.el)return;
+ const restore=PLCTX.el.contains(document.activeElement),pid=PLCTX.pid;
+ PLCTX.el.remove();PLCTX.el=null;PLCTX.pid=null;
+ if(restore)document.querySelector(`[data-plid="${cssEsc(pid)}"]`)?.focus({preventScroll:true});
+}
 function openPlCtx(x,y,pid){
  closeCtx();closePlCtx();
  const pl=PLAYLISTS.find(p=>p.id===pid);if(!pl)return;
@@ -9933,6 +10095,16 @@ async function renamePlaylist(pid){
 }
 
 
+document.addEventListener("keydown",e=>{
+ if(e.defaultPrevented||!(e.target instanceof Element)||(e.key!=="ContextMenu"&&!(e.shiftKey&&e.key==="F10")))return;
+ const control=e.target.closest("[data-row-play],.pulse-row-menu"),row=control?.closest(".row[data-track]");
+ if(!row)return;
+ const tr=findTrack(row.dataset.track,row.dataset.svc);if(!tr)return;
+ e.preventDefault();e.stopPropagation();
+ const r=control.getBoundingClientRect();
+ openCtx(r.left,r.bottom,tr,control);
+ CTX.el?.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+});
 addEventListener("contextmenu",e=>{
  /* Inside a text field the native menu is the expected one (cut/copy/paste),
     so it stays. Everywhere else the webview's "Reload / View source" menu is
@@ -9962,7 +10134,7 @@ addEventListener("click",e=>{
   tr.fav=!tr.fav;window.MWOwnWave?.preference(tr,tr.fav?"like":"unlike");
   if(tr.fav)tr.favAt=Date.now();
   if(tr.fav&&!TRACKS.some(x=>String(x.id)===String(tr.id)&&x.s===tr.s))TRACKS.push(tr);
-  document.querySelectorAll(`[data-fav="${cssEsc(tr.id)}"][data-svc="${cssEsc(tr.s)}"]`).forEach(el=>el.setAttribute("aria-pressed",!!tr.fav));
+  paintRowFavorite(tr);
   queueFav(tr,tr.fav);if(tr.fav)autoDownload(tr,null);
   renderWaveHint();focusPlayerRefresh();save();
   if(S.view==="library")renderLib()}
@@ -9981,6 +10153,19 @@ addEventListener("click",e=>{
    if(n)newPlaylist(n).then(pid=>{if(pid)addToPlaylist(pid,tr)})})}
 },true);
 addEventListener("keydown",e=>{if(e.key==="Escape")closeCtx()});
+// A desktop window, phone orientation or soft-keyboard visual viewport can
+// change while a popup is open. Do not retain an off-screen focused menu.
+let ctxViewportSize="";
+function closeResizedContext(){
+ const size=[innerWidth,innerHeight,window.visualViewport?.width,window.visualViewport?.height].join("|");
+ if(size===ctxViewportSize)return;
+ ctxViewportSize=size;
+ if(CTX.el)closeCtx();
+ if(PLCTX.el)closePlCtx();
+}
+ctxViewportSize=[innerWidth,innerHeight,window.visualViewport?.width,window.visualViewport?.height].join("|");
+window.addEventListener("resize",closeResizedContext,{passive:true});
+window.visualViewport?.addEventListener("resize",closeResizedContext,{passive:true});
 /* Closes on press anywhere outside the menu. It used to close on any scroll
    event too, which is what made it vanish "by itself": wheel inertia after
    scrolling the list, and the lyrics panel's own autoscroll both fire scroll
@@ -10562,7 +10747,7 @@ function renderProfile(savedVals={}){
      <input type="file" id="prof-ava-input" accept="image/*">
     </label>
     <div class="pf-id">
-     <div class="uname" data-worn="${esc(myBadges().join(","))}"><b class="unview${supportVerifiedName(paidVisual)}">${esc(p.username||t("pr.name.ph"))}</b>${supportCheck(paidVisual)} <span data-support-worn="full">${userBadgeTag(supportProfileTags(ownWorn),{full:true})}</span></div>
+     <div class="uname" data-worn="${esc(myBadges().join(","))}"><span class="mw-profile-name"><b class="unview${supportVerifiedName(paidVisual)}">${esc(p.username||t("pr.name.ph"))}</b>${supportCheck(paidVisual)}</span> <span data-support-worn="full">${userBadgeTag(supportProfileTags(ownWorn),{full:true})}</span></div>
      <div class="pinrow" id="pinrow"></div>
      ${sbProfile?.bio?`<p class="pbio">${esc(sbProfile.bio)}</p>`:""}
      <p class="pmail">${esc(sbUser.email||"")}</p>
@@ -11013,7 +11198,7 @@ async function renderPeopleProfile(id){
       <div class="profhead">
         <span class="avatar-holder"><span class="avatar${view.avatar_url?" has-img":""}">${avat(view, 104)}</span>${(()=>{const st=presStatus(p.id)||(friend?"offline":null);if(!st)return "";const c=st==="listening"?"listening":st==="online"?"online":"offline";return `<span class="status-indicator ${c}"></span>`})()}</span>
         <div class="pf-id">
-          <div class="uname"><b class="unview${supportVerifiedName(paidVisual)}">${esc(view.username||t("chat.anon"))}</b>${supportCheck(paidVisual)} ${userBadgeTag(supportProfileTags(worn),{full:true})}</div>
+          <div class="uname"><span class="mw-profile-name"><b class="unview${supportVerifiedName(paidVisual)}">${esc(view.username||t("chat.anon"))}</b>${supportCheck(paidVisual)}</span> ${userBadgeTag(supportProfileTags(worn),{full:true})}</div>
           <div class="pinrow" style="margin-top:4px">${pinHtml}</div>
           ${p.bio?`<p class="pbio" style="margin-top:6px">${esc(p.bio)}</p>`:""}
           ${profTr?`

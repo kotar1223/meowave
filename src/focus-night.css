@@ -126,3 +126,68 @@ html:not([data-mobile]) :is(#focus-side,#focus-desktop-aside) .focus-side-empty 
   #profbody .quests-profile-card {flex-wrap:wrap}
 }
 #modal-clear:focus-visible {outline:2px solid currentColor;outline-offset:1px}
+
+/* Real keyboard playback controls: the artwork stays unchanged at rest.
+   Native buttons preserve each row's separate artist/like/menu actions. */
+.row .row-play {
+  border:none;padding:0;display:block;cursor:pointer;
+}
+.row .row-play:focus-visible,
+.row .heart:focus-visible,
+.row .pulse-row-menu:focus-visible {
+  outline:2px solid currentColor;outline-offset:-2px;opacity:1;
+}
+.row .row-play:focus-visible::before {
+  content:"";position:absolute;inset:0;
+  background:rgb(0 0 0/.55);border-radius:inherit;
+}
+.row .row-play>.material-symbols-rounded {display:none}
+.row .row-play:focus-visible>.material-symbols-rounded {
+  display:grid;place-items:center;position:absolute;inset:0;
+  color:#fafaf7;z-index:1;pointer-events:none;
+}
+/* Search and detail results need the same actual actions as the library;
+   avoid leaving downloads or queue actions reachable only through right click. */
+:is(#v-search,#v-discover,#v-library) .row .pulse-row-menu {
+  display:grid;place-items:center;flex:none;width:44px;height:44px;
+  min-width:44px;min-height:44px;border-radius:8px;color:var(--mute);padding:0;
+}
+:is(#v-search,#v-discover,#v-library) .row .pulse-row-menu:hover {color:var(--text);background:var(--surf-2)}
+@media(max-width:420px){
+  /* Keep the pre-existing quick heart as well as the new action menu.
+     Duration is secondary on narrow search/detail rows. */
+  html[data-mobile][data-orient=port] :is(#v-search,#v-discover) .row {gap:6px}
+  html[data-mobile][data-orient=port] :is(#v-search,#v-discover) .row .dur {display:none}
+}
+.ctx[role="menu"] button:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
+html[data-theme="light"] .btn.danger:not(.primary) {
+  color:#a72432;border-color:color-mix(in srgb,#a72432 50%,transparent);
+}
+html[data-theme="light"] .ctx button.danger {color:#a72432}
+.mw-profile-name {
+ display:inline-flex;min-width:0;max-width:100%;align-items:center;gap:4px;
+}
+.mw-profile-name .unview {min-width:0;overflow-wrap:anywhere;white-space:normal}
+
+.ctxchips [role="menuitemradio"][aria-checked="true"] {color:var(--accent);border-color:var(--accent)}
+@media(max-width:640px){
+ #profbody .quests-profile-card>div:last-child {width:100%;min-width:0;flex-wrap:wrap}
+ #profbody .quests-profile-btn {max-width:100%;white-space:normal}
+}
+.rows-more.rows-more-manual {
+  height:auto;min-height:44px;display:flex;align-items:center;justify-content:center;
+  padding:6px;pointer-events:auto;
+}
+.rows-more-manual .btn {min-height:44px}
+.ctx {min-width:min(210px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow-wrap:anywhere}
+.ctx button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.ctx button .material-symbols-rounded {flex:none}
+
+/* The compact source selector has a light surface; hardcoded white tune
+   glyph vanished in the light palette. Keep actual theme ink. */
+html[data-mobile][data-theme="light"][data-orient=port] #srv-dd-btn .srv-dd-icon {color:var(--text)}
+/* Mobile removes blur on popups; it must not replace the light surface with
+   a hard-coded dark tint. Fullscreen overlays retain their own dark stage. */
+html[data-mobile][data-theme="light"] :is(.ctx.pane,.srv-dropdown-sheet.pane) {
+  background:var(--dlg-bg,#fafafa)!important;color:var(--text);
+}

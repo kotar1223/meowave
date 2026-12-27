@@ -9,8 +9,8 @@ const tr=(s='ym',id='A',t='Fixture')=>({s,id,a:'Synthetic artist',t,mode:'local'
 const entry=(x,p,quality=1)=>({k:x.s+':'+x.id,p,at:1,seen:Date.now(),tr:x,quality,source:x.s});
 const path='/fixture/Synthetic artist - Fixture.mp3';
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject};}
-function fixture({entries=[],tracks=[],invoke=()=>[],folder='/fixture'}={}){
- const store=new Map([['mw.offline',JSON.stringify(entries)]]), logs=[];
+function fixture({entries=[],tracks=[],invoke=()=>[],folder='/fixture',savedStore}={}){
+ const store=savedStore||new Map([['mw.offline',JSON.stringify(entries)]]), logs=[];
  const ctx=vm.createContext({TAURI:true,S:{quality:'high',dlPlay:true,dlDir:folder,view:'library',tab:'loc'},navigator:{onLine:false},
    TRACKS:tracks,HISTORY:[],PLAYLISTS:[],
    trackKey:x=>x.s+':'+x.id,sameTrack:(a,b)=>a?.id===b?.id&&a?.s===b?.s,
@@ -93,6 +93,9 @@ test('folder switch while a scan waits discards the obsolete result',async()=>{
 test('failed folder scan is distinct from a successful empty scan',async()=>{
  const f=fixture({invoke:()=>Promise.reject(Error('drive missing'))});
  assert.equal(await f.run('offFind(false)'),null);
+ assert.equal(f.logs.length,0);
+ assert.equal(await f.run('offFind(true)'),null);
+ assert.match(f.logs[0],/Could not scan download folder/);
 });
 
 
@@ -107,4 +110,22 @@ test('a valid high-quality download continues to win over a lower-quality replac
  const f=fixture({entries:[entry(x,old,2)],invoke:(c,a)=>a.paths[0]===old?[{path:old,id:'high'}]:[{path:fresh,id:'low'}]});
  await f.run('offBoot()');assert.equal(await f.run('offRemember(track,p,0,"ym")',{track:x,p:fresh}),true);
  assert.equal(f.run('offId(track)'),'high');
+});
+
+
+test('manual find revalidates the exact saved file after a playback failure, not automatically',async()=>{
+ const x=tr();const f=fixture({entries:[entry(x,path,2)],invoke:()=>[{path,id:'same-file'}]});
+ await f.run('offBoot()');assert.equal(f.run('offFailed(track,"http://127.0.0.1:123/stream/local/same-file")',{track:x}),true);
+ assert.equal(f.run('offId(track)'),null);assert.equal(await f.run('offFind(false)'),0);
+ assert.equal(f.run('offId(track)'),null);assert.equal(await f.run('offFind(true)'),1);
+ assert.equal(f.run('offId(track)'),'same-file');assert.equal(f.run("offMap().get('ym:A').quality"),2);
+});
+test('explicit forget persists across restart and automatic scan, until manual find opts back in',async()=>{
+ const x=tr();const first=fixture({entries:[entry(x,path)],invoke:()=>[{path,id:'local-file'}]});
+ first.run('offForget(track)',{track:x});
+ const restarted=fixture({savedStore:first.store,tracks:[x],invoke:()=>[{path,id:'local-file'}]});
+ assert.equal(await restarted.run('offFind(false)'),0);
+ assert.equal(restarted.run('offId(track)',{track:x}),null);
+ assert.equal(await restarted.run('offFind(true)'),1);
+ assert.equal(restarted.run('offId(track)'),'local-file');
 });

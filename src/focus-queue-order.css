@@ -1,0 +1,48 @@
+/* Personal-queue edit controls are absent until explicitly opened. They don't
+   affect the normal queue row density, transport, room or Wave UI. */
+#fpc #fpq .fpq-head .fpq-head-actions{
+  display:flex;flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap;
+  justify-content:flex-end;min-width:0; flex:0 1 auto
+}
+#fpc #fpq .fpq-head-actions .fpx-chip{min-height:32px}
+#fpc #fpq .fpq-order-toggle[aria-pressed="true"]{
+  background:#f6f5f2;color:#151516
+}
+#fpc #fpq .fpq-order-buttons{
+  display:flex;align-items:center;gap:2px;flex:none
+}
+#fpc #fpq .fpq-order-button{
+  box-sizing:border-box;display:grid;place-items:center;flex:none;
+  width:32px;height:36px;border:0;border-radius:8px;
+  background:rgb(255 255 255/.08);color:#f6f5f2;cursor:pointer;padding:0;
+}
+#fpc #fpq .fpq-order-button:hover{background:rgb(255 255 255/.18)}
+#fpc #fpq .fpq-order-button[aria-disabled="true"]{
+  opacity:.32;cursor:default;background:transparent
+}
+#fpc #fpq .fpq-order-button:focus-visible,
+#fpc #fpq .fpq-order-toggle:focus-visible{
+  outline:2px solid #fff;outline-offset:2px
+}
+#fpc #fpq .fpq-row[data-qediting="true"]{gap:6px;cursor:default}
+#fpc #fpq .fpq-row[data-qediting="true"] .fpq-art{cursor:default}
+#fpc #fpq .fpq-order-sr{
+  position:absolute;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;pointer-events:none
+}
+html[data-mobile] #fpc #fpq .fpq-head-actions .fpx-chip{min-height:44px}
+html[data-mobile] #fpc #fpq .fpq-order-button{width:44px;height:44px}
+html[data-mobile] #fpc #fpq .fpq-row[data-qediting="true"]{gap:4px}
+/* While editing, two compact title lines keep a touch user's choice readable.
+   At 320px only, trading the upcoming thumbnail for text restores ~42px;
+   the current-playing thumbnail and the ordinary queue remain unchanged. */
+html[data-mobile] #fpc .fpx[data-sleeve=true][data-layout=lyrics] #fpq .fpq-row[data-qediting="true"]{
+  height:auto;min-height:60px
+}
+html[data-mobile] #fpc #fpq .fpq-row[data-qediting="true"] .fpq-tx b{
+  white-space:normal;overflow:hidden;overflow-wrap:anywhere;line-height:1.2;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+}
+@media (max-width:360px){
+  html[data-mobile] #fpc #fpq .fpq-row[data-qediting="true"] .fpq-art{display:none}
+}

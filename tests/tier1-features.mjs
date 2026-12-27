@@ -939,7 +939,7 @@ export function buildTier1Suite() {
     CompressionStream CryptoKey CustomEvent DOMMatrix DOMParser DOMRect DataView Date DecompressionStream DocumentFragment
     DocumentTimeline DragEvent Element Error ErrorEvent EvalError Event EventSource EventTarget File FileReader
     FinalizationRegistry Float32Array Float64Array FocusEvent FontFace FormData Function Gamepad HTMLAudioElement
-    HTMLCanvasElement HTMLElement HTMLImageElement HTMLInputElement HTMLMediaElement HTMLTemplateElement HTMLVideoElement
+    HTMLButtonElement HTMLCanvasElement HTMLElement HTMLImageElement HTMLInputElement HTMLMediaElement HTMLTemplateElement HTMLVideoElement
     Headers Image ImageBitmap ImageData Infinity InputEvent Int16Array Int32Array Int8Array IntersectionObserver Intl
     Iterator JSON KeyboardEvent KeyframeEffect Map Math MediaMetadata MediaRecorder MediaSource MediaStream MessageChannel
     MessageEvent MouseEvent MutationObserver NaN Node NodeList Notification Number Object OfflineAudioContext

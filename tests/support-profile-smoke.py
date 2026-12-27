@@ -20,8 +20,8 @@ def route(r):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=sys.argv[2], args=["--no-sandbox", "--disable-background-networking"])
-    for mobile in (False, True):
-        size = {"width": 390, "height": 844} if mobile else {"width": 1366, "height": 840}
+    for mobile,width,height in ((False,1366,840),(True,390,844),(True,320,640)):
+        size = {"width": width, "height": height}
         ctx = browser.new_context(service_workers="block", viewport=size, has_touch=mobile, is_mobile=mobile,
                                   **({"user_agent": "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/141.0.0.0 Mobile Safari/537.36"} if mobile else {}))
         ctx.route("**/*",route)
@@ -115,6 +115,15 @@ with sync_playwright() as pw:
                 page.locator("#profbody .pf2").screenshot(path=str(Path(sys.argv[3])/f"night-profile-{'mobile' if mobile else 'desktop'}-{mode}.png"))
         page.evaluate("setTheme('dark')")
         assert page.locator("#profbody .mw-support-check").is_visible()
+        assert page.locator("#profbody .mw-profile-name").evaluate("(e)=>{const a=e.querySelector('b').getBoundingClientRect(),b=e.querySelector('.mw-support-check').getBoundingClientRect();return b.x>=a.right-1&&b.top+b.height/2>=a.top-1&&b.top+b.height/2<=a.bottom+1}")
+        page.evaluate("setTheme('light')")
+        page.locator("#au-del").scroll_into_view_if_needed()
+        page.wait_for_function("getComputedStyle(document.getElementById('au-del')).color==='rgb(167, 36, 50)'")
+        assert page.locator("#profbody .quests-profile-btn").evaluate("(e)=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=e.closest('.quests-profile-card').getBoundingClientRect().right+1")
+        if len(sys.argv)>3:
+            page.locator("#profbody .pf2").screenshot(path=str(Path(sys.argv[3])/f"night-profile-{width}-light.png"))
+            page.locator("#profbody .quests-profile-card").screenshot(path=str(Path(sys.argv[3])/f"night-quests-{width}-light.png"))
+        page.evaluate("setTheme('dark')")
         assert page.locator("#profbody .mw-supported-frame").count()==1
         assert page.locator("#mw-support [data-support-act=theme]").get_attribute("aria-pressed")=="false"
         page.locator("#mw-support [data-support-act=theme]").focus();page.keyboard.press("Enter")

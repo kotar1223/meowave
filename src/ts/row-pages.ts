@@ -21,8 +21,17 @@ export function attachRowPages(doc:Document=document):()=>void {
     const key=Number(el.dataset.more),p=pending.get(key);
     if(!p||!el.isConnected){observer?.unobserve(el);pending.delete(key);return;}
     const end=Math.min(p.length,p.end+BATCH_ROWS);
+    const keyboardOwned=el.contains(doc.activeElement),before=el.previousElementSibling;
     let html="";for(let i=p.end;i<end;i++)html+=p.render(i);
     el.insertAdjacentHTML("beforebegin",html);
+    // Focus the first newly arrived audio action, not the sentinel (which may
+    // be many screens below now, or removed). Automatic scroll-only paging
+    // must never move keyboard focus or the viewport.
+    if(keyboardOwned&&before){
+      const first=before.nextElementSibling?.querySelector<HTMLElement>("[data-row-play],button:not(:disabled),[tabindex='0']");
+      first?.focus({preventScroll:true});
+      first?.scrollIntoView({block:"nearest"});
+    }
     p.end=end;remember(p.context,end);
     if(end===p.length){observer?.unobserve(el);el.remove();pending.delete(key);return;}
     if(observer){observer.unobserve(el);observer.observe(el);}
@@ -40,16 +49,15 @@ export function attachRowPages(doc:Document=document):()=>void {
     for(const el of nodes){
       if(el.dataset.armed||!pending.has(Number(el.dataset.more)))continue;
       el.dataset.armed="1";
+      // Every user can reach the next batch from the keyboard, even if an
+      // intersection callback hasn't fired yet. Keep automatic paging for
+      // ordinary scrolling; this bounded affordance is also the IO fallback.
+      el.removeAttribute("aria-hidden");
+      el.className="rows-more rows-more-manual";
+      const b=doc.createElement("button");b.type="button";b.className="btn sm";
+      b.textContent=doc.documentElement.lang.startsWith("en")?"Show more":"Показать ещё";
+      b.addEventListener("click",()=>drain(el));el.append(b);
       if(observer)observer.observe(el);
-      else {
-        // Old WebViews without IO can still use the keyboard/touch to read
-        // all rows, without rendering a thousand tracks synchronously.
-        el.removeAttribute("aria-hidden");el.removeAttribute("class");
-        el.className="rows-more rows-more-manual";
-        const b=doc.createElement("button");b.type="button";b.className="btn sm";
-        b.textContent=doc.documentElement.lang.startsWith("en")?"Show more":"Показать ещё";
-        b.addEventListener("click",()=>drain(el));el.append(b);
-      }
     }
   };
   const bridge:RowPageBridge={render<T>(items:readonly T[],context:string,paint:(item:T,index:number)=>string,attrs=""){
