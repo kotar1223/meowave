@@ -2,9 +2,9 @@
  * WebView. The source and format callback remain authoritative; selection and
  * the audio engine have no dependency on row/window positions. */
 export const INITIAL_ROWS=60, BATCH_ROWS=120, MAX_SAVED_CONTEXTS=96;
-interface Pending {key:number;context:string;end:number;length:number;render:(at:number)=>string}
+interface Pending {key:number;pageKey:string;end:number;length:number;render:(at:number)=>string}
 export interface RowPageBridge {
-  render<T>(items:readonly T[],context:string,paint:(item:T,index:number)=>string,attrs?:string):string;
+  render<T>(items:readonly T[],context:string,paint:(item:T,index:number)=>string,attrs?:string,pageKey?:string):string;
 }
 declare global { interface Window { MWRowPages?:RowPageBridge } }
 function attr(s:string):string {
@@ -32,7 +32,7 @@ export function attachRowPages(doc:Document=document):()=>void {
       first?.focus({preventScroll:true});
       first?.scrollIntoView({block:"nearest"});
     }
-    p.end=end;remember(p.context,end);
+    p.end=end;remember(p.pageKey,end);
     if(end===p.length){observer?.unobserve(el);el.remove();pending.delete(key);return;}
     if(observer){observer.unobserve(el);observer.observe(el);}
   };
@@ -60,17 +60,19 @@ export function attachRowPages(doc:Document=document):()=>void {
       if(observer)observer.observe(el);
     }
   };
-  const bridge:RowPageBridge={render<T>(items:readonly T[],context:string,paint:(item:T,index:number)=>string,attrs=""){
-    const end=Math.min(items.length,Math.max(INITIAL_ROWS,seen.get(context)??0));
+  const bridge:RowPageBridge={render<T>(items:readonly T[],context:string,paint:(item:T,index:number)=>string,attrs="",pageKey=context){
+    // Search shares one playback context, but each query has its own reached
+    // page count. A broad previous query cannot force a new one to render thousands.
+    const end=Math.min(items.length,Math.max(INITIAL_ROWS,seen.get(pageKey)??0));
     const at=(i:number)=>{const item=items[i];return item===undefined?"":paint(item,i);};
     let out='<div class="rows" data-listctx="'+attr(context)+'"'+attrs+'>';
     for(let i=0;i<end;i++)out+=at(i);
     if(end<items.length){
-      const key=++seq;pending.set(key,{key,context,end,length:items.length,render:at});
+      const key=++seq;pending.set(key,{key,pageKey,end,length:items.length,render:at});
       out+='<div class="rows-more" data-more="'+key+'" aria-hidden="true"></div>';
       if(!armed){armed=true;queueMicrotask(arm);}
     } else if(pending.size&&!armed){armed=true;queueMicrotask(arm);}
-    remember(context,end);return out+'</div>';
+    remember(pageKey,end);return out+'</div>';
   }};
   window.MWRowPages=bridge;
   return ()=>{observer?.disconnect();pending.clear();seen.clear();if(window.MWRowPages===bridge)delete window.MWRowPages;};

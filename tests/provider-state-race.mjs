@@ -13,7 +13,8 @@ const functions=between('const ACC_ORDER=','function accStatus(id)')+
  between('async function accLogout(id)','document.addEventListener("click",e=>{\n const b=e.target.closest?.("[data-accin]')+
  between('function toggleService(sid)','document.getElementById("srv")?.addEventListener')+
  between('async function saveToken(id,tok)','/* supabase: аккаунты */')+
- between('let tok=0;\nasync function search(v,silent)','/* The bar is built once')+
+ between('function rowsHTML(list,ctx,fn=x=>row(x),attrs=','/* Artists, derived from the library')+
+ between('let tok=0,searchPageKey=', '/* The bar is built once')+
  between('async function searchRemote(query,only)','/* dev-фолбэк');
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject};};
 const flush=()=>new Promise(r=>setImmediate(r));
@@ -28,7 +29,8 @@ function fixture({invoke=()=>undefined,confirm=()=>true,online=true,scope='',tra
    renderAccounts(){},renderSrv(){},icons(){},toast:m=>toasts.push(m),
    importRows:async(...a)=>{imports.push(a)},askConfirm:async(...a)=>confirm(...a),
    save(){},pushPrefs(){},WAVE:[],queue:[],fp:{dataset:{open:'false'}},go(){},stopAtEnd(){},
-   window:{hsForget(){},MWSearch:{start(){},settle:async()=>[],more(){}}},
+   window:{hsForget(){},MWSearch:{start(){},settle:async()=>[],more(){}},
+    MWRowPages:{render:(list,ctx,fn,attrs)=>'<div data-listctx="'+ctx+'"'+attrs+'>'+list.map(fn).join('')+'</div>'}},
    document:{hidden:false,getElementById:id=>id==='sres'?box:id==='scount'?cnt:null},navigator:{onLine:online},
    searchScope:()=>scope,TRACKS:[...tracks],SEARCH_HITS:[],esc:String,empty:()=>'',row:x=>String(x.t||''),
    setTimeout:(f,n)=>{if(n===260)queueMicrotask(f);return 1},clearTimeout(){},console:{warn(){},debug(){}},
@@ -36,7 +38,7 @@ function fixture({invoke=()=>undefined,confirm=()=>true,online=true,scope='',tra
  ctx.MWSearch=ctx.window.MWSearch;
  vm.runInContext(functions,ctx);
  const run=(expr,vars={})=>{Object.assign(ctx,vars);return vm.runInContext(expr,ctx);};
- return {ctx,run,calls,toasts,imports,services};
+ return {ctx,run,calls,toasts,imports,services,box};
 }
 const connected=(id='ytm',user='fixture')=>({service:id,connected:true,user});
 const lists=names=>({items:names.map((name,i)=>({id:String(i),name}))});
@@ -116,6 +118,7 @@ test('offline search shows local match without remote track lookup or link impor
  const local={id:'fixture-local',s:'local',mode:'local',t:'Fixture',a:'Synthetic',al:'Album'};
  const f=fixture({online:false,tracks:[local]});await f.run('search("fixture")');
  assert.equal(f.run('SEARCH_HITS.length'),1);assert.equal(f.run('SEARCH_HITS[0].id'),'fixture-local');
+ assert.match(f.box.innerHTML,/data-result-count="1">Fixture<\/div>/);
  assert.equal(f.calls.filter(([cmd])=>cmd==='api_search').length,0);
  await f.run('search("https://spotify.com/playlist/fixture")');
  assert.equal(f.calls.filter(([cmd])=>cmd==='spotify_public_playlist_tracks').length,0);

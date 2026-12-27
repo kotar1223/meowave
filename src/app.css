@@ -6150,6 +6150,9 @@ html:not([data-accent="none"]) .s2-rank .row:nth-child(-n+3)::before{color:var(-
   color:var(--mute);border:1px solid var(--line);transition:color .2s var(--e),border-color .2s var(--e)}
 .s2-alltr:hover{color:var(--text);border-color:var(--line-2)}
 #sres[data-s2f="all"] #hits .row:nth-child(n+9){display:none}
+/* The aggregate preview ends after eight rows; a hidden paging sentinel
+   must not greedily pre-load the rest of a large result list. */
+#sres[data-s2f="all"] #hits>.rows-more{display:none}
 #sres[data-s2f]:not([data-s2f="all"]) .s2-alltr{display:none}
 #sres[data-s2f="tracks"] .s2-sec{display:none}
 #sres[data-s2f="artists"] :is(#hits,.s2-h,.s2-sec:not([data-sec="artists"])),

@@ -278,6 +278,11 @@ const KINDS = ["artists", "playlists", "albums"] as const;
 type Kind = (typeof KINDS)[number];
 const isKind = (k: unknown): k is Kind => (KINDS as readonly unknown[]).includes(k);
 function paintMore(box: HTMLElement, q: string, remote: MwShelf[] | null): void {
+  const active = document.activeElement as HTMLElement | null;
+  const focusFilter = active?.closest<HTMLElement>(".s2-filt [data-s2f],.s2-alltr")?.dataset.s2f;
+  const focusHit = !!active?.closest("#hits") && box.contains(active);
+  const activeTop = focusHit ? active!.getBoundingClientRect().top : 0;
+  const view = document.getElementById("v-search");
   box.querySelectorAll(".s2-filt,.s2-sec,.s2-h,.s2-alltr").forEach((e) => e.remove());
   const by: Partial<Record<Kind, MwShelf>> = {};
   (remote || []).forEach((s) => {
@@ -296,9 +301,13 @@ function paintMore(box: HTMLElement, q: string, remote: MwShelf[] | null): void 
   }
   const hits = box.querySelector("#hits");
   if (!hits) box.querySelector(".empty")?.remove();
-  const n = hits ? hits.querySelectorAll(".row").length : 0;
+  // The progressive list has 60 rendered rows initially, not the full count.
+  const n = hits ? Math.max(0,Number((hits as HTMLElement).dataset.resultCount)||hits.querySelectorAll(".row").length) : 0;
   const opts: string[] = ["all", ...(n ? ["tracks"] : []), ...kinds];
   if (FILT.q !== q) Object.assign(FILT, { q, f: "all" });
+  // When the user is already reading an initially tracks-only result list,
+  // delayed cards must not suddenly hide the row they were reading after #8.
+  if(hits&&!box.dataset.s2f&&(focusHit||(view?.scrollTop||0)>80))FILT.f="tracks";
   const f = opts.includes(FILT.f) ? FILT.f : "all";
   box.dataset.s2f = f;
   const el = (tag: string, cls: string, inner: string | null, attrs?: Record<string, string>): HTMLElement => {
@@ -321,12 +330,23 @@ function paintMore(box: HTMLElement, q: string, remote: MwShelf[] | null): void 
   parts.filter((p): p is Node => !!p).forEach((p) => frag.appendChild(p));
   box.prepend(frag);
   icons();
+  // Late provider shelves must not leave the reader in BODY or move a track
+  // out of reach when the same result nodes are reparented.
+  if(document.activeElement===document.body){
+    const target=focusHit&&active?.isConnected?active:focusFilter?[...box.querySelectorAll<HTMLElement>(".s2-filt [data-s2f]")].find(b=>b.dataset.s2f===focusFilter)||box.querySelector<HTMLElement>('.s2-filt [aria-pressed="true"]'):null;
+    if(target&&target.getClientRects().length){
+      target.focus({preventScroll:true});
+      if(focusHit&&view)view.scrollTop+=target.getBoundingClientRect().top-activeTop;
+    }
+  }
 }
 function setFilter(box: HTMLElement, f: string): void {
+  const allFocused=!!document.activeElement?.closest(".s2-alltr");
   FILT.f = f;
   box.dataset.s2f = f;
   box.querySelectorAll<HTMLElement>(".s2-filt [data-s2f]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s2f === f)));
-  document.getElementById("v-search")?.scrollTo?.({ top: 0, behavior: "smooth" });
+  if(allFocused)box.querySelector<HTMLElement>('.s2-filt [aria-pressed="true"]')?.focus({preventScroll:true});
+  document.getElementById("v-search")?.scrollTo?.({ top: 0, behavior: "auto" });
 }
 
 function start(q: string): void {
@@ -343,7 +363,9 @@ async function more(q: string, box: HTMLElement | null, alive?: () => boolean): 
   paintMore(box, q, null);
   const remote = await cardsFor(q);
   if (!live()) return;
-  paintMore(box, q, remote);
+  // No remote additions means the already-painted local controls and paging
+  // sentinel should stay in place, rather than replacing focus for nothing.
+  if(remote.length)paintMore(box, q, remote);
   /* Kept as a recent search once the results have been on screen a moment —
      not for every half-typed prefix. */
   setTimeout(() => {

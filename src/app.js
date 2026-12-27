@@ -2767,21 +2767,19 @@ const coverStyle=(url,l1,l2)=>{
   :`style="--l1:${l1||"54%"};--l2:${l2||"22%"};background-image:linear-gradient(150deg,oklch(var(--l1) 0 0),oklch(var(--l2) 0 0))" data-fallback="1"`;
 };
 function findTrack(id,s){
- const key=String(id);
- const hit=TRACKS.find(x=>String(x.id)===key&&(!s||x.s===s))||TRACKS.find(x=>String(x.id)===key);
+ const key=String(id),match=x=>!!x&&String(x.id)===key&&(!s||x.s===s);
+ const hit=TRACKS.find(match);
  if(hit)return hit;
- if(String(S.current?.id)===key)return S.current;
- /* Recent and playlist rows are rendered from HISTORY / PLAYLISTS, and those
-    entries are not necessarily in TRACKS: a restored history survives a restart
-    while TRACKS starts empty. The lookup returned null and the click silently
-    did nothing, which is the "recent sometimes will not switch" bug. Anything
-    found here is adopted into TRACKS so next/prev can reach it too. */
- const from=HISTORY.map(h=>h.tr)
-  .concat(PLAYLISTS.flatMap(p=>p.tracks||[]))
-  .concat(queue)
-  .concat(offTracks());
- const found=from.find(x=>x&&String(x.id)===key&&(!s||x.s===s))||from.find(x=>x&&String(x.id)===key);
- if(found&&!TRACKS.some(x=>String(x.id)===String(found.id)&&x.s===found.s))TRACKS.push(found);
+ if(match(S.current))return S.current;
+ /* Rows from restored history, playlists and cached downloads may not be in
+    TRACKS. Keep their exact provider identity: IDs are not globally unique.
+    Only older callers without a service may use the ID on its own. Search
+    these sources lazily rather than allocating all their arrays on a click. */
+ let found=HISTORY.find(h=>match(h?.tr))?.tr;
+ if(!found)for(const p of PLAYLISTS){found=p?.tracks?.find(match);if(found)break}
+ if(!found)found=queue.find(match);
+ if(!found)found=offTracks().find(match);
+ if(found)TRACKS.push(found); // the exact library lookup above missed it
  return found||null}
 const isCur=tr=>String(S.current?.id)===String(tr.id)&&S.current?.s===tr.s;
 /* removable: a local file can be dropped from the library.
@@ -2828,8 +2826,8 @@ function row(tr,extra="",removable=false,rmPid=null){
 
 /* The typed progressive renderer keeps large lists out of the hot playback path.
    A bare static render is only a fallback if the frontend module failed. */
-function rowsHTML(list,ctx,fn=x=>row(x),attrs=""){
- if(window.MWRowPages)return window.MWRowPages.render(list,ctx,fn,attrs);
+function rowsHTML(list,ctx,fn=x=>row(x),attrs="",pageKey=ctx){
+ if(window.MWRowPages)return window.MWRowPages.render(list,ctx,fn,attrs,pageKey);
  return '<div class="rows" data-listctx="'+esc(ctx)+'"'+attrs+'>'+list.map(fn).join("")+'</div>';
 }
 
@@ -3087,7 +3085,7 @@ function renderLibContent(){
     document.getElementById("pldl")?.addEventListener("click",()=>downloadPlaylist(pl.id));
     document.getElementById("pldel")?.addEventListener("click",()=>deletePlaylist(pl.id));
     document.getElementById("plplay")?.addEventListener("click",()=>{
-     pl.tracks.forEach(x=>{if(!TRACKS.some(y=>String(y.id)===String(x.id)&&y.s===x.s))TRACKS.push(x)});
+     rememberTracks(pl.tracks,true);
      setTrack(pl.tracks[0],true,true,"pl:"+pl.id)});
     icons();return}
    plOpen=null}
@@ -3151,7 +3149,7 @@ function renderLibContent(){
   document.getElementById("loc-clear")?.addEventListener("click",clearLocal);
   document.getElementById("off-play")?.addEventListener("click",()=>{
    const l=offTracks();if(!l.length)return;
-   l.forEach(x=>{if(!TRACKS.some(y=>sameTrack(y,x)))TRACKS.push(x)});
+   rememberTracks(l);
    setTrack(l[0],true,true,"dl")});
   document.getElementById("off-find")?.addEventListener("click",e=>{
    const btn=e.currentTarget;btn.disabled=true;
@@ -3194,10 +3192,11 @@ function openPl(i){
  document.getElementById("plback").onclick=()=>renderLib();
  document.getElementById("grpplay").onclick=()=>setTrack(g.list[0],true,true,"grp:"+i);
  icons()}
-let tok=0;
+let tok=0,searchPageKey="";
 async function search(v,silent){
  const box=document.getElementById("sres"),cnt=document.getElementById("scount"),raw=(v||"").trim(),q=raw.toLowerCase(),my=++tok;
  if(!q){
+  if(searchPageKey){const view=document.getElementById("v-search");if(view)view.scrollTop=0;searchPageKey=""}
   cnt.textContent="";
   box.classList.remove("searching");
   /* src/ts/search.ts: trending charts and recent searches. */
@@ -3255,14 +3254,21 @@ async function search(v,silent){
  SEARCH_HITS=allHits;
  box.classList.remove("searching");
  const found=allHits.length;
+ const pageKey=JSON.stringify(["search",scope,q]);
+ const view=document.getElementById("v-search"),sameQuery=searchPageKey===pageKey,oldTop=sameQuery?(view?.scrollTop||0):0;
+ searchPageKey=pageKey;
+ // A new query should start at its beginning, not inherit the previous
+ // filter's deep scroll or page count. Same-query refresh keeps its place.
+ if(!sameQuery&&view)view.scrollTop=0;
  cnt.textContent=(scope?svc(scope).name+" · ":"")+`${t("s.found")}: ${found}`;
  if(!found){
   box.innerHTML=empty("circle-slash",t("s.none.t"),t("s.none.s"));
  }else{
-  box.innerHTML=`<div class="rows" id="hits" data-listctx="search">${allHits.map(x=>row(x)).join("")}</div>`;
+  box.innerHTML=rowsHTML(allHits,"search",x=>row(x),` id="hits" data-result-count="${found}"`,pageKey);
  }
  icons();
  if(!linkQ)window.MWSearch?.more(q,box,()=>my===tok);
+ if(sameQuery&&view)view.scrollTop=oldTop;
 }
 /* The bar is built once and then updated field by field.
 
@@ -4590,6 +4596,22 @@ document.addEventListener("keydown",e=>{
    are the same song to every "is this still the current track" check. */
 const trackIdent=x=>x._spOrig?"sp:"+x._spOrig.id:x.s+":"+String(x.id);
 function sameTrack(a,b){return !!a&&!!b&&trackIdent(a)===trackIdent(b)}
+/* One identity set per bulk operation, never a stale cached index. Playback
+   collections retain sameTrack's resolved Spotify alias; a concrete playlist
+   or file import retains the exact (source,id) pair. Preserve object/order. */
+const trackSourceIdent=x=>String(x.s)+"\u0000"+String(x.id);
+function rememberTracks(items,exact=false){
+ if(!items?.length)return 0;
+ const ident=exact?trackSourceIdent:trackIdent,known=new Set();
+ for(const tr of TRACKS)if(tr)known.add(ident(tr));
+ let added=0;
+ for(const tr of items){
+  if(!tr)continue;
+  const key=ident(tr);if(known.has(key))continue;
+  known.add(key);TRACKS.push(tr);added++;
+ }
+ return added;
+}
 
 async function searchGeniusPrompt(tr){
  if(!tr||tr.mode==="empty")return;
@@ -5094,7 +5116,7 @@ const XLISTS=new Map();
 function xlistSet(key,name,tracks){
  XLISTS.set(key,{name,tracks:tracks||[]});
  while(XLISTS.size>40)XLISTS.delete(XLISTS.keys().next().value);
- (tracks||[]).forEach(x=>{if(x&&!TRACKS.some(y=>sameTrack(y,x)))TRACKS.push(x)})}
+ rememberTracks(tracks)}
 
 /* Shown in the queue panel: "playing from Favorites". */
 function ctxName(key){
@@ -8027,12 +8049,10 @@ async function pickLocalFolder(){
  }catch(e){console.error("local scan:",e);toast(t("loc.err"))}}
 function mergeLocal(added){
  if(!added?.length)return toast(t("loc.none"));
- let n=0;
- added.forEach(x=>{
-  if(!TRACKS.some(y=>String(y.id)===String(x.id)&&y.s==="local")){TRACKS.push(x);n++}
-  if(x.path&&!LOCAL_PATHS.includes(x.path))LOCAL_PATHS.push(x.path)});
+ const n=rememberTracks(added,true),paths=new Set(LOCAL_PATHS);
+ for(const x of added)if(x?.path&&!paths.has(x.path)){paths.add(x.path);LOCAL_PATHS.push(x.path)}
  window.MWOwnWave?.markLocalFiles(added);
- for(const track of added)if(track.blob)window.MWLocalArt?.offer(track);
+ for(const track of added)if(track?.blob)window.MWLocalArt?.offer(track);
  renderLocalInfo();renderWaveHint();save();
  pulseLibraryActions();
  if(S.view==="library")renderLib();
