@@ -16,13 +16,16 @@ const nonEmpty=s=>typeof s==='string'&&s.length>=1&&s.length<=512&&!/[\u0000-\u0
 const strRx=(s,r)=>typeof s==='string'&&r.test(s);
 const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 const exact=(x,keys)=>object(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const total=x=>(typeof x==='number'&&Number.isInteger(x)&&x>=0)||(typeof x==='string'&&/^\d+$/.test(x));
+const total=x=>(typeof x==='number'&&Number.isSafeInteger(x)&&x>=0)||(typeof x==='string'&&/^\d{1,19}$/.test(x));
+const status=x=>exact(x,['linked','stars'])&&typeof x.linked==='boolean'&&total(x.stars)&&(x.linked||BigInt(x.stars)===0n);
 const methods=Object.freeze({
   support_is_merchant:{keys:['bot_id','is_test'],valid:a=>validId(a.bot_id)&&typeof a.is_test==='boolean',result:x=>typeof x==='boolean'},
   support_link_telegram:{keys:['token','tg'],valid:a=>strRx(a.token,HEX48)&&validId(a.tg),result:x=>typeof x==='boolean'},
+  support_bot_status:{keys:['tg'],valid:a=>validId(a.tg),result:status},
+  support_open_anonymous_invoice:{keys:['tg','amount'],valid:a=>validId(a.tg)&&amount(a.amount),result:x=>strRx(x,UUID)},
   support_open_invoice:{keys:['tg','amount'],valid:a=>validId(a.tg)&&amount(a.amount),result:x=>x===null||strRx(x,UUID)},
   support_check_invoice:{keys:['invoice','tg','amount','checkout'],valid:a=>strRx(a.invoice,UUID)&&validId(a.tg)&&amount(a.amount)&&nonEmpty(a.checkout),result:x=>typeof x==='boolean'},
-  support_record_payment:{keys:['invoice','tg','amount','charge'],valid:a=>strRx(a.invoice,UUID)&&validId(a.tg)&&amount(a.amount)&&nonEmpty(a.charge),result:total},
+  support_record_payment:{keys:['invoice','tg','amount','charge'],valid:a=>strRx(a.invoice,UUID)&&validId(a.tg)&&amount(a.amount)&&nonEmpty(a.charge),result:x=>x===null||total(x)},
   support_record_refund:{keys:['charge'],valid:a=>nonEmpty(a.charge),result:x=>x===null||total(x)}
 });
 const reply=(status,data)=>Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -99,7 +102,7 @@ export function createBridge(get,fetcher=fetch){
             redirect:'error',signal:AbortSignal.timeout(ms),body:JSON.stringify(payload)});
           const result=await readJson(resp);
           if(!resp.ok){
-            const code=['MW001','MW002','MW003','MW004','MW005','23505'].includes(result?.code)?result.code:'UPSTREAM';
+            const code=['MW001','MW002','MW003','MW004','MW005','MW006','23505'].includes(result?.code)?result.code:'UPSTREAM';
             return {error:code};
           }
           // Do not leak an unexpected RPC return shape or user records.
@@ -112,7 +115,7 @@ export function createBridge(get,fetcher=fetch){
       if(method==='support_is_merchant')return reply(200,merchant.result===true);
       if(merchant.result!==true)return reply(409,{code:'MW005'});
       const outcome=await rpc(method,args,method==='support_check_invoice'?1000:3500);
-      if(outcome.error)return ['MW001','MW002','MW003','MW004','MW005','23505'].includes(outcome.error)?
+      if(outcome.error)return ['MW001','MW002','MW003','MW004','MW005','MW006','23505'].includes(outcome.error)?
         reply(409,{code:outcome.error}):failure();
       return reply(200,outcome.result);
     }catch{return failure();}

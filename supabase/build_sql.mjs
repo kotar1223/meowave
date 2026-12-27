@@ -27,7 +27,7 @@ const entry = readFileSync(join(here, "schema.sql"), "utf8");
 
 // Bumped whenever a migration is added or changed in a way the client relies
 // on. The app compares it with public.meowave_schema_version() after sign-in.
-export const SCHEMA_VERSION = 20;
+export const SCHEMA_VERSION = 22;
 
 // Order comes from schema.sql itself, so this cannot drift out of sync.
 const files = [...entry.matchAll(/^\\ir\s+(\S+)/gm)].map((m) => m[1]);

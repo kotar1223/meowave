@@ -20,7 +20,7 @@ const base='https://worker.example.invalid';
 const message=(text)=>({update_id:1,message:{text,chat:{type:'private',id:tg},from:{id:tg}}});
 const pre=(fields={})=>({update_id:2,pre_checkout_query:{id:'checkout',from:{id:tg},currency:'XTR',total_amount:1,
   invoice_payload:'mw:'+invoice,...fields}});
-const cb={update_id:3,callback_query:{id:'cb',from:{id:tg},message:{chat:{type:'private',id:tg}},data:'accept:v1:'+tg+':1'}};
+const cb={update_id:3,callback_query:{id:'cb',from:{id:tg},message:{chat:{type:'private',id:tg}},data:'accept:v2:linked:'+tg+':1'}};
 const pay={update_id:4,message:{chat:{type:'private',id:tg},from:{id:tg},successful_payment:{currency:'XTR',invoice_payload:'mw:'+invoice,
   total_amount:1,telegram_payment_charge_id:charge}}};
 const refund={update_id:5,message:{chat:{type:'private',id:tg},refunded_payment:{currency:'XTR',invoice_payload:'mw:'+invoice,
@@ -43,7 +43,7 @@ const install=(t,custom={})=>{
     calls.push({method,data,url,opts});
     assert.equal(opts.redirect,'error');
     let result=method==='support_is_merchant'||method==='support_check_invoice'?true:
-      method==='support_open_invoice'?invoice:method==='support_record_payment'?1:method==='support_record_refund'?null:true;
+      ['support_open_invoice','support_open_anonymous_invoice'].includes(method)?invoice:method==='support_record_payment'?1:method==='support_record_refund'?null:true;
     if(custom[method]) result=await custom[method](data);
     if(result instanceof Response)return result;
     return Response.json(telegram?{ok:true,result}:result);
@@ -171,4 +171,34 @@ test('readiness POST is authenticated and read-only with payment acceptance disa
   healthy=false;
   assert.equal((await ready({'x-meowave-bridge-secret':off.SUPABASE_BRIDGE_SECRET})).status,503);
   assert.deepEqual(calls.map(x=>x.method),['support_is_merchant','support_is_merchant']);
+});
+
+test('unlinked donation disabled by default; opt-in flow uses distinct terms and invoice RPC only',async t=>{
+  const calls=install(t);
+  const anonCB=structuredClone(cb);anonCB.callback_query.data='accept:v2:unlinked:'+tg+':1';
+  await invoke(message('/anon 1'),active);await invoke(anonCB,active);
+  assert.equal(calls.some(x=>x.method==='support_open_anonymous_invoice'||x.method==='sendInvoice'),false);
+  const feature={...active,UNLINKED_DONATIONS_ENABLED:'true'};
+  await invoke(message('/anon 1'),feature);
+  const text=calls.findLast(x=>x.method==='sendMessage').data;
+  assert.match(text.text,/не даёт значков/);assert.match(text.text,/не переносится в профиль/);
+  assert.equal(text.reply_markup.inline_keyboard[0][0].callback_data,anonCB.callback_query.data);
+  await invoke(anonCB,feature);
+  assert.deepEqual(calls.find(x=>x.method==='support_open_anonymous_invoice').data,{tg,amount:1});
+  assert.match(calls.findLast(x=>x.method==='sendInvoice').data.description,/без бонусов/);
+});
+test('unlinked committed JSON null is accepted, but empty response cannot acknowledge a receipt',async t=>{
+  let reply=null;
+  const calls=install(t,{support_record_payment:()=>reply});
+  assert.equal((await invoke(pay,active)).status,200);
+  reply=new Response(null,{status:204});
+  assert.equal((await invoke(pay,active)).status,503);
+  assert.equal(calls.filter(x=>x.method==='support_record_payment').length,2);
+});
+test('status queries only exact Telegram sender and reports next tier',async t=>{
+  const calls=install(t,{support_bot_status:()=>({linked:true,stars:90})});
+  assert.equal((await invoke(message('/status 99999'),active)).status,200);
+  assert.deepEqual(calls.find(x=>x.method==='support_bot_status').data,{tg});
+  const text=calls.findLast(x=>x.method==='sendMessage').data.text;
+  assert.match(text,/90 ⭐/);assert.match(text,/10 ⭐/);
 });

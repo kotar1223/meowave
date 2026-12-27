@@ -45,7 +45,7 @@ export async function makeQueue(root, {rpc, notify, warn = () => {}, now = Date.
         if (receipt.kind==='payment') {
           // A refund tombstone can arrive before the paid update. State the
           // net figure, never claim a tier unless the DB awarded it.
-          try { await notify(receipt.tg,'Квитанция обработана. Суммарная поддержка после возвратов: '+total+' ⭐. Открой профиль Meowave, чтобы увидеть свои бонусы.'); }
+          try { await notify(receipt.tg,total===null?'Квитанция поддержки без привязки обработана. Значки и накопительная сумма профиля не изменились. Помощь с оплатой: /paysupport.':'Квитанция обработана. Суммарная поддержка после возвратов: '+total+' ⭐. Открой профиль Meowave или /status, чтобы увидеть свой статус.'); }
           catch (e) { warn('receipt committed; notification unavailable', e); }
         }
       } catch (e) {

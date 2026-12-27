@@ -17,7 +17,7 @@ function setup(config=env, responses={}){
     assert.ok(url.startsWith(config.SUPABASE_URL+'/rest/v1/rpc/'));
     assert.equal(opt.redirect,'error');
     let value={support_is_merchant:true,support_link_telegram:true,support_open_invoice:invoice,
-      support_check_invoice:true,support_record_payment:7,support_record_refund:null}[method];
+      support_check_invoice:true,support_open_anonymous_invoice:invoice,support_bot_status:{linked:true,stars:7},support_record_payment:7,support_record_refund:null}[method];
     if(Object.hasOwn(responses,method)) value=responses[method];
     if(value instanceof Response)return value;
     return Response.json(value);
@@ -71,17 +71,19 @@ test('merchant check verifies exact pinned bot and mode for both probe and mutat
   assert.equal((await mismatch.call('support_record_payment',{invoice,tg,amount:1,charge})).status,409);
   assert.deepEqual(mismatch.calls.map(x=>x.method),['support_is_merchant']);
 });
-test('all six allowed RPCs yield only validated scalars, using server credential and fixed pin',async()=>{
+test('all eight allowed RPCs yield only validated scalars, using server credential and fixed pin',async()=>{
   const {call,calls}=setup();
   for(const [method,args,expected] of [
     ['support_is_merchant',pin,true],
     ['support_link_telegram',{token:link,tg},true],
     ['support_open_invoice',{tg,amount:1},invoice],
+    ['support_open_anonymous_invoice',{tg,amount:1},invoice],
+    ['support_bot_status',{tg},{linked:true,stars:7}],
     ['support_check_invoice',{invoice,tg,amount:1,checkout:'query'},true],
     ['support_record_payment',{invoice,tg,amount:1,charge},7],
     ['support_record_refund',{charge},null],
   ]){
-    const r=await call(method,args); assert.equal(r.status,200);assert.equal(await r.json(),expected);
+    const r=await call(method,args); assert.equal(r.status,200);assert.deepEqual(await r.json(),expected);
   }
   for(const x of calls){
     assert.equal(x.opt.headers.apikey,'sb_secret_testfake');
@@ -89,7 +91,7 @@ test('all six allowed RPCs yield only validated scalars, using server credential
     assert.equal(x.opt.headers['x-meowave-bridge-secret'],undefined);
     if(x.method==='support_is_merchant')assert.deepEqual(x.args,pin);
   }
-  assert.equal(calls.length,11);
+  assert.equal(calls.length,15);
   const legacy=setup({...env,SUPABASE_SECRET_KEYS:undefined,SUPABASE_SERVICE_ROLE_KEY:'eyJabc.def.ghi'});
   assert.equal((await legacy.call('support_is_merchant',pin)).status,200);
   assert.equal(legacy.calls[0].opt.headers.authorization,'Bearer eyJabc.def.ghi');
@@ -123,4 +125,18 @@ test('Worker /ready probes the exact Edge bridge with no service-role key',async
     'x-meowave-bridge-secret':SECRET}}),wenv);
   assert.equal(r.status,200);
   assert.deepEqual(calls.map(x=>[x.method,x.args]),[['support_is_merchant',pin]]);
+});
+
+test('unlinked receipt null and owner-disabled MW006 are typed; status never leaks extra fields',async()=>{
+  const paid=setup(env,{support_record_payment:null});
+  const r=await paid.call('support_record_payment',{invoice,tg,amount:1,charge});
+  assert.equal(r.status,200);assert.equal(await r.json(),null);
+  const disabled=setup(env,{support_open_anonymous_invoice:Response.json({code:'MW006',message:'private data'},{status:400})});
+  const no=await disabled.call('support_open_anonymous_invoice',{tg,amount:1});
+  assert.equal(no.status,409);assert.deepEqual(await no.json(),{code:'MW006'});
+  const extra=setup(env,{support_bot_status:{linked:true,stars:7,privateUserId:'hidden'}});
+  const safe=await extra.call('support_bot_status',{tg});
+  assert.equal(safe.status,503);assert.deepEqual(await safe.json(),{code:'UPSTREAM'});
+  const malformed=setup(env,{support_bot_status:{linked:false,stars:999}});
+  assert.equal((await malformed.call('support_bot_status',{tg})).status,503);
 });

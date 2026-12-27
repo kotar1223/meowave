@@ -41,7 +41,7 @@ begin
   end loop;
   for r in
     select p.oid::regprocedure as obj from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.prokind = 'f' and p.proname = any (array['add_friend_by_username', 'approve_request', 'can_dj', 'can_see_chat_media', 'chat_member_count', 'check_achievements', 'claim_client_badge', 'create_group_chat', 'create_playlist', 'create_room', 'decline_request', 'delete_account', 'dm_threads', 'e2e_add_keys', 'e2e_can_see', 'e2e_devices_guard', 'favorites_count', 'favorites_touch_stats', 'grant_badge', 'handle_new_user', 'hash_code', 'in_chat', 'in_room', 'is_friend', 'is_service_role', 'join_room', 'join_room_by_id', 'leaderboard', 'leave_room', 'mark_read', 'meowave_storage_health', 'messages_guard', 'owns_badge', 'playlist_sync', 'privacy_allows', 'profiles_badges_guard', 'profiles_guard', 'redeem_badge_code', 'report_listening', 'report_listening_v2', 'room_cleanup', 'room_heartbeat', 'room_kick', 'room_prune_expired', 'room_remove_expired', 'room_settle_presence', 'room_transfer', 'rooms_guard', 'save_local_playlist', 'server_time', 'set_eq_presets', 'set_equipped_badges', 'set_fav_artists', 'set_pinned_badges', 'set_prefs', 'set_room_role', 'support_check_invoice', 'support_configure_bot', 'support_has_beta', 'support_is_merchant', 'support_link_telegram', 'support_link_token', 'support_my_status', 'support_open_invoice', 'support_patron_wall', 'support_record_payment', 'support_record_refund', 'sync_favorites', 'touch_rooms_updated_at']::text[])
+     where n.nspname = 'public' and p.prokind = 'f' and p.proname = any (array['add_friend_by_username', 'approve_request', 'can_dj', 'can_see_chat_media', 'chat_member_count', 'check_achievements', 'claim_client_badge', 'create_group_chat', 'create_playlist', 'create_room', 'decline_request', 'delete_account', 'dm_threads', 'e2e_add_keys', 'e2e_can_see', 'e2e_devices_guard', 'favorites_count', 'favorites_touch_stats', 'grant_badge', 'handle_new_user', 'hash_code', 'in_chat', 'in_room', 'is_friend', 'is_service_role', 'join_room', 'join_room_by_id', 'leaderboard', 'leave_room', 'mark_read', 'meowave_storage_health', 'messages_guard', 'owns_badge', 'playlist_sync', 'privacy_allows', 'profiles_badges_guard', 'profiles_guard', 'redeem_badge_code', 'report_listening', 'report_listening_v2', 'room_cleanup', 'room_heartbeat', 'room_kick', 'room_prune_expired', 'room_queue_guard', 'room_remove_expired', 'room_settle_presence', 'room_transfer', 'rooms_guard', 'save_local_playlist', 'server_time', 'set_eq_presets', 'set_equipped_badges', 'set_fav_artists', 'set_pinned_badges', 'set_prefs', 'set_room_role', 'support_bot_status', 'support_check_invoice', 'support_configure_bot', 'support_has_beta', 'support_is_merchant', 'support_link_telegram', 'support_link_token', 'support_my_status', 'support_open_anonymous_invoice', 'support_open_invoice', 'support_patron_wall', 'support_record_payment', 'support_record_refund', 'sync_favorites', 'touch_rooms_updated_at']::text[])
   loop
     begin
       execute format('drop function %s', r.obj);
@@ -3651,13 +3651,313 @@ begin
   using (bucket_id<>'closed-beta');
 end $beta_policies$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/20_supporter_stars.sql',274,s,sqlstate,sqlerrm);end$b$;
 -- ======================================================
+-- migrations/21_room_lease_hardening.sql
+-- ======================================================
+do $b$declare s text:=$q$do $room_policies$
+begin
+  drop policy if exists "public rooms and joined rooms are visible" on public.rooms;
+  create policy "public rooms and joined rooms are visible" on public.rooms for select
+    using (not is_private or public.in_room(id));
+  drop policy if exists "owner deletes room" on public.rooms;
+  create policy "owner deletes room" on public.rooms for delete to authenticated
+    using (owner_id=auth.uid() and public.in_room(id));
+  drop policy if exists "users leave rooms themselves" on public.room_members;
+  create policy "users leave rooms themselves" on public.room_members for delete to authenticated using (
+    auth.uid()=user_id or (public.in_room(room_id) and exists(
+      select 1 from public.rooms r where r.id=room_id and r.owner_id=auth.uid())));
+  -- Only the approval RPC may approve; a listener cannot create an already
+  -- accepted request or impersonate another submitter.
+  drop policy if exists "members request tracks" on public.room_requests;
+  create policy "members request tracks" on public.room_requests for insert to authenticated
+    with check (auth.uid()=user_id and public.in_room(room_id) and status='pending');
+  -- Existing queue commands are direct insert/delete and position updates.
+  drop policy if exists "djs manage the queue" on public.room_queue;
+  drop policy if exists "djs add their own queue tracks" on public.room_queue;
+  drop policy if exists "djs reorder the queue" on public.room_queue;
+  drop policy if exists "djs remove queue tracks" on public.room_queue;
+  create policy "djs add their own queue tracks" on public.room_queue for insert to authenticated
+    with check (public.can_dj(room_id) and added_by=auth.uid());
+  create policy "djs reorder the queue" on public.room_queue for update to authenticated
+    using (public.can_dj(room_id)) with check (public.can_dj(room_id));
+  create policy "djs remove queue tracks" on public.room_queue for delete to authenticated
+    using (public.can_dj(room_id));
+end $room_policies$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',5,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.rooms_guard()
+returns trigger language plpgsql security invoker set search_path = pg_catalog, public as $$
+begin
+  if current_user <> (select pg_get_userbyid(relowner) from pg_class where oid = 'public.rooms'::regclass)
+     and not public.is_service_role() then
+    new.id := old.id;
+    new.created_at := old.created_at;
+    new.owner_id := old.owner_id;
+    if auth.uid() is distinct from old.owner_id then
+      new.join_code := old.join_code;
+      new.is_private := old.is_private;
+      new.name := old.name;
+      new.topic := old.topic;
+    end if;
+  end if;
+  return new;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',35,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.touch_rooms_updated_at()
+returns trigger language plpgsql set search_path = pg_catalog, public as $$
+begin
+  if new.track is not distinct from old.track
+     and new.position is not distinct from old.position
+     and new.playing is not distinct from old.playing then
+    new.updated_at := old.updated_at;
+  else
+    new.updated_at := clock_timestamp();
+  end if;
+  return new;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',56,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.join_room(code text)
+returns public.rooms language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid(); room public.rooms; rid uuid;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  select a.id into rid from public.rooms a where a.join_code=upper(btrim(code)) for update;
+  if not found then raise exception 'no such room'; end if;
+  perform public.room_remove_expired(rid);
+  select * into room from public.rooms where id=rid;
+  if not found then return null; end if;
+  insert into public.room_members(room_id,user_id,last_seen_at) values(rid,uid,clock_timestamp())
+    on conflict(room_id,user_id) do update set last_seen_at=excluded.last_seen_at;
+  return room;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',73,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.join_room(text) from public,anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',87,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.join_room(text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',88,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.join_room_by_id(r uuid)
+returns public.rooms language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid(); room public.rooms;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  select * into room from public.rooms where id=r for update;
+  if not found then raise exception 'no such room'; end if;
+  if room.is_private and not exists(select 1 from public.room_members m where m.room_id=r
+      and m.user_id=uid and m.last_seen_at>=clock_timestamp()-interval '120 seconds') then
+    raise exception 'this room is private, please join with code';
+  end if;
+  perform public.room_remove_expired(r);
+  select * into room from public.rooms where id=r;
+  if not found then return null; end if;
+  insert into public.room_members(room_id,user_id,last_seen_at) values(r,uid,clock_timestamp())
+    on conflict(room_id,user_id) do update set last_seen_at=excluded.last_seen_at;
+  return room;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',90,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.join_room_by_id(uuid) from public,anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',108,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.join_room_by_id(uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',109,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_heartbeat(r uuid)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid(); answer jsonb;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  perform 1 from public.rooms where id=r for update;
+  if not found then return jsonb_build_object('active',false,'ttl_seconds',120); end if;
+  -- A non-member cannot trigger room maintenance. For a known member, an
+  -- expired heartbeat must settle their old lease, not merely return false.
+  if not exists(select 1 from public.room_members m where m.room_id=r and m.user_id=uid) then
+    return jsonb_build_object('active',false,'ttl_seconds',120);
+  end if;
+  update public.room_members set last_seen_at=clock_timestamp()
+   where room_id=r and user_id=uid and last_seen_at>=clock_timestamp()-interval '120 seconds';
+  if not found then
+    perform public.room_remove_expired(r);
+    return jsonb_build_object('active',false,'ttl_seconds',120);
+  end if;
+  perform public.room_remove_expired(r);
+  select jsonb_build_object('active',true,'owner_id',a.owner_id,'role',m.role,'ttl_seconds',120)
+    into answer from public.rooms a join public.room_members m on m.room_id=a.id
+   where a.id=r and m.user_id=uid;
+  return coalesce(answer,jsonb_build_object('active',false,'ttl_seconds',120));
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',111,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.room_heartbeat(uuid) from public,anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',135,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.room_heartbeat(uuid) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',136,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.set_room_role(room uuid,member uuid,new_role text)
+returns void language plpgsql security definer set search_path = pg_catalog, public as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  if new_role is null or new_role not in ('dj','listener') then raise exception 'role must be dj or listener'; end if;
+  perform 1 from public.rooms r where r.id=room and r.owner_id=uid for update;
+  if not found then raise exception 'not your room'; end if;
+  if not exists(select 1 from public.room_members m where m.room_id=room and m.user_id=uid
+     and m.role='owner' and m.last_seen_at>=clock_timestamp()-interval '120 seconds') then
+    raise exception 'your room membership has expired';
+  end if;
+  if member=uid then return; end if;
+  update public.room_members m set role=new_role where m.room_id=room and m.user_id=member
+     and m.role<>'owner' and m.last_seen_at>=clock_timestamp()-interval '120 seconds';
+  if not found then raise exception 'recipient is not active in this room'; end if;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',138,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.set_room_role(uuid,uuid,text) from public,anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',155,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.set_room_role(uuid,uuid,text) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',156,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.room_queue_guard()
+returns trigger language plpgsql security invoker set search_path = pg_catalog, public as $$
+begin
+  if current_user <> (select pg_get_userbyid(relowner) from pg_class where oid='public.room_queue'::regclass)
+     and not public.is_service_role() then
+    new.id := old.id;
+    new.room_id := old.room_id;
+    new.added_by := old.added_by;
+    new.track := old.track;
+    new.created_at := old.created_at;
+  end if;
+  return new;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',160,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$drop trigger if exists room_queue_guard_trg on public.room_queue$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',173,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create trigger room_queue_guard_trg before update on public.room_queue
+  for each row execute function public.room_queue_guard()$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',174,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.approve_request(req bigint)
+returns boolean language plpgsql security definer set search_path = pg_catalog, public as $$
+declare item public.room_requests; rid uuid; next_pos double precision;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  select room_id into rid from public.room_requests where id=req;
+  if not found then raise exception 'no such request or not a dj here'; end if;
+  perform 1 from public.rooms where id=rid for update;
+  if not found or not exists(select 1 from public.room_members m where m.room_id=rid
+      and m.user_id=auth.uid() and m.role in ('owner','dj') and m.last_seen_at>=clock_timestamp()-interval '120 seconds') then
+    raise exception 'no such request or not a dj here';
+  end if;
+  select * into item from public.room_requests where id=req and room_id=rid for update;
+  if not found then return false; end if;
+  if item.status<>'pending' then return false; end if;
+  select coalesce(max(position),0)+1 into next_pos from public.room_queue where room_id=rid;
+  update public.room_requests set status='approved' where id=req;
+  insert into public.room_queue(room_id,position,track,added_by) values(rid,next_pos,item.track,item.user_id);
+  return true;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',180,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.approve_request(bigint) from public,anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',200,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.approve_request(bigint) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',201,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.decline_request(req bigint)
+returns boolean language plpgsql security definer set search_path = pg_catalog, public as $$
+declare rid uuid;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  select room_id into rid from public.room_requests where id=req;
+  if not found then raise exception 'no such request or not a dj here'; end if;
+  perform 1 from public.rooms where id=rid for update;
+  if not found or not exists(select 1 from public.room_members m where m.room_id=rid
+      and m.user_id=auth.uid() and m.role in ('owner','dj') and m.last_seen_at>=clock_timestamp()-interval '120 seconds') then
+    raise exception 'no such request or not a dj here';
+  end if;
+  update public.room_requests set status='declined' where id=req and room_id=rid and status='pending';
+  return found;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',203,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.decline_request(bigint) from public,anon$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',218,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.decline_request(bigint) to authenticated$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',219,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$notify pgrst,'reload schema'$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/21_room_lease_hardening.sql',220,s,sqlstate,sqlerrm);end$b$;
+-- ======================================================
+-- migrations/22_support_without_profile.sql
+-- ======================================================
+do $b$declare s text:=$q$alter table mw_support.config add column if not exists allow_unlinked boolean not null default false$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',4,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.invoices add column if not exists support_kind text not null default 'linked'$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',5,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.invoices alter column user_id drop not null$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',6,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.invoices drop constraint if exists support_invoice_kind_account$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',7,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$alter table mw_support.invoices add constraint support_invoice_kind_account check(
+ (support_kind='linked' and user_id is not null) or (support_kind='unlinked' and user_id is null)
+)$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',8,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create index if not exists support_unlinked_tg_idx on mw_support.invoices(telegram_id,created_at)
+ where support_kind='unlinked'$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',11,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_open_anonymous_invoice(tg bigint,amount integer) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare invoice uuid;
+begin
+ if tg is null or tg<=0 or amount is null or amount<=0 then raise exception 'expected payer and positive whole Stars'; end if;
+ if not exists(select 1 from mw_support.config where singleton and allow_unlinked) or public.meowave_schema_version()<22 then
+  raise exception 'unlinked support disabled' using errcode='MW006';
+ end if;
+ -- Unlike linked payments, an unlinked payer need not have a link row to lock.
+ perform pg_advisory_xact_lock(hashtextextended('mw-unlinked-payer:'||tg::text,0));
+ delete from mw_support.invoices where support_kind='unlinked' and telegram_id=tg
+   and checkout_id is null and charge_id is null and created_at<now()-interval '7 days';
+ select id into invoice from mw_support.invoices where support_kind='unlinked' and telegram_id=tg
+   and stars=amount and checkout_id is null and charge_id is null and created_at>now()-interval '1 minute'
+   order by created_at desc limit 1;
+ if found then return invoice; end if;
+ if (select count(*) from mw_support.invoices where support_kind='unlinked' and telegram_id=tg
+   and created_at>now()-interval '1 minute')>=20 then
+  raise exception 'too many invoices, try again in one minute' using errcode='MW004';
+ end if;
+ insert into mw_support.invoices(user_id,telegram_id,stars,support_kind)
+ values(null,tg,amount,'unlinked') returning id into invoice;
+ return invoice;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',18,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_open_anonymous_invoice(bigint,integer) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',42,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_open_anonymous_invoice(bigint,integer) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',43,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_bot_status(tg bigint) returns jsonb
+language sql stable security definer set search_path = '' as $$
+ select jsonb_build_object('linked',exists(select 1 from mw_support.links where telegram_id=$1),
+   'stars',coalesce((select mw_support.net(user_id) from mw_support.links where telegram_id=$1),0))
+$$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',47,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_bot_status(bigint) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',52,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_bot_status(bigint) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',53,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_check_invoice(invoice uuid,tg bigint,amount integer,checkout text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+ if checkout is null or length(checkout) not between 1 and 512 then return false; end if;
+ update mw_support.invoices i set checkout_id=checkout where i.id=invoice and i.telegram_id=tg
+   and i.stars=amount and i.charge_id is null and i.created_at>now()-interval '1 day'
+   and (i.checkout_id is null or i.checkout_id=checkout)
+   and (i.support_kind='linked' or (public.meowave_schema_version()>=22 and
+    exists(select 1 from mw_support.config where singleton and allow_unlinked)));
+ return found;
+exception when unique_violation then return false;
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',58,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_check_invoice(uuid,bigint,integer,text) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',70,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_check_invoice(uuid,bigint,integer,text) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',71,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_record_payment(invoice uuid,tg bigint,amount integer,charge text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare inv mw_support.invoices; was_refunded boolean;
+begin
+ if charge is null or length(charge) not between 1 and 512 then raise exception 'invalid receipt'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('mw-charge:'||charge,0));
+ select * into inv from mw_support.invoices where id=invoice and telegram_id=tg and stars=amount for update;
+ if not found or inv.checkout_id is null then raise exception 'invoice mismatch' using errcode='MW001'; end if;
+ if inv.charge_id is not null and inv.charge_id<>charge then
+   raise exception 'different receipt for paid invoice' using errcode='MW002';
+ end if;
+ if exists(select 1 from mw_support.invoices where charge_id=charge and id<>invoice) then
+   raise exception 'receipt already credited to another invoice' using errcode='MW003';
+ end if;
+ if inv.support_kind='linked' then
+   perform pg_advisory_xact_lock(hashtextextended('mw-account:'||inv.user_id::text,0));
+ end if;
+ delete from mw_support.pending_refunds where charge_hash=sha256(convert_to(charge,'UTF8'));
+ was_refunded:=found;
+ update mw_support.invoices set charge_id=charge, refunded=refunded or was_refunded where id=invoice;
+ if inv.support_kind='unlinked' then return null; end if;
+ return mw_support.reconcile(inv.user_id);
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',75,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_record_payment(uuid,bigint,integer,text) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',98,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_record_payment(uuid,bigint,integer,text) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',99,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$create or replace function public.support_record_refund(charge text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid; kind text;
+begin
+ if charge is null or length(charge) not between 1 and 512 then raise exception 'invalid receipt'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('mw-charge:'||charge,0));
+ select user_id,support_kind into uid,kind from mw_support.invoices where charge_id=charge for update;
+ if not found then
+  insert into mw_support.pending_refunds values(sha256(convert_to(charge,'UTF8'))) on conflict do nothing;
+  return null;
+ end if;
+ if kind='linked' then perform pg_advisory_xact_lock(hashtextextended('mw-account:'||uid::text,0)); end if;
+ update mw_support.invoices set refunded=true where charge_id=charge;
+ if kind='unlinked' then return null; end if;
+ return mw_support.reconcile(uid);
+end $$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',101,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$revoke all on function public.support_record_refund(text) from public,anon,authenticated,service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',117,s,sqlstate,sqlerrm);end$b$;
+do $b$declare s text:=$q$grant execute on function public.support_record_refund(text) to service_role$q$;begin execute s;exception when others then perform pg_temp.mw_fail('migrations/22_support_without_profile.sql',118,s,sqlstate,sqlerrm);end$b$;
+-- ======================================================
 -- schema version (updated only after a successful application)
 -- ======================================================
 do $b$declare s text:=$q$do $schema_version$
 begin
   if exists (select 1 from pg_temp.mw_report) then return; end if;
   execute $ddl$ create or replace function public.meowave_schema_version()
-    returns int language sql immutable as $v$ select 20 $v$ $ddl$;
+    returns int language sql immutable as $v$ select 22 $v$ $ddl$;
   grant execute on function public.meowave_schema_version() to anon, authenticated;
 end
 $schema_version$$q$;begin execute s;exception when others then perform pg_temp.mw_fail('version',1,s,sqlstate,sqlerrm);end$b$;
@@ -3669,7 +3969,7 @@ select status, file, line, statement, error from (
   select 0 as n,
          case when exists (select 1 from pg_temp.mw_report)
               then '⚠️ Applied except ' || (select count(*) from pg_temp.mw_report) || ' statement(s) below / Применено, кроме строк ниже'
-              else '✅ Meowave schema v20 applied completely / Схема применена полностью' end as status,
+              else '✅ Meowave schema v22 applied completely / Схема применена полностью' end as status,
          null::text as file, null::int as line, null::text as statement, null::text as error
   union all
   select n, '❌ ' || code, file, line, stmt, error from pg_temp.mw_report

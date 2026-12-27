@@ -2,6 +2,7 @@
 // Switch actual SQL roles for privilege/RLS tests instead of trusting an
 // admin-only simulation. All identifiers and amounts below are local fixtures.
 import assert from 'node:assert/strict';
+import {testUnlinkedSupport} from './supporter_unlinked.mjs';
 
 export async function testSupporters(db, ids) {
   const one=async(s,params=[]) => (await db.query(s,params)).rows[0];
@@ -150,5 +151,6 @@ export async function testSupporters(db, ids) {
   assert.equal(await capture(late,1,'outOfOrder'),999);
   await auth(0); assert.equal(await visibleBeta(),0);
   await admin(); await db.exec('drop policy test_broad_storage on storage.objects');
+  await testUnlinkedSupport(db,ids);
   console.log('Passed: bot ID/mode pinning; private, server-only receipts; link ownership/rotation; 1-Star and cumulative 100/250/500/1000; exclusive checkout; duplicate/late/refunded receipts; opted-in support tier visibility & Patron wall; real-role beta Storage access.');
 }

@@ -4,6 +4,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync as file } from 'node:fs';
 import assert from 'node:assert/strict';
 import { testSupporters } from './supporter.mjs';
+import { testRoomLease } from './room_lease.mjs';
 const full=file(new URL('../FULL_SCHEMA.sql', import.meta.url), 'utf8');
 const fixture=`
 create role anon;
@@ -27,7 +28,7 @@ async function batch(d,label,src){
 }
 await db.exec(fixture);
 assert.equal((await batch(db,'NEW FRESH',full)).length,1);
-assert.equal((await q('select public.meowave_schema_version() as v')).v,20);
+assert.equal((await q('select public.meowave_schema_version() as v')).v,22);
 assert.deepEqual((await q('select public.meowave_storage_health() as v')).v,{avatars_ready:true,banners_ready:true,chat_media_ready:true,room_auto_cleanup:false});
 const ids=['03011cfb-63fe-45ea-9bb4-2e73176a26e2','e567ec98-a2b5-48a5-b014-be00234ac50b','92aaa1e3-e1cf-46f8-884e-9847c0136717','5a94649b-0bc4-4d12-8f76-ffa4880c1327'];
 for(let i=0;i<ids.length;i++) await q('insert into auth.users(id,email) values($1,$2)',[ids[i],`fixture-${i}@example.invalid`]);
@@ -86,6 +87,7 @@ await q('select public.report_listening_v2(60,0,0,1,2)');
 assert.equal((await q('select sessions_after_1am from public.user_stats where user_id=$1',[ids[0]])).sessions_after_1am,1);
 console.log('Passed: non-night listening does not suppress the next night credit.');
 
+await testRoomLease(db,ids);
 await testSupporters(db,ids);
 await db.close();
 const limited=await PGlite.create({extensions:{pgcrypto}});
@@ -101,7 +103,7 @@ alter publication supabase_realtime owner to mw_sql_operator;
 do $$ begin execute format('grant create, temporary on database %I to mw_sql_operator',current_database()); end $$;
 set role mw_sql_operator;
 create function public.meowave_schema_version() returns int language sql as $$select 18$$;`);
-const errors=await batch(limited,'PARTIAL V20',full);
+const errors=await batch(limited,'PARTIAL V22',full);
 assert.equal(errors.length,13); // 11 existing restricted-operator errors + one required beta policy block.
 assert.ok(errors.some(r=>r.file==='migrations/20_supporter_stars.sql' && /owner|permission/i.test(r.error)));
 assert.equal((await limited.query("select count(*)::int as v from storage.buckets where id='closed-beta'")).rows[0].v,0);
@@ -109,4 +111,4 @@ await assert.rejects(()=>limited.query("select public.support_configure_bot('Meo
 assert.equal((await limited.query('select public.meowave_schema_version() as v')).rows[0].v,18);
 assert.equal((await limited.query('select public.meowave_storage_health() as v')).rows[0].v.avatars_ready,false);
 await limited.close();
-console.log('Passed: failed v20 preserves v18 marker; absent avatar/beta policies are reported.');
+console.log('Passed: failed v22 preserves v18 marker; absent avatar/beta policies are reported.');

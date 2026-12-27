@@ -80,6 +80,12 @@
 \echo '== 20_supporter_stars: Telegram receipts and protected beta downloads =='
 \ir migrations/20_supporter_stars.sql
 
+\echo '== 21_room_lease_hardening: stale authority, rejoin and request serialization =='
+\ir migrations/21_room_lease_hardening.sql
+
+\echo '== 22_support_without_profile: optional unlinked donations (disabled by default) =='
+\ir migrations/22_support_without_profile.sql
+
 \echo ''
 \echo 'Included files finished. Use FULL_SCHEMA.sql to verify and publish the version marker.'
 \echo '  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node supabase/seed_badges.mjs'

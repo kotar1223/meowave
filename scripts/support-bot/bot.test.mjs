@@ -16,9 +16,9 @@ function harness(custom={}) {
   const calls={api:[],rpc:[],queue:[]};
   const api=async(...args)=>{calls.api.push(args);return custom.api?.(...args)??true;};
   const rpc=async(...args)=>{calls.rpc.push(args);return custom.rpc ? custom.rpc(...args) :
-    args[0]==='support_open_invoice' ? id : true;};
+    ['support_open_invoice','support_open_anonymous_invoice'].includes(args[0]) ? id : true;};
   const enqueue=async r=>{calls.queue.push(r);if(custom.enqueue)await custom.enqueue(r);};
-  return {calls,handle:makeHandler({api,rpc,enqueue,supportContact:'@test_operator',username:'MeowaveTestBot'})};
+  return {calls,handle:makeHandler({api,rpc,enqueue,supportContact:'@test_operator',username:'MeowaveTestBot',enableUnlinked:custom.enableUnlinked??false})};
 }
 test('direct account link consumes only a single 48-hex token, never chat forwards or groups',async()=>{
   const {handle,calls}=harness();
@@ -51,12 +51,12 @@ test('every positive custom whole amount including 1 is supported, terms precede
 test('invalid amounts and callbacks for another user or terms version produce no invoice',async()=>{
   const {handle,calls}=harness();
   for(const arg of ['0','-1','1.5','2e2','NaN','2147483648']) await handle(msg('/donate '+arg));
-  for(const data of ['accept:v1:999:77','accept:v0:124:1','accept:v1:124:-1','accept:v1:124:2e2']) await handle(callback(data));
-  await handle(callback('accept:v1:124:77',999));
+  for(const data of ['accept:v2:linked:999:77','accept:v1:124:1','accept:v2:linked:124:-1','accept:v2:linked:124:2e2','accept:v2:invalid:124:1']) await handle(callback(data));
+  await handle(callback('accept:v2:linked:124:77',999));
   assert.equal(calls.rpc.length,0);assert.equal(calls.api.some(([k])=>k==='sendInvoice'),false);
 });
 test('not linked: no invoice issued',async()=>{
-  const {handle,calls}=harness({rpc:()=>null});await handle(callback('accept:v1:124:77'));
+  const {handle,calls}=harness({rpc:()=>null});await handle(callback('accept:v2:linked:124:77'));
   assert.equal(calls.api.some(([k])=>k==='sendInvoice'),false);
 });
 test('pre-checkout reserves exact user/invoice/amount/query; denial and DB outage fail closed, never award',async()=>{
@@ -156,4 +156,57 @@ test('startup checks official bot identity, mode and webhook before pinning this
   await assert.rejects(inspectIdentity({...c,botId:'99'},api),/identity/);
   await assert.rejects(inspectIdentity({...c,contact:'@MeowaveTestBot'},api),/person/);
   await assert.rejects(inspectIdentity(c,async k=>k==='getMe'?me:{url:'https:\/\/example.invalid/hook'}),/Webhook/);
+});
+
+test('quick donation presets only show fresh amount-bound terms, no invoice until acceptance',async()=>{
+  const {handle,calls}=harness();
+  await handle(msg('/donate'));
+  const button=calls.api[0][1].reply_markup.inline_keyboard[0][0];
+  assert.equal(button.text,'25 ⭐');
+  await handle(callback(button.callback_data));
+  assert.equal(calls.rpc.length,0);
+  const agree=calls.api.findLast(x=>x[0]==='sendMessage')[1].reply_markup.inline_keyboard[0][0].callback_data;
+  assert.equal(agree,'accept:v2:linked:'+tg+':25');
+  await handle(callback(agree));
+  assert.deepEqual(calls.rpc[0],['support_open_invoice',{tg,amount:25}]);
+});
+test('status comes exclusively from sender-linked private balance; no status leaks in forwards or groups',async()=>{
+  const {handle,calls}=harness({rpc:()=>({linked:true,stars:249})});
+  await handle(msg('/status',{chat:{id:-100,type:'group'}}));
+  await handle(msg('/status',{forward_origin:{}}));
+  assert.equal(calls.rpc.length,0);
+  await handle(msg('/status 99999'));
+  assert.deepEqual(calls.rpc,[['support_bot_status',{tg}]]);
+  assert.match(calls.api[0][1].text,/249 ⭐/);
+  assert.match(calls.api[0][1].text,/Verified Supporter.*1 ⭐/s);
+  const malformed=harness({rpc:()=>({linked:true,stars:'personal-record'})});
+  await malformed.handle(msg('/status'));
+  assert.doesNotMatch(malformed.calls.api[0][1].text,/personal-record/);
+});
+test('support without profile link is explicit, off by default, with separate terms and RPC',async()=>{
+  const disabled=harness();
+  await disabled.handle(msg('/anon 1000'));await disabled.handle(callback('accept:v2:unlinked:'+tg+':1000'));
+  assert.equal(disabled.calls.rpc.length,0);
+  assert.equal(disabled.calls.api.some(([k])=>k==='sendInvoice'),false);
+  const {handle,calls}=harness({enableUnlinked:true});
+  await handle(msg('/anon 1000'));
+  assert.match(calls.api[0][1].text,/не даёт значков/);assert.match(calls.api[0][1].text,/не переносится в профиль/);
+  assert.match(calls.api[0][1].text,/Telegram и оператор/);
+  assert.equal(calls.rpc.length,0);
+  await handle(callback(calls.api[0][1].reply_markup.inline_keyboard[0][0].callback_data));
+  assert.deepEqual(calls.rpc[0],['support_open_anonymous_invoice',{tg,amount:1000}]);
+  const sent=calls.api.find(x=>x[0]==='sendInvoice')[1];assert.match(sent.description,/без бонусов/);
+  assert.equal(sent.payload,'mw:'+id);assert.equal(sent.prices[0].amount,1000);
+  const dbDisabled=harness({enableUnlinked:true,rpc:()=>{throw Object.assign(new Error('disabled'),{code:'MW006'});}});
+  await dbDisabled.handle(callback('accept:v2:unlinked:'+tg+':1'));
+  assert.equal(dbDisabled.calls.api.some(([k])=>k==='sendInvoice'),false);
+});
+test('an explicit committed null receipt does not create false profile totals in polling notifications',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'mw-unlinked-'));t.after(()=>rm(root,{recursive:true,force:true}));
+  const texts=[],q=await makeQueue(root,{rpc:async()=>null,notify:async(_tg,text)=>texts.push(text)});
+  const rec={kind:'payment',id:111,charge:'fake-anon-charge',invoice:id,tg,amount:7};
+  await q.enqueue(rec);await q.drain();
+  assert.match(texts[0],/без привязки/);assert.doesNotMatch(texts[0],/null/);
+  assert.deepEqual(await readdir(join(root,'pending')),[]);
+  await assert.rejects(settle(rec,async()=>undefined),/Unconfirmed settlement/);
 });

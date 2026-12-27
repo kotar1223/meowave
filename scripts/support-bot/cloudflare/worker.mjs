@@ -11,34 +11,66 @@ const forward = m => !!(m?.forward_origin || m?.forward_date || m?.forward_from 
 const isPrivateOrigin = m => m?.chat?.type === 'private' && userId(m.from?.id) &&
   m.chat.id === m.from.id && m.from.is_bot !== true && !forward(m);
 
-const help = 'Поддержка Meowave добровольная. Базовый плеер бесплатный. В Meowave войди в профиль и нажми кнопку поддержки, чтобы связать аккаунты.\n\nЗатем отправь /donate 50 (или свою сумму от 1 ⭐). Уровни накопительные: 100 ⭐ — Supporter, 250 — Verified Supporter, 500 — Supporter Plus, 1000 — Patron и закрытая бета.\n/terms — условия, /paysupport — помощь с оплатой.';
+const levels = [[100,'Supporter'],[250,'Verified Supporter'],[500,'Supporter Plus'],[1000,'Patron и закрытая бета']];
+const levelLine = levels.map(([n,name]) => n+' ⭐ — '+name).join(', ')+'.';
+const help = 'Поддержка Meowave добровольная. Базовый плеер бесплатный. В Meowave открой «Профиль → Поддержать Meowave», чтобы привязать Telegram.\n\n/donate — выбрать сумму или /donate 50 (любая целая сумма от 1 ⭐).\n/status — твоя накопительная поддержка.\n/terms — условия, /paysupport — помощь с оплатой.\n\n'+levelLine;
+const unlinkedHelp = '\n\n/anon — разовая поддержка без привязки профиля, без значков или беты. Такой платёж нельзя зачесть профилю позже.';
+const termsVersion = 'v2';
+const linkedTerms = 'Разовый платёж в целых Telegram Stars, не подписка. Суммы складываются для связанного профиля: '+levelLine+' Галочка отмечает поддержку, не личность. Новых бета-сборок прямо сейчас может не быть. Базовые функции и стабильные релизы бесплатны. Возврат уменьшает сумму и соответствующие бонусы. Telegram не решает споры по этой покупке: помощь и возвраты — /paysupport.';
+const unlinkedTerms = 'Разовая добровольная поддержка проекта в целых Telegram Stars без привязки профиля. Платёж не даёт значков, накопительного статуса или доступа к бете и не переносится в профиль после привязки. Telegram и оператор сохраняют сведения о плательщике и операции для оплаты и возврата; это не скрытие личности от платёжной системы. Базовый плеер бесплатный, подписки нет. Telegram не решает споры по этой покупке: помощь и возвраты — /paysupport.';
+const validTotal = n => (typeof n==='number' && Number.isSafeInteger(n) && n>=0) ||
+  (typeof n==='string' && /^\d{1,19}$/.test(n));
+function statusText(status,enableUnlinked){
+  if (!status || typeof status.linked!=='boolean'||!validTotal(status.stars)||(!status.linked&&BigInt(status.stars)!==0n))
+    return 'Не удалось получить статус. Попробуй позже или открой профиль Meowave.';
+  if (!status.linked) return 'Telegram пока не связан с профилем. Открой «Профиль → Поддержать Meowave» и перейди по новой ссылке.'+(enableUnlinked?' Платежи без привязки (/anon) не переносятся в профиль.':'');
+  const stars=BigInt(status.stars), next=levels.find(([n])=>BigInt(n)>stars);
+  const current=levels.filter(([n])=>BigInt(n)<=stars).at(-1)?.[1];
+  return 'Накопительная поддержка: '+stars+' ⭐ (после возвратов).\n'+
+    (current?'Твой уровень: '+current+'.\n':'Пока нет значка поддержки.\n')+
+    (next?'До «'+next[1]+'» осталось '+(BigInt(next[0])-stars)+' ⭐.':'Все уровни поддержки открыты. Бета доступна, когда в Meowave опубликована сборка.')+
+    '\n/donate — добровольно поддержать ещё, /paysupport — помощь с оплатой.';
+}
 
-// Changing the checkout terms invalidates old confirmation buttons.
-const termsVersion = 'v1';
-const terms = 'Разовый платёж в целых Telegram Stars, не подписка. Суммы складываются для связанного профиля: 100 ⭐ — Supporter, 250 — Verified Supporter, 500 — Supporter Plus, 1000 — Patron и доступ к опубликованным закрытым бета-сборкам. Галочка отмечает поддержку, не личность. Новых сборок прямо сейчас может не быть. Базовые функции и стабильные релизы бесплатны. Возврат уменьшает сумму и соответствующие бонусы. Telegram не решает споры по этой покупке: помощь и возвраты — /paysupport.';
-
-function makeHandler({ api, rpc, enqueue, supportContact, username, warn = () => {} }) {
+function makeHandler({ api, rpc, enqueue, supportContact, username, enableUnlinked=false, warn = () => {} }) {
   // A reply is never proof of payment. Don't repeat a committed transaction
   // (or block the update stream) because a user blocked the bot after paying.
-  const say = async (chat_id, text) => {
-    try { await api('sendMessage', {chat_id, text}, 4500); }
+  const say = async (chat_id, text, reply_markup) => {
+    try { await api('sendMessage', {chat_id, text,...(reply_markup?{reply_markup}:{})}, 4500); }
     catch (e) { warn('reply not delivered', e); }
   };
-  const sendInvoice = async (tg, amount) => {
+  const enabled = mode => mode==='linked'||(mode==='unlinked'&&enableUnlinked===true);
+  const choice = (step,mode,tg,amount) => [step,termsVersion,mode,tg,amount].join(':');
+  function chooseAmount(tg,mode){
+    if (!enabled(mode)) return say(tg,'Поддержка без привязки пока недоступна.');
+    const quick=[25,100,250,500,1000].map(amount=>({text:amount+' ⭐',callback_data:choice('choose',mode,tg,amount)}));
+    return say(tg,(mode==='unlinked'?'Поддержка без профиля и без бонусов.':'Накопительная поддержка связанного профиля.')+
+      '\nВыбери сумму или введи любую целую от 1 ⭐: '+(mode==='unlinked'?'/anon':'/donate')+' 50.',
+      {inline_keyboard:[quick.slice(0,2),quick.slice(2,4),quick.slice(4)]});
+  }
+  function showTerms(tg,mode,amount){
+    if(!enabled(mode))return say(tg,'Поддержка без привязки пока недоступна.');
+    return say(tg,(mode==='unlinked'?unlinkedTerms:linkedTerms)+'\n\nСумма: '+amount+' ⭐. Получить счёт на этих условиях?',
+      {inline_keyboard:[[{text:'Согласен, получить счёт на '+amount+' ⭐',callback_data:choice('accept',mode,tg,amount)}]]});
+  }
+  const sendInvoice = async (tg, amount, mode) => {
+    if(!enabled(mode))return say(tg,'Поддержка без привязки пока недоступна.');
+    const unlinked=mode==='unlinked';
     let invoice;
-    try { invoice = await rpc('support_open_invoice', {tg, amount}); }
-    catch (e) { warn('invoice unavailable', e); return say(tg,e.code==='MW004'?'Слишком много новых счетов. Попробуй через минуту.':'Счёт сейчас недоступен. Попробуй позже.'); }
-    if (!invoice) return say(tg,'Сначала привяжи Telegram из своего профиля Meowave.');
+    try { invoice = await rpc(unlinked?'support_open_anonymous_invoice':'support_open_invoice', {tg, amount}); }
+    catch (e) { warn('invoice unavailable', e); return say(tg,e.code==='MW004'?'Слишком много новых счетов. Попробуй через минуту.':e.code==='MW006'?'Поддержка без привязки пока недоступна.':'Счёт сейчас недоступен. Попробуй позже.'); }
+    if (!invoice) return say(tg,unlinked?'Счёт сейчас недоступен. Попробуй позже.':'Сначала привяжи Telegram из своего профиля Meowave.'+(enableUnlinked?' Если не хочешь привязывать профиль, выбери /anon (без бонусов).':''));
     if (typeof invoice !== 'string' || !UUID.test(invoice)) throw new Error('Unexpected invoice ID');
     // Single-chat private invoice. A forwarded copy does not have a pay button.
     try {
-      await api('sendInvoice', {chat_id:tg, title:'Поддержать Meowave', currency:'XTR',
-        description:'Разовая поддержка проекта. Звёзды суммируются для привязанного профиля; базовый плеер бесплатный. Условия: /terms, помощь: /paysupport.',
+      await api('sendInvoice', {chat_id:tg, title:unlinked?'Поддержать Meowave без профиля':'Поддержать Meowave', currency:'XTR',
+        description:unlinked?'Разовая поддержка без привязки и без бонусов. Не переносится в профиль. Помощь с оплатой и возвратом: /paysupport.':
+          'Разовая поддержка проекта. Звёзды суммируются для привязанного профиля; базовый плеер бесплатный. Условия: /terms, помощь: /paysupport.',
         payload:'mw:'+invoice, provider_token:'', start_parameter:'support',
         prices:[{label:'Поддержка проекта', amount}]});
     } catch (e) {
       warn('invoice delivery uncertain', e);
-      return say(tg,'Не удалось подтвердить отправку счёта. Если он не появился, попробуй /donate с другой суммой или позже.');
+      return say(tg,'Не удалось подтвердить отправку счёта. Если он не появился, попробуй '+(unlinked?'/anon':'/donate')+' позже.');
     }
   };
   return async function handle(u) {
@@ -65,15 +97,18 @@ function makeHandler({ api, rpc, enqueue, supportContact, username, warn = () =>
       // The buyer, the private chat, the displayed amount and terms version
       // must agree. User-supplied data never grants a purchase or a reward.
       const fields=typeof q.data==='string' ? q.data.split(':') : [];
-      const amount=Number(fields[3]);
+      const [step,version,mode,buyer,rawAmount]=fields, amount=Number(rawAmount);
       const valid = q.message?.chat?.type==='private' && userId(tg) && q.message.chat.id===tg &&
-        q.from.is_bot!==true && !forward(q.message) && fields.length===4 &&
-        fields[0]==='accept' && fields[1]===termsVersion && fields[2]===String(tg) &&
-        /^\d{1,10}$/.test(fields[3]) && intAmount(amount);
+        q.from.is_bot!==true && !forward(q.message) && fields.length===5&&
+        (step==='accept'||step==='choose')&&version===termsVersion&&enabled(mode)&&buyer===String(tg)&&
+        /^\d{1,10}$/.test(rawAmount)&&intAmount(amount);
       try { await api('answerCallbackQuery',{callback_query_id:q.id,...(!valid ?
         {text:'Запроси новые условия через /donate.', show_alert:true} : {})},3000); }
       catch(e) { warn('callback answer unavailable',e); }
-      if(valid) await sendInvoice(tg,amount);
+      if(valid) {
+        if(step==='choose') await showTerms(tg,mode,amount);
+        else await sendInvoice(tg,amount,mode);
+      }
       return;
     }
     const m = u.message;
@@ -100,15 +135,22 @@ function makeHandler({ api, rpc, enqueue, supportContact, username, warn = () =>
       return;
     }
     if (!isPrivateOrigin(m) || typeof m.text !== 'string') return;
-    const cmd = /^\/(start|donate|terms|paysupport|help|support)(?:@(\w+))?(?:\s+(.*?))?\s*$/i.exec(m.text.trim());
+    const cmd = /^\/(start|donate|terms|paysupport|help|support|status|anon)(?:@(\w+))?(?:\s+(.*?))?\s*$/i.exec(m.text.trim());
     if (!cmd || (cmd[2] && cmd[2].toLowerCase() !== username.toLowerCase())) return;
     const action = cmd[1].toLowerCase(), arg = (cmd[3] || '').trim(), tg = m.from.id;
     if (action === 'paysupport' || action === 'support') {
       return say(tg, 'С вопросом об оплате или возврате напиши оператору: '+supportContact+
         '. Укажи номер операции из квитанции Telegram. Не отправляй пароли, коды входа или ссылку привязки.');
     }
-    if (action === 'terms') return say(tg, terms+' Контакт: '+supportContact+'.');
-    if (action === 'help' || (action === 'start' && (!arg || arg === 'donate' || arg === 'support'))) return say(tg, help);
+    if (action === 'terms') return say(tg, linkedTerms+(enableUnlinked?'\n\n'+unlinkedTerms:'')+' Контакт: '+supportContact+'.');
+    if (action === 'status') {
+      let status;
+      try{status=await rpc('support_bot_status',{tg});}catch(e){warn('status unavailable',e);}
+      return say(tg,statusText(status,enableUnlinked));
+    }
+    if (action === 'help' || (action === 'start' && !arg)) return say(tg,help+(enableUnlinked?unlinkedHelp:''));
+    if (action === 'start' && (arg==='donate'||arg==='support')) return chooseAmount(tg,'linked');
+    if (action === 'start' && arg==='anon') return chooseAmount(tg,'unlinked');
     if (action === 'start') {
       if (!/^[a-f0-9]{48}$/.test(arg)) return say(tg,'Нужна новая ссылка из профиля Meowave.');
       let linked;
@@ -117,21 +159,23 @@ function makeHandler({ api, rpc, enqueue, supportContact, username, warn = () =>
       return say(tg, linked === true ? 'Профиль Meowave привязан. Теперь можно поддержать проект: /donate 25 или своя сумма. Условия: /terms.' :
         'Не получилось привязать профиль. Запроси новую ссылку в Meowave; если аккаунт уже связан с другим Telegram, напиши в /paysupport.');
     }
-    if (!/^\d{1,10}$/.test(arg) || !intAmount(Number(arg))) return say(tg, 'Введи сумму в целых звёздах, например /donate 7. Можно от 1 ⭐.');
-    const amount = Number(arg);
-    try {
-      await api('sendMessage',{chat_id:tg,text:terms+'\n\nСумма: '+amount+' ⭐. Получить счёт на этих условиях?',
-        reply_markup:{inline_keyboard:[[{text:'Согласен, получить счёт на '+amount+' ⭐',
-          callback_data:'accept:'+termsVersion+':'+tg+':'+amount}]]}});
-    } catch(e) { warn('checkout terms not delivered',e); }
+    const mode=action==='anon'?'unlinked':'linked';
+    if (!enabled(mode)) return say(tg,'Поддержка без привязки пока недоступна.');
+    if (!arg) return chooseAmount(tg,mode);
+    if (!/^\d{1,10}$/.test(arg) || !intAmount(Number(arg))) return say(tg, 'Введи сумму в целых звёздах, например '+(mode==='unlinked'?'/anon':'/donate')+' 7. Можно от 1 ⭐.');
+    return showTerms(tg,mode,Number(arg));
+
   };
 }
 
 async function settle(record, rpc) {
-  if (record.kind === 'refund') return rpc('support_record_refund', {charge:record.charge});
-  if (record.kind !== 'payment') throw new Error('Unknown settlement type');
-  return rpc('support_record_payment', {invoice:record.invoice, tg:record.tg,
+  let total;
+  if (record.kind === 'refund') total=await rpc('support_record_refund', {charge:record.charge});
+  else if (record.kind === 'payment') total=await rpc('support_record_payment', {invoice:record.invoice, tg:record.tg,
     amount:record.amount, charge:record.charge});
+  else throw new Error('Unknown settlement type');
+  if (total!==null&&!validTotal(total)) throw new Error('Unconfirmed settlement');
+  return total;
 }
 
 
@@ -204,7 +248,7 @@ function configuration(env){
   const contact=/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT||'')?env.SUPPORT_CONTACT:'';
   const enabled=env.PAYMENTS_ENABLED==='true'&&!!database&&!!username&&!!contact&&
     contact.toLowerCase()!=='@'+username.toLowerCase();
-  return {token,botId,webhook,test,database,username,contact,enabled};
+  return {token,botId,webhook,test,database,username,contact,enabled,enableUnlinked:env.UNLINKED_DONATIONS_ENABLED==='true'};
 }
 function transport(c){
   async function call(url,headers,payload,ms,telegram){
@@ -212,8 +256,8 @@ function transport(c){
     try{
       const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},
         body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(ms)});
-      // The void configuration RPC returns no body; runtime calls here are JSON.
-      if(response.status===204&&!telegram) return null;
+      // The narrow bridge always responds with JSON (including committed null).
+      // An empty 204 is not confirmation of a financial write.
       const data=await boundedJSON(response);
       if(!response.ok||(telegram&&data?.ok!==true)) throw Object.assign(new Error('upstream rejected'),{
         code:!telegram&&/^[A-Z0-9]{5,9}$/.test(data?.code)?data.code:'UPSTREAM'
@@ -249,7 +293,7 @@ async function maintenance(u,c,api){
   }
   const m=u.message;
   if(!privateMessage(m)||typeof m.text!=='string') return;
-  const cmd=/^\/(start|donate|terms|paysupport|help|support)(?:@(\w+))?(?:\s|$)/i.exec(m.text.trim());
+  const cmd=/^\/(start|donate|terms|paysupport|help|support|status|anon)(?:@(\w+))?(?:\s|$)/i.exec(m.text.trim());
   if(!cmd||(c.username&&cmd[2]&&cmd[2].toLowerCase()!==c.username.toLowerCase())) return;
   const reply=cmd[1].toLowerCase()==='paysupport'&&c.contact?
     'Поддержка по оплате и возвратам: '+c.contact+'. Не отправляй пароли, коды или ссылки привязки.':
@@ -269,9 +313,9 @@ async function processUpdate(u,c){
     const handler=makeHandler({api,rpc,supportContact:c.contact,username:c.username,
       enqueue:async receipt=>{
         if(receipt.kind==='review'||!validCharge(receipt.charge)) throw new Error('receipt requires reconciliation');
-        const result=await settle(receipt,(method,args)=>rpc(method,args,6000));
-        if(receipt.kind==='payment'&&!(Number.isFinite(result)||(typeof result==='string'&&/^\d+$/.test(result))))
-          throw new Error('missing committed total');
+        // settle() accepts only a validated linked total or an explicit JSON
+        // null from the bridge for an unlinked receipt/refund.
+        await settle(receipt,(method,args)=>rpc(method,args,6000));
         settled=true;
       }
     });
@@ -303,7 +347,7 @@ async function processUpdate(u,c){
   if(!ready){await maintenance(u,c,api);return respond();}
   // Shared command/terms logic. Only this verified-ready branch may open
   // invoices or exchange a one-time application link for a Telegram identity.
-  const handler=makeHandler({api,rpc,supportContact:c.contact,username:c.username,
+  const handler=makeHandler({api,rpc,supportContact:c.contact,username:c.username,enableUnlinked:c.enableUnlinked,
     enqueue:async()=>{throw new Error('unexpected financial update');}});
   await handler(u);
   return respond();

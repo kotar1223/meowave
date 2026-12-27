@@ -69,7 +69,7 @@ function configuration(env){
   const contact=/^@[A-Za-z0-9_]{5,32}$/.test(env.SUPPORT_CONTACT||'')?env.SUPPORT_CONTACT:'';
   const enabled=env.PAYMENTS_ENABLED==='true'&&!!database&&!!username&&!!contact&&
     contact.toLowerCase()!=='@'+username.toLowerCase();
-  return {token,botId,webhook,test,database,username,contact,enabled};
+  return {token,botId,webhook,test,database,username,contact,enabled,enableUnlinked:env.UNLINKED_DONATIONS_ENABLED==='true'};
 }
 function transport(c){
   async function call(url,headers,payload,ms,telegram){
@@ -77,8 +77,8 @@ function transport(c){
     try{
       const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},
         body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(ms)});
-      // The void configuration RPC returns no body; runtime calls here are JSON.
-      if(response.status===204&&!telegram) return null;
+      // The narrow bridge always responds with JSON (including committed null).
+      // An empty 204 is not confirmation of a financial write.
       const data=await boundedJSON(response);
       if(!response.ok||(telegram&&data?.ok!==true)) throw Object.assign(new Error('upstream rejected'),{
         code:!telegram&&/^[A-Z0-9]{5,9}$/.test(data?.code)?data.code:'UPSTREAM'
@@ -114,7 +114,7 @@ async function maintenance(u,c,api){
   }
   const m=u.message;
   if(!privateMessage(m)||typeof m.text!=='string') return;
-  const cmd=/^\/(start|donate|terms|paysupport|help|support)(?:@(\w+))?(?:\s|$)/i.exec(m.text.trim());
+  const cmd=/^\/(start|donate|terms|paysupport|help|support|status|anon)(?:@(\w+))?(?:\s|$)/i.exec(m.text.trim());
   if(!cmd||(c.username&&cmd[2]&&cmd[2].toLowerCase()!==c.username.toLowerCase())) return;
   const reply=cmd[1].toLowerCase()==='paysupport'&&c.contact?
     'Поддержка по оплате и возвратам: '+c.contact+'. Не отправляй пароли, коды или ссылки привязки.':
@@ -134,9 +134,9 @@ async function processUpdate(u,c){
     const handler=makeHandler({api,rpc,supportContact:c.contact,username:c.username,
       enqueue:async receipt=>{
         if(receipt.kind==='review'||!validCharge(receipt.charge)) throw new Error('receipt requires reconciliation');
-        const result=await settle(receipt,(method,args)=>rpc(method,args,6000));
-        if(receipt.kind==='payment'&&!(Number.isFinite(result)||(typeof result==='string'&&/^\d+$/.test(result))))
-          throw new Error('missing committed total');
+        // settle() accepts only a validated linked total or an explicit JSON
+        // null from the bridge for an unlinked receipt/refund.
+        await settle(receipt,(method,args)=>rpc(method,args,6000));
         settled=true;
       }
     });
@@ -168,7 +168,7 @@ async function processUpdate(u,c){
   if(!ready){await maintenance(u,c,api);return respond();}
   // Shared command/terms logic. Only this verified-ready branch may open
   // invoices or exchange a one-time application link for a Telegram identity.
-  const handler=makeHandler({api,rpc,supportContact:c.contact,username:c.username,
+  const handler=makeHandler({api,rpc,supportContact:c.contact,username:c.username,enableUnlinked:c.enableUnlinked,
     enqueue:async()=>{throw new Error('unexpected financial update');}});
   await handler(u);
   return respond();

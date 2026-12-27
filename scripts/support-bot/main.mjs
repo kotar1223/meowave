@@ -26,19 +26,19 @@ export function config(env = process.env) {
   if (!env.SUPPORT_STATE_DIR || !isAbsolute(env.SUPPORT_STATE_DIR)) throw new Error('Set SUPPORT_STATE_DIR to a private, persistent absolute path.');
   const botId=token.split(':')[0];
   const scope=createHash('sha256').update(origin).digest('hex').slice(0,16);
-  return {token,secret,origin,test,botId,contact:env.SUPPORT_CONTACT,
+  return {token,secret,origin,test,botId,contact:env.SUPPORT_CONTACT,enableUnlinked:env.UNLINKED_DONATIONS_ENABLED==='true',
     root:join(env.SUPPORT_STATE_DIR, [botId,scope,test?'test':'live'].join('-'))};
 }
 
 export function clients(c, fetchImpl=fetch) {
   // Never emit full request URLs: the Telegram API includes a secret in the URL.
   // Never follow redirects with credentials or print API response bodies.
-  async function call(url, headers, args, timeout, kind) {
+  async function call(url, headers, args, timeout, kind, allowEmpty=false) {
     let resp,result;
     try {
       resp=await fetchImpl(url,{method:'POST',headers:{'content-type':'application/json',...headers},redirect:'error',
         signal:AbortSignal.timeout(timeout),body:JSON.stringify(args)});
-      const raw=await resp.text(); result=raw.length ? JSON.parse(raw) : null;
+      const raw=await resp.text(); if(!raw.length&&!allowEmpty) throw new Error('Empty response'); result=raw.length ? JSON.parse(raw) : null;
     } catch {throw Object.assign(new Error(kind+' request failed'),{code:'IO'});}
     if (!resp.ok || (kind==='telegram' && result?.ok!==true)) throw Object.assign(new Error(kind+' request rejected'),{
       status:resp.status, code:kind==='rpc' && /^[A-Z0-9]{5,9}$/.test(result?.code) ? result.code : kind.toUpperCase(),
@@ -48,7 +48,7 @@ export function clients(c, fetchImpl=fetch) {
   const api=(method,args={},timeout=8000)=>call('https://api.telegram.org/bot'+c.token+'/'+(c.test?'test/':'')+method,
     {},args,timeout,'telegram');
   const headers={apikey:c.secret,...(!c.secret.startsWith('sb_secret_')?{authorization:'Bearer '+c.secret}:{})};
-  const rpc=(method,args={},timeout=8000)=>call(c.origin+'/rest/v1/rpc/'+method,headers,args,timeout,'rpc');
+  const rpc=(method,args={},timeout=8000)=>call(c.origin+'/rest/v1/rpc/'+method,headers,args,timeout,'rpc',method==='support_configure_bot');
   return {api,rpc};
 }
 
@@ -74,7 +74,7 @@ async function main(){
   const warn=(label,e)=>console.error(new Date().toISOString(),label,'status:',e?.status||'-','code:',e?.code||'-');
   const identity=await inspectIdentity(c,api);
   const queue=await makeQueue(c.root,{rpc,notify:(chat_id,text)=>api('sendMessage',{chat_id,text},4500),warn});
-  const handle=makeHandler({api,rpc,enqueue:queue.enqueue,supportContact:c.contact,username:identity.username,warn});
+  const handle=makeHandler({api,rpc,enqueue:queue.enqueue,supportContact:c.contact,username:identity.username,enableUnlinked:c.enableUnlinked,warn});
   // The DB pins the identity and sandbox/live mode. A mismatch fails startup
   // before the bot can poll payments or deliver entitlements.
   await rpc('support_configure_bot',identity);
